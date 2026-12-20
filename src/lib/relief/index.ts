@@ -55,7 +55,6 @@ export * from './menu/menu';
 export * from './menu/models';
 export * from './menu/types';
 export { drawMenuPanel, menuLayout, menuRows } from './menu/functions';
-export * from './cursor/cursor';
 export * from './badge/badge';
 export * from './fab/fab';
 export * from './fab/types';

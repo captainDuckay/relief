@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import {
-  ReliefCursor,
   ReliefHueName,
   ReliefIconButton,
   ReliefNavDrawer,
@@ -36,7 +35,6 @@ import { SettingsSection } from './types';
     DisplaySection,
     GeneralForm,
     NewEventSheet,
-    ReliefCursor,
     ReliefIconButton,
     ReliefNavDrawer,
     ReliefNavRail,

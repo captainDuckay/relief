@@ -51,11 +51,7 @@ export function haloIcon(b: Bitmap, name: IconName, x: number, y: number): void 
 }
 
 /** Lays out an optional icon followed by a label; returns the content width. */
-export function contentWidth(
-  label: string,
-  iconName?: IconName | null,
-  gap = CONTENT_GAP,
-): number {
+export function contentWidth(label: string, iconName?: IconName | null, gap = CONTENT_GAP): number {
   const textW = label ? measureText(label) : 0;
   const iconW = iconName ? ICON_SIZE : 0;
   return textW + iconW + (textW && iconW ? gap : 0);

@@ -35,7 +35,9 @@ export const sliderSize = (length: number): PixelSize => ({
  * the handle at both ends of its travel, and its thumb is as wide as the
  * handle, so a press lands on the value drawn there.
  */
-export const nativeRangeInsets = (length: number): { readonly side: number; readonly top: number } => {
+export const nativeRangeInsets = (
+  length: number,
+): { readonly side: number; readonly top: number } => {
   const { width, height } = sliderSize(length);
   return { side: (SIDE_INSET / width) * 100, top: (VALUE_BAND / height) * 100 };
 };
@@ -78,16 +80,11 @@ export function drawSlider(slider: SliderDrawing): Bitmap {
     const bx = Math.max(0, Math.min(width - bubbleW, handleCentre - Math.floor(bubbleW / 2)));
     b.fillRound(bx, 0, bubbleW, BUBBLE_BODY_HEIGHT, BUBBLE_RADIUS);
     b.fillRect(handleCentre - 1, BUBBLE_BODY_HEIGHT, 2, BUBBLE_POINT_HEIGHT);
-    drawText(
-      b,
-      text,
-      bx + BUBBLE_PAD,
-      Math.floor((BUBBLE_BODY_HEIGHT - FONT_METRICS.ascent) / 2),
-      { ink: 0 },
-    );
+    drawText(b, text, bx + BUBBLE_PAD, Math.floor((BUBBLE_BODY_HEIGHT - FONT_METRICS.ascent) / 2), {
+      ink: 0,
+    });
   }
   if (slider.disabled) dither(b, 0, 0, width, height);
-  if (slider.focusVisible)
-    b.frameRound(hx - 2, top - 2, HANDLE_WIDTH + 4, HANDLE_HEIGHT + 4, 2, 1);
+  if (slider.focusVisible) b.frameRound(hx - 2, top - 2, HANDLE_WIDTH + 4, HANDLE_HEIGHT + 4, 2, 1);
   return b;
 }

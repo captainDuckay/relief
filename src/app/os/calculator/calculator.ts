@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ReliefButton, ReliefText } from '../../../lib/relief';
 import { DesktopSession } from '../session/desktop-session';
 import { INITIAL_CALCULATOR, KEYPAD } from './constants';
@@ -38,11 +33,7 @@ export class Calculator {
       return;
     }
     const key = calculatorKeyFor(event.key);
-    if (
-      !key ||
-      (event.key === 'Enter' && event.target instanceof HTMLButtonElement)
-    )
-      return;
+    if (!key || (event.key === 'Enter' && event.target instanceof HTMLButtonElement)) return;
     event.preventDefault();
     this._press(key);
   }

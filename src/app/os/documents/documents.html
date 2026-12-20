@@ -8,15 +8,15 @@
 >
   <div class="icons">
     @for (file of _documents(); track file.id) {
-    <button
-      rl-desktop-icon
-      [icon]="_bigIcon(file)"
-      [label]="file.name"
-      [selected]="_selected() === file.id"
-      [rlDraggable]="_dragItem(file)"
-      (click)="_selected.set(file.id)"
-      (opened)="_launcher.openFile(file)"
-    ></button>
+      <button
+        rl-desktop-icon
+        [icon]="_bigIcon(file)"
+        [label]="file.name"
+        [selected]="_selected() === file.id"
+        [rlDraggable]="_dragItem(file)"
+        (click)="_selected.set(file.id)"
+        (opened)="_launcher.openFile(file)"
+      ></button>
     }
   </div>
 </rl-scroll-area>

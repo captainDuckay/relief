@@ -1,10 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  model,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, model } from '@angular/core';
 import {
   DragItem,
   DropEvent,
@@ -44,8 +38,7 @@ export class DesktopIcons {
   protected readonly _desktop = this.#files.desktop;
   protected readonly _trashFull = this.#files.trashFull;
   protected readonly _dragItems = computed(
-    () =>
-      new Map(this._desktop().map((file) => [file.id, desktopDragItem(file)])),
+    () => new Map(this._desktop().map((file) => [file.id, desktopDragItem(file)])),
   );
   protected readonly _bigIcon = bigIconFor;
   protected readonly _accepts = {

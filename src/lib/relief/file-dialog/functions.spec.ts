@@ -2,7 +2,11 @@ import { ancestorIds, findByName, isFolder, nodePath, pathLabel } from './functi
 
 describe('file dialog paths', () => {
   const tree = [
-    { id: 'hd', label: 'HD', children: [{ id: 'docs', label: 'Documents', children: [{ id: 'old', label: 'Old' }] }] },
+    {
+      id: 'hd',
+      label: 'HD',
+      children: [{ id: 'docs', label: 'Documents', children: [{ id: 'old', label: 'Old' }] }],
+    },
   ];
 
   it('walks from the top of the tree to a folder', () => {

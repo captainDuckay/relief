@@ -89,16 +89,7 @@ export const MENU_LAYOUT: readonly MenuLayout[] = [
   },
   {
     label: 'Edit',
-    slots: [
-      'undo',
-      'divider',
-      'cut',
-      'copy',
-      'paste',
-      'select-all',
-      'divider',
-      'show-clipboard',
-    ],
+    slots: ['undo', 'divider', 'cut', 'copy', 'paste', 'select-all', 'divider', 'show-clipboard'],
   },
   {
     label: 'Special',
@@ -126,9 +117,4 @@ export const DESKTOP_CONTEXT_SLOTS: readonly MenuSlot[] = [
   'empty-trash',
 ];
 
-export const USER_MENU_SLOTS: readonly MenuSlot[] = [
-  'settings',
-  'divider',
-  'lock',
-  'log-out',
-];
+export const USER_MENU_SLOTS: readonly MenuSlot[] = ['settings', 'divider', 'lock', 'log-out'];

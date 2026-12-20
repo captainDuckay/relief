@@ -106,7 +106,11 @@ export class ReliefTiles {
 
   /** Where a pointer falls on the bitmap, in bitmap pixels, measured from the tiles as drawn. */
   pixelAt(point: ClientPoint): PixelPoint {
-    return pointerToPixel(point, this.#host.getBoundingClientRect(), this.#laidOut ?? this.bitmap());
+    return pointerToPixel(
+      point,
+      this.#host.getBoundingClientRect(),
+      this.#laidOut ?? this.bitmap(),
+    );
   }
 
   /** One tile in viewport CSS pixels, as drawn: for turning a drag into whole tiles. */

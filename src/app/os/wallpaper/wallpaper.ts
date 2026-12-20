@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ReliefTiles, ReliefWindowManager } from '../../../lib/relief';
 import { wallpaperBitmap } from '../preferences/functions';
 import { DesktopPreferences } from '../preferences/desktop-preferences';

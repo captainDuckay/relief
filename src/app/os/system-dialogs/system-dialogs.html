@@ -1,14 +1,11 @@
-<rl-app-switcher
-  [apps]="_session.switcherApps()"
-  (chosen)="_switchTo($event)"
-/>
+<rl-app-switcher [apps]="_session.switcherApps()" (chosen)="_switchTo($event)" />
 
 @if (_session.locked()) {
-<rl-lock-screen
-  [users]="_session.users"
-  [(chosenUser)]="_session.chosenUser"
-  (signedIn)="_session.signIn($event)"
-/>
+  <rl-lock-screen
+    [users]="_session.users"
+    [(chosenUser)]="_session.chosenUser"
+    (signedIn)="_session.signIn($event)"
+  />
 }
 
 <rl-file-dialog

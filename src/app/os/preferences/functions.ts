@@ -13,11 +13,5 @@ export function wallpaperBitmap(
   pattern: WallpaperPattern,
 ): Bitmap | null {
   if (pattern === 'plain' || !width || !height) return null;
-  return new Bitmap(width, height).fillPattern(
-    0,
-    0,
-    width,
-    height,
-    PATTERNS[pattern],
-  );
+  return new Bitmap(width, height).fillPattern(0, 0, width, height, PATTERNS[pattern]);
 }

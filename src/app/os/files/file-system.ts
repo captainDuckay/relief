@@ -34,15 +34,9 @@ export class FileSystem {
   readonly selectedFile = computed(
     () => this.shown().find((file) => file.id === this.selected()) ?? null,
   );
-  readonly folderName = computed(() =>
-    folderName(this.#files(), this.folder()),
-  );
-  readonly folderPath = computed(() =>
-    folderPath(this.#files(), this.folder()),
-  );
-  readonly enclosingFolder = computed(() =>
-    parentFolder(this.#files(), this.folder()),
-  );
+  readonly folderName = computed(() => folderName(this.#files(), this.folder()));
+  readonly folderPath = computed(() => folderPath(this.#files(), this.folder()));
+  readonly enclosingFolder = computed(() => parentFolder(this.#files(), this.folder()));
   readonly showingTrash = computed(() => this.folder() === TRASH_ID);
   readonly desktop = computed(() => childrenOf(this.#files(), DESKTOP_ID));
   readonly documents = computed(() => childrenOf(this.#files(), DOCUMENTS_ID));
@@ -73,31 +67,19 @@ export class FileSystem {
   }
 
   copy(id: string, folder: string): DesktopFile | null {
-    const { files, copy } = withCopied(this.#files(), id, folder, () =>
-      this.#nextId(),
-    );
+    const { files, copy } = withCopied(this.#files(), id, folder, () => this.#nextId());
     this.#files.set(files);
     return copy;
   }
 
   newFolder(parent: string): DesktopFile {
-    const { files, folder } = withNewFolder(
-      this.#files(),
-      parent,
-      this.#nextId(),
-    );
+    const { files, folder } = withNewFolder(this.#files(), parent, this.#nextId());
     this.#files.set(files);
     return folder;
   }
 
   saveText(folder: string, name: string, content: string): DesktopFile {
-    const { files, file } = withSavedText(
-      this.#files(),
-      folder,
-      name,
-      content,
-      this.#nextId(),
-    );
+    const { files, file } = withSavedText(this.#files(), folder, name, content, this.#nextId());
     this.#files.set(files);
     return file;
   }

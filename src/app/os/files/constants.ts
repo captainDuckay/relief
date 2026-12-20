@@ -186,8 +186,7 @@ export const INITIAL_FILES: readonly DesktopFile[] = [
     size: 2,
     modified: 'Sat',
     parent: DOCUMENTS_ID,
-    content:
-      'Each tile casts two shadows: a tight one of its own, and a broad one with its layer.',
+    content: 'Each tile casts two shadows: a tight one of its own, and a broad one with its layer.',
   },
   {
     id: 'chime',

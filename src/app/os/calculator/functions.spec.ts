@@ -1,14 +1,8 @@
 import { INITIAL_CALCULATOR } from './constants';
-import {
-  calculatorKeyFor,
-  formatResult,
-  pressed,
-  withoutLastDigit,
-} from './functions';
+import { calculatorKeyFor, formatResult, pressed, withoutLastDigit } from './functions';
 import { CalculatorKey } from './types';
 
-const run = (keys: readonly CalculatorKey[]) =>
-  keys.reduce(pressed, INITIAL_CALCULATOR);
+const run = (keys: readonly CalculatorKey[]) => keys.reduce(pressed, INITIAL_CALCULATOR);
 
 describe('calculator', () => {
   it('multiplies', () => {
@@ -29,9 +23,7 @@ describe('calculator', () => {
 
   it('keeps to ten characters and six decimals', () => {
     expect(formatResult(1 / 3)).toBe('0.333333');
-    expect(
-      run(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '1']).display,
-    ).toHaveLength(10);
+    expect(run(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '1']).display).toHaveLength(10);
   });
 
   it('clears everything', () => {

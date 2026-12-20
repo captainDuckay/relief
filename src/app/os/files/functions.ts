@@ -1,10 +1,4 @@
-import {
-  BigIconName,
-  ClipboardItem,
-  DragItem,
-  FileEntry,
-  TreeNode,
-} from '../../../lib/relief';
+import { BigIconName, ClipboardItem, DragItem, FileEntry, TreeNode } from '../../../lib/relief';
 import { AppId } from '../apps/types';
 import {
   BYTES_PER_K,
@@ -40,21 +34,14 @@ const kindIcons: Readonly<Record<string, BigIconName>> = {
   Application: 'app',
 };
 
-export const isFolder = (file: DesktopFile): boolean =>
-  file.kind === FOLDER_KIND;
+export const isFolder = (file: DesktopFile): boolean => file.kind === FOLDER_KIND;
 
-export const childrenOf = (
-  files: readonly DesktopFile[],
-  parent: string,
-): DesktopFile[] => files.filter((file) => file.parent === parent);
+export const childrenOf = (files: readonly DesktopFile[], parent: string): DesktopFile[] =>
+  files.filter((file) => file.parent === parent);
 
-const byName = (a: { name: string }, b: { name: string }): number =>
-  a.name.localeCompare(b.name);
+const byName = (a: { name: string }, b: { name: string }): number => a.name.localeCompare(b.name);
 
-function folderNodes(
-  files: readonly DesktopFile[],
-  parent: string,
-): TreeNode[] {
+function folderNodes(files: readonly DesktopFile[], parent: string): TreeNode[] {
   return childrenOf(files, parent)
     .filter(isFolder)
     .sort(byName)
@@ -85,36 +72,22 @@ export const diskTree = (files: readonly DesktopFile[]): TreeNode[] =>
 export const folderName = (files: readonly DesktopFile[], id: string): string =>
   rootLabels[id] ?? files.find((file) => file.id === id)?.name ?? HD_LABEL;
 
-export const parentFolder = (
-  files: readonly DesktopFile[],
-  id: string,
-): string | null => files.find((file) => file.id === id)?.parent ?? null;
+export const parentFolder = (files: readonly DesktopFile[], id: string): string | null =>
+  files.find((file) => file.id === id)?.parent ?? null;
 
-export function folderPath(
-  files: readonly DesktopFile[],
-  id: string,
-): string[] {
+export function folderPath(files: readonly DesktopFile[], id: string): string[] {
   const names: string[] = [];
   for (let at: string | null = id; at; at = parentFolder(files, at))
     names.unshift(folderName(files, at));
   return names;
 }
 
-export function isWithin(
-  files: readonly DesktopFile[],
-  id: string,
-  folder: string,
-): boolean {
-  for (let at: string | null = id; at; at = parentFolder(files, at))
-    if (at === folder) return true;
+export function isWithin(files: readonly DesktopFile[], id: string, folder: string): boolean {
+  for (let at: string | null = id; at; at = parentFolder(files, at)) if (at === folder) return true;
   return false;
 }
 
-export function canMoveInto(
-  files: readonly DesktopFile[],
-  id: string,
-  folder: string,
-): boolean {
+export function canMoveInto(files: readonly DesktopFile[], id: string, folder: string): boolean {
   const file = files.find((f) => f.id === id);
   return !!file && file.parent !== folder && !isWithin(files, folder, id);
 }
@@ -134,17 +107,12 @@ export function uniqueName(
   name: string,
   suffix = 'copy',
 ): string {
-  const taken = new Set(
-    childrenOf(files, folder).map((f) => f.name.toLocaleLowerCase()),
-  );
+  const taken = new Set(childrenOf(files, folder).map((f) => f.name.toLocaleLowerCase()));
   if (!taken.has(name.toLocaleLowerCase())) return name;
   const dot = name.lastIndexOf('.');
-  const [stem, extension] =
-    dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
+  const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
   for (let n = 1; ; n++) {
-    const candidate =
-      [stem, suffix, n > 1 ? String(n) : ''].filter(Boolean).join(' ') +
-      extension;
+    const candidate = [stem, suffix, n > 1 ? String(n) : ''].filter(Boolean).join(' ') + extension;
     if (!taken.has(candidate.toLocaleLowerCase())) return candidate;
   }
 }
@@ -158,22 +126,13 @@ export function withCopied(
   const original = files.find((f) => f.id === id);
   if (!original || isWithin(files, folder, id)) return { files, copy: null };
   const copies: DesktopFile[] = [];
-  const copyInto = (
-    file: DesktopFile,
-    parent: string,
-    name: string,
-  ): DesktopFile => {
+  const copyInto = (file: DesktopFile, parent: string, name: string): DesktopFile => {
     const copy = { ...file, id: nextId(), parent, name };
     copies.push(copy);
-    for (const child of childrenOf(files, file.id))
-      copyInto(child, copy.id, child.name);
+    for (const child of childrenOf(files, file.id)) copyInto(child, copy.id, child.name);
     return copy;
   };
-  const copy = copyInto(
-    original,
-    folder,
-    uniqueName(files, folder, original.name),
-  );
+  const copy = copyInto(original, folder, uniqueName(files, folder, original.name));
   return { files: [...files, ...copies], copy };
 }
 
@@ -193,8 +152,7 @@ export function withNewFolder(
   return { files: [...files, folder], folder };
 }
 
-export const sizeInK = (text: string): number =>
-  Math.max(1, Math.ceil(text.length / BYTES_PER_K));
+export const sizeInK = (text: string): number => Math.max(1, Math.ceil(text.length / BYTES_PER_K));
 
 export function withSavedText(
   files: readonly DesktopFile[],
@@ -204,8 +162,7 @@ export function withSavedText(
   id: string,
 ): { files: readonly DesktopFile[]; file: DesktopFile } {
   const existing = childrenOf(files, folder).find(
-    (f) =>
-      !isFolder(f) && f.name.toLocaleLowerCase() === name.toLocaleLowerCase(),
+    (f) => !isFolder(f) && f.name.toLocaleLowerCase() === name.toLocaleLowerCase(),
   );
   const saved: DesktopFile = {
     id: existing?.id ?? id,
@@ -218,16 +175,12 @@ export function withSavedText(
     content,
   };
   return {
-    files: existing
-      ? files.map((f) => (f.id === existing.id ? saved : f))
-      : [...files, saved],
+    files: existing ? files.map((f) => (f.id === existing.id ? saved : f)) : [...files, saved],
     file: saved,
   };
 }
 
-export const withEmptiedTrash = (
-  files: readonly DesktopFile[],
-): readonly DesktopFile[] =>
+export const withEmptiedTrash = (files: readonly DesktopFile[]): readonly DesktopFile[] =>
   files.filter((f) => !isWithin(files, f.parent, TRASH_ID));
 
 export function trashSummary(files: readonly DesktopFile[]): TrashSummary {
@@ -238,9 +191,7 @@ export function trashSummary(files: readonly DesktopFile[]): TrashSummary {
   };
 }
 
-export function filesByFolder(
-  files: readonly DesktopFile[],
-): Record<string, readonly FileEntry[]> {
+export function filesByFolder(files: readonly DesktopFile[]): Record<string, readonly FileEntry[]> {
   const folders = [HD_ID, ...files.filter(isFolder).map((f) => f.id)];
   return Object.fromEntries(folders.map((id) => [id, childrenOf(files, id)]));
 }
@@ -263,16 +214,12 @@ export const clipboardItem = (file: DesktopFile): ClipboardItem => ({
   data: file,
 });
 
-export function fileInfo(
-  files: readonly DesktopFile[],
-  file: DesktopFile,
-): string {
+export function fileInfo(files: readonly DesktopFile[], file: DesktopFile): string {
   const size = file.size ? `, ${file.size} K` : '';
   return `${file.kind}${size}, in ${folderName(files, file.parent)}.`;
 }
 
-export const itemCount = (count: number): string =>
-  `${count} ${count === 1 ? 'item' : 'items'}`;
+export const itemCount = (count: number): string => `${count} ${count === 1 ? 'item' : 'items'}`;
 
 export const trashContents = ({ count, sizeK }: TrashSummary): string =>
   `${itemCount(count)}, ${sizeK} K`;

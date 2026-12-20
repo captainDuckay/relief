@@ -124,5 +124,4 @@ export const overMessage = (label: string): string => `Over ${label}.`;
 export const droppedMessage = (item: DragItem, label: string): string =>
   `Dropped ${item.label} on ${label}.`;
 
-export const cancelledMessage = (item: DragItem): string =>
-  `Put ${item.label} back where it was.`;
+export const cancelledMessage = (item: DragItem): string => `Put ${item.label} back where it was.`;

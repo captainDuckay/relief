@@ -1,10 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   DragItem,
   DropEvent,
@@ -22,12 +16,7 @@ import { Launcher } from '../launcher/launcher';
 
 @Component({
   selector: 'app-documents',
-  imports: [
-    ReliefScrollArea,
-    ReliefDesktopIcon,
-    ReliefDraggable,
-    ReliefDropTarget,
-  ],
+  imports: [ReliefScrollArea, ReliefDesktopIcon, ReliefDraggable, ReliefDropTarget],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './documents.html',
   styleUrl: './documents.css',
@@ -40,10 +29,7 @@ export class Documents {
   protected readonly _folder = DOCUMENTS_ID;
   protected readonly _documents = this.#files.documents;
   protected readonly _dragItems = computed(
-    () =>
-      new Map(
-        this._documents().map((file) => [file.id, desktopDragItem(file)]),
-      ),
+    () => new Map(this._documents().map((file) => [file.id, desktopDragItem(file)])),
   );
   protected readonly _selected = signal('');
   protected readonly _bigIcon = bigIconFor;

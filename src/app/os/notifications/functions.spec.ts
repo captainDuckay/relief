@@ -6,15 +6,10 @@ describe('notification queue', () => {
 
   it('puts the newest first and drops the oldest past the limit', () => {
     const queue = [note('b'), note('a')];
-    expect(withQueued(queue, note('c'), 2).map((n) => n.id)).toEqual([
-      'c',
-      'b',
-    ]);
+    expect(withQueued(queue, note('c'), 2).map((n) => n.id)).toEqual(['c', 'b']);
   });
 
   it('dismisses one by id', () => {
-    expect(withDismissed([note('a'), note('b')], 'a').map((n) => n.id)).toEqual(
-      ['b'],
-    );
+    expect(withDismissed([note('a'), note('b')], 'a').map((n) => n.id)).toEqual(['b']);
   });
 });

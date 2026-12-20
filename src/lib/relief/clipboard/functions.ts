@@ -14,7 +14,9 @@ export function describeContents(
 ): string {
   if (!contents?.items.length) return 'The clipboard is empty.';
   const what =
-    contents.items.length === 1 ? contents.items[0].label : plural(contents.items.length, 'item', 'items');
+    contents.items.length === 1
+      ? contents.items[0].label
+      : plural(contents.items.length, 'item', 'items');
   const how = contents.mode === 'cut' ? 'cut' : 'copied';
   return sourceLabel ? `${what}, ${how} from ${sourceLabel}.` : `${what}, ${how}.`;
 }

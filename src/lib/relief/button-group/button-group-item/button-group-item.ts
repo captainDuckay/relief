@@ -1,10 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  input,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { ReliefTiles } from '../../tiles/tiles';
 import { drawButtonGroupItem, itemRadii } from '../functions';
 import { ButtonGroupOption } from '../models';

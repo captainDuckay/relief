@@ -21,7 +21,9 @@ const isPublicArg = (name: string, argType: InputType): boolean =>
  */
 const publicArgsOnly: ArgTypesEnhancer = Object.assign(
   ({ argTypes }: Parameters<ArgTypesEnhancer>[0]) =>
-    Object.fromEntries(Object.entries(argTypes).filter(([name, argType]) => isPublicArg(name, argType))),
+    Object.fromEntries(
+      Object.entries(argTypes).filter(([name, argType]) => isPublicArg(name, argType)),
+    ),
   { secondPass: true },
 );
 

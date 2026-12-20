@@ -11,12 +11,7 @@
   [value]="_preferences.density()"
   (valueChange)="_setDensity($event)"
 />
-<rl-slider
-  label="Brightness"
-  [length]="120"
-  unit="%"
-  [(value)]="_preferences.brightness"
-/>
+<rl-slider label="Brightness" [length]="120" unit="%" [(value)]="_preferences.brightness" />
 <rl-radio-group
   label="Colour"
   [options]="_hues"

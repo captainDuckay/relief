@@ -8,8 +8,7 @@ describe('desktop commands', () => {
   const view: CommandView = {
     label: (id: CommandId) => id.toUpperCase(),
     shortcut: (id: CommandId) => (id === 'copy' ? '⌘C' : ''),
-    icon: (id: CommandId): IconName | undefined =>
-      id === 'trash' ? 'trash' : undefined,
+    icon: (id: CommandId): IconName | undefined => (id === 'trash' ? 'trash' : undefined),
     enabled: (id: CommandId) => id !== 'paste',
   };
 

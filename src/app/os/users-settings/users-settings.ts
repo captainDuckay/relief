@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ReliefButton, ReliefText } from '../../../lib/relief';
 import { DesktopCommands } from '../commands/desktop-commands';
 import { DesktopSession } from '../session/desktop-session';
@@ -22,10 +17,7 @@ export class UsersSettings {
   protected readonly _users = computed(() =>
     this.#session.users.map((user) => ({
       id: user.id,
-      line:
-        user.id === this.#session.user()?.id
-          ? `${user.name}, signed in`
-          : user.name,
+      line: user.id === this.#session.user()?.id ? `${user.name}, signed in` : user.name,
     })),
   );
 }

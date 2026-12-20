@@ -70,6 +70,10 @@ export interface TileColors {
   readonly highlight: string;
   /** Bottom bevel at the monument tier. */
   readonly lowlight: string;
+  /** Quiet ink, for secondary text: the same three, a smaller step from the plane. */
+  readonly quiet: string;
+  readonly quietHighlight: string;
+  readonly quietLowlight: string;
   readonly shadow: string;
   /** How dark the cast shadow is, as a share of the contact shadow; 0 turns it off. */
   readonly cast: number;

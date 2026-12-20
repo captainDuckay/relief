@@ -18,7 +18,7 @@ export function canvasScale(
 
 /** Everything a paint depends on besides the bitmap: equal keys can repaint only what changed. */
 export function paintKey(geo: TileGeometry, colors: TileColors): string {
-  return `${geo.device}|${geo.deviceScale}|${geo.margin}|${geo.shadowBlur}|${geo.castBlur}|${colors.ink}|${colors.shadow}|${colors.cast}|${colors.highlight}`;
+  return `${geo.device}|${geo.deviceScale}|${geo.margin}|${geo.shadowBlur}|${geo.castBlur}|${colors.ink}|${colors.shadow}|${colors.cast}|${colors.highlight}|${colors.quiet}`;
 }
 
 /** How far a reveal has come at `now`, from 0 to 1. */

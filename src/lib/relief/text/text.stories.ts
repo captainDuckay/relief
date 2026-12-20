@@ -11,6 +11,7 @@ const meta = preview.meta({
     align: 'start',
     inverse: false,
     underline: false,
+    secondary: false,
     reveal: 'none',
   },
   argTypes: {
@@ -38,6 +39,12 @@ export const Centered = meta.story({
 });
 export const Inverse = meta.story({ args: { text: '24 Point', inverse: true } });
 export const Underlined = meta.story({ args: { text: 'Learn more', underline: true } });
+export const Secondary = meta.story({
+  args: { text: 'Dec 24 to Dec 28', secondary: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Dec 24 to Dec 28')).toBeInTheDocument();
+  },
+});
 export const Arriving = meta.story({
   args: { text: 'Tiles arrive, they never fade.', reveal: 'right' },
 });

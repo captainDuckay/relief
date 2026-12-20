@@ -1,5 +1,4 @@
 import { FONT_METRICS, ICON_SIZE, PATTERNS } from '../core/constants';
-import { dither } from '../core/draw';
 import { drawText, measureText } from '../core/font';
 import { ICON_NAMES, IconName, icon } from '../core/icons';
 import { Bitmap } from '../core/raster';
@@ -27,8 +26,8 @@ function trailingGlyph(trailing: string): IconName | null {
 }
 
 /**
- * A list item: an optional icon, a headline, optional supporting text dimmed
- * with a dither, and a chevron, icon or short value at the end. Selected or
+ * A list item: an optional icon, a headline, optional supporting text in
+ * quiet ink, and a chevron, icon or short value at the end. Selected or
  * pressed it is a solid rounded bar with the content cut out of it.
  */
 export function drawListItem(item: ListItemAppearance): Bitmap {
@@ -55,7 +54,7 @@ export function drawListItem(item: ListItemAppearance): Bitmap {
   if (supporting) {
     const supportingTop = headTop + LINE_PITCH;
     drawText(b, supporting, x, supportingTop, { ink, clipRight: right });
-    if (!on) dither(b, x, supportingTop, right - x, FONT_METRICS.glyphHeight, PATTERNS.dark);
+    if (!on) b.quieten(x, supportingTop, right - x, FONT_METRICS.glyphHeight);
   }
   if (trailing) {
     const trailingX = w - PAD_X - trailingW;
@@ -63,7 +62,7 @@ export function drawListItem(item: ListItemAppearance): Bitmap {
       b.blit(icon(glyph), trailingX, iconTop, blitMode);
     } else {
       drawText(b, trailing, trailingX, capTop, { ink });
-      if (!on) dither(b, trailingX, 0, trailingW, h, PATTERNS.dark);
+      if (!on) b.quieten(trailingX, 0, trailingW, h);
     }
   }
   if (item.divider && !on) b.dottedHline(x, h - 1, w - x);

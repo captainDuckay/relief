@@ -1,5 +1,6 @@
+import { QUIET_INK } from './constants';
 import { cornerInsets } from './functions';
-import { BlitMode, Ink, Pattern } from './types';
+import { BlitMode, Ink, Pattern, PixelInk } from './types';
 
 /**
  * A 1-bit raster: the only drawing surface in Relief.
@@ -40,7 +41,7 @@ export class Bitmap {
     const py = Math.floor(y);
     if (!this.#contains(px, py)) return;
     const i = py * this.width + px;
-    this.data[i] = ink === 'xor' ? this.data[i] ^ 1 : ink;
+    this.data[i] = ink === 'xor' ? (this.data[i] ? 0 : 1) : ink;
   }
 
   #contains(x: number, y: number): boolean {
@@ -106,6 +107,17 @@ export class Bitmap {
       for (let xx = x; xx < x + w; xx++) {
         if (!patternCovers(pattern, xx, yy)) this.set(xx, yy, 0);
       }
+    }
+    return this;
+  }
+
+  /**
+   * Paints the lit pixels of a rectangle in quiet ink: the same shapes, a
+   * smaller step darker than the plane. For secondary text and hints.
+   */
+  quieten(x: number, y: number, w: number, h: number): this {
+    for (let yy = y; yy < y + h; yy++) {
+      for (let xx = x; xx < x + w; xx++) if (this.get(xx, yy)) this.set(xx, yy, QUIET_INK);
     }
     return this;
   }
@@ -207,7 +219,7 @@ export class Bitmap {
     for (let sy = 0; sy < src.height; sy++) {
       for (let sx = 0; sx < src.width; sx++) {
         const v = src.data[sy * src.width + sx];
-        if (mode === 'copy') this.set(x + sx, y + sy, v as 0 | 1);
+        if (mode === 'copy') this.set(x + sx, y + sy, v as PixelInk);
         else if (v) this.set(x + sx, y + sy, BLIT_INK[mode]);
       }
     }
@@ -234,7 +246,8 @@ export class Bitmap {
     const out = new Bitmap(this.width * f, this.height * f);
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {
-        if (this.data[y * this.width + x]) out.fillRect(x * f, y * f, f, f, 1);
+        const v = this.data[y * this.width + x] as PixelInk;
+        if (v) out.fillRect(x * f, y * f, f, f, v);
       }
     }
     return out;
@@ -242,7 +255,7 @@ export class Bitmap {
 
   litCount(): number {
     let n = 0;
-    for (const v of this.data) n += v;
+    for (const v of this.data) if (v) n++;
     return n;
   }
 }

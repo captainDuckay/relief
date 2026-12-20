@@ -17,6 +17,9 @@ export const PATTERNS = {
   lines: [0xff, 0x00, 0xff, 0x00, 0xff, 0x00, 0xff, 0x00],
 } as const satisfies Record<string, Pattern>;
 
+/** A lit pixel painted in quiet ink: a lighter step of the plane, for secondary text. */
+export const QUIET_INK = 2;
+
 /** Device pixels at which each tier begins. */
 export const TIER_THRESHOLDS = { grid: 5, relief: 10, monument: 18 } as const;
 

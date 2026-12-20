@@ -1,6 +1,6 @@
 import { dither } from '../core/draw';
 import { drawText } from '../core/font';
-import { FONT_METRICS, ICON_SIZE, PATTERNS } from '../core/constants';
+import { FONT_METRICS, ICON_SIZE } from '../core/constants';
 import { icon } from '../core/icons';
 import { Bitmap } from '../core/raster';
 import { ClipboardContents, ClipboardItem } from './models';
@@ -27,7 +27,7 @@ const ENTRY_GAP = 5;
 /** Where the kind column starts, as a share of the row. */
 const KIND_AT = 0.6;
 
-/** A row of the clipboard viewer: icon, name, and its kind dithered at the right. */
+/** A row of the clipboard viewer: icon, name, and its kind in quiet ink at the right. */
 export function entryBitmap(width: number, item: ClipboardItem, cut: boolean): Bitmap {
   const b = new Bitmap(width, ENTRY_H);
   const capTop = Math.floor((ENTRY_H - FONT_METRICS.ascent) / 2);
@@ -41,7 +41,7 @@ export function entryBitmap(width: number, item: ClipboardItem, cut: boolean): B
   if (cut) dither(b, 0, 0, kindX, ENTRY_H);
   if (item.kind) {
     drawText(b, item.kind, kindX, capTop, { clipRight: width });
-    dither(b, kindX, 0, width - kindX, ENTRY_H, PATTERNS.dark);
+    b.quieten(kindX, 0, width - kindX, ENTRY_H);
   }
   return b;
 }

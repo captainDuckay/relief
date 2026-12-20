@@ -1,7 +1,7 @@
 import type { ValidationError } from '@angular/forms/signals';
 import { dither } from '../core/draw';
 import { drawText, measureText } from '../core/font';
-import { FONT_METRICS, ICON_SIZE, PATTERNS } from '../core/constants';
+import { FONT_METRICS, ICON_SIZE } from '../core/constants';
 import { icon } from '../core/icons';
 import { Bitmap } from '../core/raster';
 import { CLEAR_MARGIN, CLEAR_SIZE, FRAME_HEIGHT, FRAME_TOP } from './constants';
@@ -124,7 +124,7 @@ function drawSupport(b: Bitmap, f: TextFieldDrawing): void {
     x += ICON_SIZE + ICON_GAP;
   }
   drawText(b, f.support, x, SUPPORT_TOP + 2, { clipRight: f.width });
-  if (!f.error) dither(b, x, SUPPORT_TOP + 2, f.width - x, FONT_METRICS.glyphHeight, PATTERNS.dark);
+  if (!f.error) b.quieten(x, SUPPORT_TOP + 2, f.width - x, FONT_METRICS.glyphHeight);
 }
 
 export function textFieldBitmap(f: TextFieldDrawing): Bitmap {
@@ -149,7 +149,7 @@ export function textFieldBitmap(f: TextFieldDrawing): Bitmap {
     drawText(b, f.text, x0, capTop, clipping);
   } else if (f.placeholder && (f.lift > PLACEHOLDER_SHOWS_AT || f.search)) {
     drawText(b, f.placeholder, x0, capTop, clipping);
-    dither(b, insets.text, capTop, width - insets.text - insets.end, FONT_METRICS.glyphHeight);
+    b.quieten(insets.text, capTop, width - insets.text - insets.end, FONT_METRICS.glyphHeight);
   }
   if (f.focused) drawSelection(b, f, x0, capTop, clip);
   if (f.support) drawSupport(b, f);

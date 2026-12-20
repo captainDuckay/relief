@@ -4,6 +4,7 @@ import {
   magnify,
   pixelToPointer,
   pointerToPixel,
+  quietInk,
   revealOrder,
   revealScale,
   tileGeometry,
@@ -94,5 +95,17 @@ describe('wrappedIndex', () => {
     expect(wrappedIndex(-1, -1, 3)).toBe(1);
     expect(wrappedIndex(0, 7, 3)).toBe(1);
     expect(wrappedIndex(0, -7, 3)).toBe(2);
+  });
+});
+
+describe('quietInk', () => {
+  it('keeps a share of the step from the plane: towards white when multiplied, black when screened', () => {
+    expect(quietInk('#808080', 0.75, 'multiply')).toBe('#a0a0a0');
+    expect(quietInk('#6a6a6a', 0.5, 'screen')).toBe('#353535');
+    expect(quietInk('rgb(92, 92, 92)', 1, 'multiply')).toBe('#5c5c5c');
+  });
+
+  it('returns colours it cannot read as they are', () => {
+    expect(quietInk('oklch(0.5 0 0)', 0.75, 'multiply')).toBe('oklch(0.5 0 0)');
   });
 });

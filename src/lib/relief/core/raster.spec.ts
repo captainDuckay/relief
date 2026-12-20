@@ -1,9 +1,16 @@
-import { FONT_METRICS, PATTERNS } from './constants';
+import { FONT_METRICS, PATTERNS, QUIET_INK } from './constants';
 import { measureText, wrapText } from './font';
 import { cornerInsets, tierFor, tileGeometry } from './functions';
 import { Bitmap } from './raster';
 
 describe('Bitmap', () => {
+  it('quietens only the lit pixels of a rectangle, and flips quiet pixels off', () => {
+    const b = new Bitmap(4, 1).fillRect(0, 0, 3, 1).quieten(1, 0, 3, 1);
+    expect(Array.from(b.data)).toEqual([1, QUIET_INK, QUIET_INK, 0]);
+    b.invertRect(0, 0, 4, 1);
+    expect(Array.from(b.data)).toEqual([0, 0, 0, 1]);
+  });
+
   it('draws pixel-stepped round corners', () => {
     const b = new Bitmap(10, 6).fillRound(0, 0, 10, 6, 3);
     expect(b.get(0, 0)).toBe(0);

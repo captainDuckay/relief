@@ -9,7 +9,7 @@ export interface TextBlock {
   /** Knock the text out of a solid block. */
   readonly inverse: boolean;
   readonly underline: boolean;
-  /** A quarter of the tiles dithered away. */
+  /** Painted in quiet ink. */
   readonly secondary: boolean;
   /** Integer magnification of the glyphs. */
   readonly magnify: number;

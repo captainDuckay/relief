@@ -1,8 +1,18 @@
-import { boxesArea, changedBoxes, paintedLength, revealOrder, revealScale } from './functions';
+import { QUIET_INK } from './constants';
+import {
+  boxesArea,
+  changedBoxes,
+  paintedLength,
+  quietInk,
+  revealOrder,
+  revealScale,
+} from './functions';
 import { RevealState, TileColors, TileGeometry } from './models';
 import { Bitmap } from './raster';
 
 const DEFAULT_PITCH_PX = 3;
+/** Share of the ink's step from the plane that quiet ink keeps, unless the theme says otherwise. */
+const DEFAULT_QUIET_SHARE = 0.8;
 /** Height of the monument tier's bevel bands, as a share of the tile. */
 const BEVEL_SHARE = 0.08;
 /** Tiles are drawn this far past the canvas edge so only their shadow lands on it. */
@@ -24,10 +34,18 @@ interface CanvasRegion {
 export function readTileColors(element: Element): TileColors {
   const style = getComputedStyle(element);
   const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
+  const ink = read('--rl-ink-tone', '#bcbcbc');
+  const highlight = read('--rl-ink-highlight', '#d2d2d2');
+  const lowlight = read('--rl-ink-lowlight', '#ababab');
+  const share = Number.parseFloat(read('--rl-ink-quiet', String(DEFAULT_QUIET_SHARE)));
+  const blend = read('--rl-ink-blend', 'multiply');
   return {
-    ink: read('--rl-ink-tone', '#bcbcbc'),
-    highlight: read('--rl-ink-highlight', '#d2d2d2'),
-    lowlight: read('--rl-ink-lowlight', '#ababab'),
+    ink,
+    highlight,
+    lowlight,
+    quiet: quietInk(ink, share, blend),
+    quietHighlight: quietInk(highlight, share, blend),
+    quietLowlight: quietInk(lowlight, share, blend),
     shadow: read('--rl-shadow-color', 'rgba(16, 0, 40, 0.42)'),
     cast: Number.parseFloat(read('--rl-cast-strength', '0.5')),
   };
@@ -45,8 +63,15 @@ export function readSupersample(element: Element): number {
 
 const spriteCache = new Map<string, HTMLCanvasElement>();
 
+/** The fill and bevels of one ink. */
+interface InkColors {
+  readonly ink: string;
+  readonly highlight: string;
+  readonly lowlight: string;
+}
+
 /** One tile, drawn once per geometry and colour, then stamped everywhere. */
-function tileSprite(geo: TileGeometry, colors: TileColors): HTMLCanvasElement {
+function tileSprite(geo: TileGeometry, colors: InkColors): HTMLCanvasElement {
   const key = `${geo.device}|${geo.gap}|${geo.radius}|${geo.tier}|${colors.ink}|${colors.highlight}|${colors.lowlight}`;
   const cached = spriteCache.get(key);
   if (cached) return cached;
@@ -72,6 +97,18 @@ function tileSprite(geo: TileGeometry, colors: TileColors): HTMLCanvasElement {
   }
   spriteCache.set(key, sprite);
   return sprite;
+}
+
+/** A sprite for each ink a pixel can hold, indexed by its value. */
+function tileSprites(geo: TileGeometry, colors: TileColors): readonly HTMLCanvasElement[] {
+  const sprite = tileSprite(geo, colors);
+  const sprites = [sprite, sprite];
+  sprites[QUIET_INK] = tileSprite(geo, {
+    ink: colors.quiet,
+    highlight: colors.quietHighlight,
+    lowlight: colors.quietLowlight,
+  });
+  return sprites;
 }
 
 function sizeCanvas(
@@ -139,7 +176,7 @@ export function paintTiles(
   ctx.clearRect(0, 0, width, height);
   ctx.imageSmoothingEnabled = true;
 
-  const sprite = tileSprite(geo, colors);
+  const sprites = tileSprites(geo, colors);
   const size = geo.device - geo.gap;
   const inset = Math.floor(geo.gap / 2);
   const progress = reveal?.progress ?? 1;
@@ -148,7 +185,9 @@ export function paintTiles(
   const { width: bw, height: bh, data } = bitmap;
   for (let y = 0; y < bh; y++) {
     for (let x = 0; x < bw; x++) {
-      if (!data[y * bw + x]) continue;
+      const value = data[y * bw + x];
+      if (!value) continue;
+      const sprite = sprites[value];
       const px = geo.margin + x * geo.device + inset;
       const py = geo.margin + y * geo.device + inset;
       if (!animating) {
@@ -219,7 +258,7 @@ export function paintTilesDirty(
   const ctx = ink.getContext('2d');
   const sctx = shadow.getContext('2d');
   if (!ctx || !sctx) return true;
-  const sprite = tileSprite(geo, colors);
+  const sprites = tileSprites(geo, colors);
   const inset = Math.floor(geo.gap / 2);
 
   // Ink first, for every box: the shadows below are cast from it.
@@ -230,7 +269,8 @@ export function paintTilesDirty(
     ctx.clearRect(region.x, region.y, region.w, region.h);
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
-        if (data[y * bw + x]) ctx.drawImage(sprite, m + x * d + inset, m + y * d + inset);
+        const value = data[y * bw + x];
+        if (value) ctx.drawImage(sprites[value], m + x * d + inset, m + y * d + inset);
       }
     }
     ctx.restore();

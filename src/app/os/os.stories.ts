@@ -1,5 +1,6 @@
 import { expect, waitFor, within } from 'storybook/test';
 import preview from '../../../.storybook/preview';
+import { detectPlatform } from '../../lib/relief/shortcuts/functions';
 import { hitAt } from '../../stories/pointer';
 import { Os } from './os';
 
@@ -9,6 +10,8 @@ const meta = preview.meta({
   parameters: { reliefBare: true },
   tags: ['!autodocs'],
 });
+
+const commandKey = detectPlatform(navigator.platform) === 'mac' ? 'Meta' : 'Control';
 
 function centreOf(element: Element) {
   const box = element.getBoundingClientRect();
@@ -64,7 +67,7 @@ export const Desktop = meta.story({
 
     await step('Save As writes the note through the save dialog', async () => {
       await userEvent.click(canvas.getByRole('textbox', { name: 'Note' }));
-      await userEvent.keyboard('{Meta>}{Shift>}s{/Shift}{/Meta}');
+      await userEvent.keyboard(`{${commandKey}>}{Shift>}s{/Shift}{/${commandKey}}`);
       await canvas.findByRole('dialog', { name: 'Save As' });
       const name = await canvas.findByLabelText('Save as');
       await waitFor(() => expect(name).toHaveFocus());

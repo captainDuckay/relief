@@ -23,6 +23,8 @@ export function drawTooltip(tooltip: TooltipDrawing): Bitmap {
   const cx = POINT_X[tooltip.align](w, tooltip.anchorWidth);
   const b = new Bitmap(w, h + POINT_HEIGHT).fillRound(0, 0, w, h, RADIUS);
   drawText(b, tooltip.text, PAD_X, TEXT_TOP, { ink: 0 });
-  b.hline(cx - 2, h, 5).hline(cx - 1, h + 1, 3).set(cx, h + 2);
+  b.hline(cx - 2, h, 5)
+    .hline(cx - 1, h + 1, 3)
+    .set(cx, h + 2);
   return b;
 }

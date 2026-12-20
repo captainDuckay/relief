@@ -5,9 +5,7 @@ import { withDismissed, withQueued } from './functions';
 
 @Injectable()
 export class NotificationQueue {
-  readonly #items = signal<readonly ReliefNotification[]>([
-    WELCOME_NOTIFICATION,
-  ]);
+  readonly #items = signal<readonly ReliefNotification[]>([WELCOME_NOTIFICATION]);
   #posted = 0;
 
   readonly items = this.#items.asReadonly();

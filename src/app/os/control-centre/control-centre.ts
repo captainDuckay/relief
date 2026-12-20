@@ -12,14 +12,7 @@ import { DesktopPreferences } from '../preferences/desktop-preferences';
 
 @Component({
   selector: 'app-control-centre',
-  imports: [
-    ReliefPopover,
-    ReliefIconButton,
-    ReliefSwitch,
-    ReliefSlider,
-    ReliefText,
-    ReliefButton,
-  ],
+  imports: [ReliefPopover, ReliefIconButton, ReliefSwitch, ReliefSlider, ReliefText, ReliefButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './control-centre.html',
   styleUrl: './control-centre.css',

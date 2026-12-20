@@ -15,7 +15,12 @@
         (switchUser)="_switchUser()"
       ></form>
     } @else {
-      <div rl-lock-users [users]="_people()" [focusUser]="_lastUser()" (chosen)="_choose($event)"></div>
+      <div
+        rl-lock-users
+        [users]="_people()"
+        [focusUser]="_lastUser()"
+        (chosen)="_choose($event)"
+      ></div>
     }
   </div>
 </div>

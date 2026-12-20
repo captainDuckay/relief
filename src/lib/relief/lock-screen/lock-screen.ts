@@ -66,7 +66,9 @@ export class ReliefLockScreen {
   protected readonly _canSwitch = computed(() => this._people().length > 1);
   protected readonly _chosen = computed(() => {
     const people = this._people();
-    return people.find((p) => p.id === this.chosenUser()) ?? (people.length === 1 ? people[0] : null);
+    return (
+      people.find((p) => p.id === this.chosenUser()) ?? (people.length === 1 ? people[0] : null)
+    );
   });
   protected readonly _label = computed(() => {
     const chosen = this._chosen();

@@ -50,7 +50,13 @@ const toItem = (file: FileEntry): ClipboardItem => ({
       <div style="display: flex; gap: calc(var(--rl-u) * 3)">
         <button rl-button label="Cut" [disabled]="!_picked()" (click)="_cut()"></button>
         <button rl-button label="Copy" [disabled]="!_picked()" (click)="_copy()"></button>
-        <button rl-button variant="filled" label="Paste" [disabled]="_empty()" (click)="_paste()"></button>
+        <button
+          rl-button
+          variant="filled"
+          label="Paste"
+          [disabled]="_empty()"
+          (click)="_paste()"
+        ></button>
       </div>
       <rl-clipboard-viewer />
     </div>
@@ -122,7 +128,9 @@ export const CutCopyPaste = meta.story({
 
     await userEvent.click(canvas.getByRole('option', { name: /Moonrise/ }));
     await userEvent.click(canvas.getByRole('button', { name: 'Cut' }));
-    await waitFor(() => expect(canvas.getByText('Moonrise, cut from Documents.')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(canvas.getByText('Moonrise, cut from Documents.')).toBeInTheDocument(),
+    );
     await userEvent.keyboard('{Meta>}v{/Meta}');
     await waitFor(() => expect(documentsList).not.toHaveTextContent('Moonrise'));
     await expect(desktop).toHaveTextContent('Moonrise');
@@ -134,6 +142,9 @@ export const CutCopyPaste = meta.story({
 export const Empty = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getByText('The clipboard is empty.')).toBeInTheDocument();
-    await expect(canvas.getByRole('button', { name: 'Paste' })).toHaveAttribute('aria-disabled', 'true');
+    await expect(canvas.getByRole('button', { name: 'Paste' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   },
 });

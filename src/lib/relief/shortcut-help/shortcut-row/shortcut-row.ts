@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { ReliefEnvironment } from '../../core/environment';
 import { measureInTiles } from '../../core/measure';
 import { ShortcutEntry } from '../../shortcuts/models';

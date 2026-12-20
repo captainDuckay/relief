@@ -33,19 +33,14 @@ describe('desktop files', () => {
       'Documents',
       'System',
     ]);
-    expect(
-      hd.children?.find((node) => node.id === DOCUMENTS_ID)?.children?.[0]
-        .label,
-    ).toBe('Letters');
+    expect(hd.children?.find((node) => node.id === DOCUMENTS_ID)?.children?.[0].label).toBe(
+      'Letters',
+    );
     expect(trash.id).toBe(TRASH_ID);
   });
 
   it('names the folders from the top down', () => {
-    expect(folderPath(files, 'letters')).toEqual([
-      'Relief HD',
-      'Documents',
-      'Letters',
-    ]);
+    expect(folderPath(files, 'letters')).toEqual(['Relief HD', 'Documents', 'Letters']);
   });
 
   it('moves a file into another folder, but never a folder into itself', () => {
@@ -58,14 +53,10 @@ describe('desktop files', () => {
   });
 
   it('gives a copy a name of its own, keeping the extension', () => {
-    expect(uniqueName(files, DOCUMENTS_ID, 'Dunes.pict')).toBe(
-      'Dunes copy.pict',
-    );
+    expect(uniqueName(files, DOCUMENTS_ID, 'Dunes.pict')).toBe('Dunes copy.pict');
     expect(uniqueName(files, DOCUMENTS_ID, 'Fresh.txt')).toBe('Fresh.txt');
     const once = withCopied(files, 'dunes', DOCUMENTS_ID, nextId).files;
-    expect(uniqueName(once, DOCUMENTS_ID, 'Dunes.pict')).toBe(
-      'Dunes copy 2.pict',
-    );
+    expect(uniqueName(once, DOCUMENTS_ID, 'Dunes.pict')).toBe('Dunes copy 2.pict');
   });
 
   it('copies a folder with everything in it', () => {
@@ -92,13 +83,7 @@ describe('desktop files', () => {
       content: 'Hello',
       size: 1,
     });
-    const over = withSavedText(
-      saved.files,
-      DOCUMENTS_ID,
-      'minutes',
-      'Again',
-      'other',
-    );
+    const over = withSavedText(saved.files, DOCUMENTS_ID, 'minutes', 'Again', 'other');
     expect(over.file.id).toBe('m');
     expect(over.files).toHaveLength(saved.files.length);
   });
@@ -114,9 +99,7 @@ describe('desktop files', () => {
   it('lists every folder for the file dialog', () => {
     const byFolder = filesByFolder(files);
     expect(names(byFolder[HD_ID] as DesktopFile[])).toContain('Documents');
-    expect(names(byFolder['letters'] as DesktopFile[])).toEqual([
-      'Dear Ada.txt',
-    ]);
+    expect(names(byFolder['letters'] as DesktopFile[])).toEqual(['Dear Ada.txt']);
   });
 
   it('picks a big icon by app, then by kind', () => {

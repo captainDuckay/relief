@@ -6,11 +6,7 @@ import {
   ReliefSlider,
   ReliefTone,
 } from '../../../lib/relief';
-import {
-  DENSITY_OPTIONS,
-  HUE_OPTIONS,
-  TONE_OPTIONS,
-} from '../preferences/constants';
+import { DENSITY_OPTIONS, HUE_OPTIONS, TONE_OPTIONS } from '../preferences/constants';
 import { DesktopPreferences } from '../preferences/desktop-preferences';
 import { Density } from '../preferences/types';
 

@@ -211,7 +211,10 @@ function settle(t: number): number {
 
 /** How large a tile is drawn, as a share of its full size, at a point of the reveal; 0 hides it. */
 export function revealScale(progress: number, order: number): number {
-  const local = Math.min(1, Math.max(0, (progress - order * REVEAL_STAGGER) / (1 - REVEAL_STAGGER)));
+  const local = Math.min(
+    1,
+    Math.max(0, (progress - order * REVEAL_STAGGER) / (1 - REVEAL_STAGGER)),
+  );
   return local <= 0 ? 0 : settle(local);
 }
 

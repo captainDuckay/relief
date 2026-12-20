@@ -43,9 +43,11 @@ describe('desktop windows', () => {
   });
 
   it('lays windows out in a fixed order, whatever their stacking', () => {
-    expect(
-      appsOnDesk(withRaised(state, 'readme')).map((app) => app.id),
-    ).toEqual(['finder', 'readme', 'calculator']);
+    expect(appsOnDesk(withRaised(state, 'readme')).map((app) => app.id)).toEqual([
+      'finder',
+      'readme',
+      'calculator',
+    ]);
   });
 
   it('lists running apps most recent first', () => {
@@ -57,11 +59,7 @@ describe('desktop windows', () => {
   });
 
   it('marks running apps in the dock and fills the Trash', () => {
-    const items = dockItems(
-      DOCK_ENTRIES,
-      { order: ['documents'], minimized: [] },
-      true,
-    );
+    const items = dockItems(DOCK_ENTRIES, { order: ['documents'], minimized: [] }, true);
     expect(items.find((item) => item.id === 'finder')?.running).toBe(true);
     expect(items.find((item) => item.id === 'notepad')?.running).toBe(false);
     expect(items.find((item) => item.id === 'trash')?.icon).toBe('trash-full');

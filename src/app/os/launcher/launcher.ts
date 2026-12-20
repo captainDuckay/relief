@@ -29,11 +29,7 @@ export class Launcher {
     } else if (file.kind === 'Application') {
       this.#notifications.notify(file.name, notInstalled, 'warning');
     } else {
-      this.#notifications.notify(
-        `Opening ${file.name}`,
-        'Every pixel is a place.',
-        file.icon,
-      );
+      this.#notifications.notify(`Opening ${file.name}`, 'Every pixel is a place.', file.icon);
     }
   }
 

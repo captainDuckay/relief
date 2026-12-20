@@ -29,13 +29,10 @@ export class DesktopWindow {
   readonly #manager = inject(ReliefWindowManager);
   private readonly window = viewChild.required(ReliefWindow);
 
-  protected readonly _frame = computed(() =>
-    fittedFrame(this.app().frame, this.#manager.size()),
-  );
+  protected readonly _frame = computed(() => fittedFrame(this.app().frame, this.#manager.size()));
 
   readonly #focusWhenAsked = afterRenderEffect(() => {
-    if (this.#session.focusRequest()?.app === this.app().id)
-      this.window().focus();
+    if (this.#session.focusRequest()?.app === this.app().id) this.window().focus();
   });
 
   protected _raise(): void {

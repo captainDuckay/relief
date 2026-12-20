@@ -21,25 +21,17 @@ function centreOf(element: Element) {
 export const Desktop = meta.story({
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     await step('Sign in as Ada', async () => {
-      await userEvent.click(
-        await canvas.findByRole('button', { name: 'Ada Lovelace' }),
-      );
+      await userEvent.click(await canvas.findByRole('button', { name: 'Ada Lovelace' }));
       await userEvent.type(await canvas.findByLabelText('Password'), 'tiles');
       await userEvent.click(canvas.getByRole('button', { name: 'Unlock' }));
-      await waitFor(() =>
-        expect(canvas.queryByRole('dialog', { name: /Locked/ })).toBeNull(),
-      );
-      await expect(
-        canvas.getByRole('dialog', { name: 'Relief HD' }),
-      ).toBeInTheDocument();
+      await waitFor(() => expect(canvas.queryByRole('dialog', { name: /Locked/ })).toBeNull());
+      await expect(canvas.getByRole('dialog', { name: 'Relief HD' })).toBeInTheDocument();
     });
 
     await step('Calculator keys sit under the pointer', async () => {
       const calc = canvas.getByRole('dialog', { name: 'Calculator' });
       const key = (label: string) =>
-        [...calc.querySelectorAll('button')].find(
-          (b) => b.textContent?.trim() === label,
-        )!;
+        [...calc.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)!;
       await userEvent.click(calc);
       for (const label of ['7', 'x', '6', '=']) {
         const button = key(label);
@@ -78,18 +70,14 @@ export const Desktop = meta.story({
       await waitFor(() => expect(name).toHaveFocus());
       await userEvent.clear(name);
       await userEvent.type(name, 'Copy of planes.txt{Enter}');
+      await waitFor(() => expect(canvas.queryByRole('dialog', { name: 'Save As' })).toBeNull());
       await waitFor(() =>
-        expect(canvas.queryByRole('dialog', { name: 'Save As' })).toBeNull(),
+        expect(canvasElement.querySelector('[rl-notifications]')).toHaveTextContent('Saved'),
       );
       await waitFor(() =>
-        expect(
-          canvasElement.querySelector('[rl-notifications]'),
-        ).toHaveTextContent('Saved'),
-      );
-      await waitFor(() =>
-        expect(
-          canvas.getByRole('dialog', { name: 'Note Pad' }),
-        ).toHaveTextContent('Copy of planes.txt'),
+        expect(canvas.getByRole('dialog', { name: 'Note Pad' })).toHaveTextContent(
+          'Copy of planes.txt',
+        ),
       );
     });
 

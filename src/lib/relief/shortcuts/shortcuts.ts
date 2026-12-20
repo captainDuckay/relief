@@ -1,5 +1,12 @@
 import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { detectPlatform, findShortcut, formatKeys, groupEntries, inScope, toEntry } from './functions';
+import {
+  detectPlatform,
+  findShortcut,
+  formatKeys,
+  groupEntries,
+  inScope,
+  toEntry,
+} from './functions';
 import { Shortcut } from './models';
 import { Platform } from './types';
 

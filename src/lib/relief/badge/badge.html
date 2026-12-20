@@ -1,5 +1,7 @@
 <ng-content />
 @if (_bitmap(); as bitmap) {
-  <span class="badge" aria-hidden="true"><rl-tiles [bitmap]="bitmap" [elevation]="_elevation" /></span>
+  <span class="badge" aria-hidden="true"
+    ><rl-tiles [bitmap]="bitmap" [elevation]="_elevation"
+  /></span>
   <span class="rl-sr-only">{{ _description() }}</span>
 }

@@ -18,13 +18,9 @@
       [(selected)]="_files.selected"
       (opened)="_open($event)"
     />
-    <rl-context-menu
-      label="File"
-      [items]="_commands.fileMenu()"
-      (selected)="_onFileMenu($event)"
-    />
+    <rl-context-menu label="File" [items]="_commands.fileMenu()" (selected)="_onFileMenu($event)" />
     @if (!_files.shown().length) {
-    <rl-text class="empty" text="Nothing here." secondary />
+      <rl-text class="empty" text="Nothing here." secondary />
     }
   </rl-scroll-area>
 </div>

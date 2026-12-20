@@ -28,8 +28,7 @@ export const arrowStep = (key: string): number => ARROW_STEPS[key] ?? 0;
 export function segmentLayout(options: readonly SegmentOption[]): SegmentLayout {
   const m = FOCUS_MARGIN;
   const widths = options.map((o) => PAD + ICON_SLOT + measureText(o.label) + PAD);
-  const total =
-    widths.reduce((sum, w) => sum + w, 0) + DIVIDER * Math.max(0, widths.length - 1);
+  const total = widths.reduce((sum, w) => sum + w, 0) + DIVIDER * Math.max(0, widths.length - 1);
   const full = total + 2 * m;
   const xs = widths.map((_, i) => m + widths.slice(0, i).reduce((x, w) => x + w + DIVIDER, 0));
   const boxes = widths.map((w, i) => ({ left: (xs[i] / full) * 100, width: (w / full) * 100 }));

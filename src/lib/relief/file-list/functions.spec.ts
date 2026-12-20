@@ -48,6 +48,11 @@ describe('file list', () => {
   });
 
   it('drags a row as its file', () => {
-    expect(fileDragItem(files[1])).toEqual({ id: 'b', label: 'Dunes', icon: 'eye', data: files[1] });
+    expect(fileDragItem(files[1])).toEqual({
+      id: 'b',
+      label: 'Dunes',
+      icon: 'eye',
+      data: files[1],
+    });
   });
 });

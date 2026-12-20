@@ -2,10 +2,7 @@ import { MenuBarMenu, MenuItem } from '../../../lib/relief';
 import { CommandView, MenuLayout } from './models';
 import { MenuSlot } from './types';
 
-export function menuItems(
-  slots: readonly MenuSlot[],
-  view: CommandView,
-): MenuItem[] {
+export function menuItems(slots: readonly MenuSlot[], view: CommandView): MenuItem[] {
   return slots.map((slot) =>
     slot === 'divider'
       ? { divider: true }
@@ -19,10 +16,7 @@ export function menuItems(
   );
 }
 
-export const menuBar = (
-  layout: readonly MenuLayout[],
-  view: CommandView,
-): MenuBarMenu[] =>
+export const menuBar = (layout: readonly MenuLayout[], view: CommandView): MenuBarMenu[] =>
   layout.map((menu) => ({
     label: menu.label,
     items: menuItems(menu.slots, view),

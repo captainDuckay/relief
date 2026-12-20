@@ -1,11 +1,4 @@
-import {
-  DestroyRef,
-  Injectable,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { ReliefClipboard, ReliefShortcuts } from '../../../lib/relief';
 import { AppId } from '../apps/types';
 import { HD_ID, TRASH_ID } from '../files/constants';
@@ -40,15 +33,11 @@ export class DesktopCommands {
   readonly #session = inject(DesktopSession);
   readonly #files = inject(FileSystem);
   readonly #notifications = inject(NotificationQueue);
-  readonly #handlers = signal<ReadonlyMap<CommandId, CommandHandler>>(
-    new Map(),
-  );
+  readonly #handlers = signal<ReadonlyMap<CommandId, CommandHandler>>(new Map());
 
   readonly #view: CommandView = {
     label: (id) =>
-      id === 'log-out'
-        ? logOutLabel(this.#session.userFirstName())
-        : definition(id).label,
+      id === 'log-out' ? logOutLabel(this.#session.userFirstName()) : definition(id).label,
     shortcut: (id) => {
       const keys = definition(id).keys ?? definition(id).shownKeys;
       return keys ? this.#shortcuts.format(keys) : '';
@@ -59,20 +48,14 @@ export class DesktopCommands {
 
   readonly menus = computed(() => menuBar(MENU_LAYOUT, this.#view));
   readonly fileMenu = computed(() => menuItems(FILE_CONTEXT_SLOTS, this.#view));
-  readonly desktopMenu = computed(() =>
-    menuItems(DESKTOP_CONTEXT_SLOTS, this.#view),
-  );
+  readonly desktopMenu = computed(() => menuItems(DESKTOP_CONTEXT_SLOTS, this.#view));
   readonly userMenu = computed(() => menuItems(USER_MENU_SLOTS, this.#view));
 
   readonly #activeScope = effect(() =>
-    this.#shortcuts.activeScope.set(
-      this.#session.locked() ? null : this.#session.front(),
-    ),
+    this.#shortcuts.activeScope.set(this.#session.locked() ? null : this.#session.front()),
   );
 
-  readonly #desktopCommands = inject(DestroyRef).onDestroy(
-    this.#provideDesktopCommands(),
-  );
+  readonly #desktopCommands = inject(DestroyRef).onDestroy(this.#provideDesktopCommands());
 
   provide(id: CommandId, handler: CommandHandler, scope?: AppId): () => void {
     this.#handlers.update((all) => new Map(all).set(id, handler));
@@ -113,14 +96,8 @@ export class DesktopCommands {
     const file = this.#files.find(id);
     if (!file || !this.#files.move(id, folder)) return;
     const [title, icon] =
-      folder === TRASH_ID
-        ? (['Moved to Trash', 'trash'] as const)
-        : (['Moved', 'folder'] as const);
-    this.#notifications.notify(
-      title,
-      `${file.name} is in ${this.#files.nameOf(folder)}.`,
-      icon,
-    );
+      folder === TRASH_ID ? (['Moved to Trash', 'trash'] as const) : (['Moved', 'folder'] as const);
+    this.#notifications.notify(title, `${file.name} is in ${this.#files.nameOf(folder)}.`, icon);
   }
 
   #provideDesktopCommands(): () => void {
@@ -180,11 +157,7 @@ export class DesktopCommands {
   }
 
   #info(file: DesktopFile): void {
-    this.#notifications.notify(
-      file.name,
-      fileInfo(this.#files.files(), file),
-      file.icon,
-    );
+    this.#notifications.notify(file.name, fileInfo(this.#files.files(), file), file.icon);
   }
 
   #paste(): void {
@@ -210,11 +183,6 @@ export class DesktopCommands {
 
   #askToEmptyTrash(): void {
     if (this.#files.trashFull()) this.#session.emptyTrashAlert.set(true);
-    else
-      this.#notifications.notify(
-        'Trash',
-        'The Trash is already empty.',
-        'trash',
-      );
+    else this.#notifications.notify('Trash', 'The Trash is already empty.', 'trash');
   }
 }

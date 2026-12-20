@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { ReliefTiles } from '../../tiles/tiles';
 import { drawRadioOption } from '../functions';
 import { RadioOption } from '../models';

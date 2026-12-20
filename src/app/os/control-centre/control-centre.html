@@ -1,10 +1,5 @@
 <rl-popover label="Control centre" [width]="132">
-  <button
-    rl-popover-trigger
-    rl-icon-button
-    icon="sliders"
-    label="Control centre"
-  ></button>
+  <button rl-popover-trigger rl-icon-button icon="sliders" label="Control centre"></button>
   <div class="controls">
     <label rl-switch label="Network" [(checked)]="_preferences.wifi"></label>
     <label
@@ -13,25 +8,11 @@
       [checked]="_preferences.night()"
       (checkedChange)="_preferences.setNight($event)"
     ></label>
-    <label
-      rl-switch
-      label="Do not disturb"
-      [(checked)]="_preferences.quiet"
-    ></label>
+    <label rl-switch label="Do not disturb" [(checked)]="_preferences.quiet"></label>
     <rl-text text="Volume" />
-    <rl-slider
-      label="Volume"
-      [length]="104"
-      unit="%"
-      [(value)]="_preferences.volume"
-    />
+    <rl-slider label="Volume" [length]="104" unit="%" [(value)]="_preferences.volume" />
     <rl-text text="Brightness" />
-    <rl-slider
-      label="Brightness"
-      [length]="104"
-      unit="%"
-      [(value)]="_preferences.brightness"
-    />
+    <rl-slider label="Brightness" [length]="104" unit="%" [(value)]="_preferences.brightness" />
     <button
       rl-button
       variant="text"

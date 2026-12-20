@@ -110,14 +110,17 @@ export function matchesCombo(
 }
 
 const keyLabel = (key: string, platform: Platform): string =>
-  keyNames[key]?.[platform] ?? (key.length === 1 ? key.toUpperCase() : key[0].toUpperCase() + key.slice(1));
+  keyNames[key]?.[platform] ??
+  (key.length === 1 ? key.toUpperCase() : key[0].toUpperCase() + key.slice(1));
 
 /** One label per key, modifiers first: `['⇧', '⌘', 'Z']` or `['Ctrl', 'Shift', 'Z']`. */
 export function comboKeycaps(combo: KeyCombo, platform: Platform): string[] {
   const mods = resolveModifiers(combo, platform);
   const symbolKey = isSymbol(combo.key);
   return [
-    ...modifierOrder.filter((m) => mods[m] && !(m === 'shift' && symbolKey)).map((m) => symbols[platform][m]),
+    ...modifierOrder
+      .filter((m) => mods[m] && !(m === 'shift' && symbolKey))
+      .map((m) => symbols[platform][m]),
     keyLabel(combo.key, platform),
   ];
 }

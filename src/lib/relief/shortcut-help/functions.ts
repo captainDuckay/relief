@@ -23,12 +23,29 @@ const extraGlyphs: Record<string, Bitmap> = {
     '....##..',
     '.....###',
   ]),
-  '↑': Bitmap.fromRows(['..##..', '.####.', '######', '..##..', '..##..', '..##..', '..##..', '..##..']),
-  '↓': Bitmap.fromRows(['..##..', '..##..', '..##..', '..##..', '..##..', '######', '.####.', '..##..']),
+  '↑': Bitmap.fromRows([
+    '..##..',
+    '.####.',
+    '######',
+    '..##..',
+    '..##..',
+    '..##..',
+    '..##..',
+    '..##..',
+  ]),
+  '↓': Bitmap.fromRows([
+    '..##..',
+    '..##..',
+    '..##..',
+    '..##..',
+    '..##..',
+    '######',
+    '.####.',
+    '..##..',
+  ]),
 };
 
-const capContentWidth = (label: string): number =>
-  extraGlyphs[label]?.width ?? measureText(label);
+const capContentWidth = (label: string): number => extraGlyphs[label]?.width ?? measureText(label);
 
 export const keycapWidth = (label: string): number =>
   Math.max(KEYCAP_MIN_W, capContentWidth(label) + KEYCAP_PAD * 2);
@@ -49,7 +66,11 @@ function drawKeycap(b: Bitmap, label: string, x: number, y: number): void {
 }
 
 /** A row of the shortcut help: what it does on the left, its keys on the right. */
-export function shortcutRowBitmap(width: number, label: string, keycaps: readonly string[]): Bitmap {
+export function shortcutRowBitmap(
+  width: number,
+  label: string,
+  keycaps: readonly string[],
+): Bitmap {
   const b = new Bitmap(width, ROW_H);
   const capsW = keycapsWidth(keycaps);
   const capsX = width - capsW - 1;

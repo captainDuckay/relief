@@ -1,9 +1,4 @@
-import {
-  RadioOption,
-  ReliefContrast,
-  ReliefHueName,
-  SegmentOption,
-} from '../../../lib/relief';
+import { RadioOption, ReliefContrast, ReliefHueName, SegmentOption } from '../../../lib/relief';
 import { Density, WallpaperPattern } from './types';
 
 export const TONE_OPTIONS: readonly RadioOption[] = [
@@ -35,15 +30,7 @@ export const PATTERN_OPTIONS: readonly RadioOption[] = [
 ];
 
 export const HUE_OPTIONS: readonly RadioOption[] = (
-  [
-    'violet',
-    'blue',
-    'teal',
-    'green',
-    'amber',
-    'rose',
-    'graphite',
-  ] satisfies ReliefHueName[]
+  ['violet', 'blue', 'teal', 'green', 'amber', 'rose', 'graphite'] satisfies ReliefHueName[]
 ).map((hue) => ({ value: hue, label: hue[0].toUpperCase() + hue.slice(1) }));
 
 export const DEFAULT_PATTERN: WallpaperPattern = 'plain';

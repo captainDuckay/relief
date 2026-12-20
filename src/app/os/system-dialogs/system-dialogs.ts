@@ -1,10 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   FileDialogOpen,
   FileDialogSave,
@@ -67,10 +61,6 @@ export class SystemDialogs {
     const contents = trashContents(this._files.trash());
     this._session.emptyTrashAlert.set(false);
     this._files.emptyTrash();
-    this.#notifications.notify(
-      'Trash emptied',
-      `${contents} gone for good.`,
-      'trash',
-    );
+    this.#notifications.notify('Trash emptied', `${contents} gone for good.`, 'trash');
   }
 }

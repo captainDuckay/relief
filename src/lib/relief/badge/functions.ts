@@ -14,7 +14,12 @@ export function badgeText(count: number | null, max: number): string {
 
 /** Draws a plain dot for empty text, else the text knocked out of a solid pill. */
 export function drawBadge(text: string): Bitmap {
-  if (!text) return new Bitmap(DOT_DIAMETER, DOT_DIAMETER).disc(DOT_DIAMETER / 2, DOT_DIAMETER / 2, DOT_DIAMETER / 2);
+  if (!text)
+    return new Bitmap(DOT_DIAMETER, DOT_DIAMETER).disc(
+      DOT_DIAMETER / 2,
+      DOT_DIAMETER / 2,
+      DOT_DIAMETER / 2,
+    );
   const textW = measureMicro(text);
   const h = MICRO_HEIGHT + 2 * PILL_PAD;
   const w = Math.max(h, textW + 2 * PILL_PAD);

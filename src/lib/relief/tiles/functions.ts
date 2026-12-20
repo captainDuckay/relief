@@ -13,10 +13,7 @@ export function canvasScale(
   size: PixelSize,
 ): number {
   const largest = Math.max(size.width, size.height, 1) * pitch;
-  return Math.max(
-    devicePixelRatio,
-    Math.min(devicePixelRatio * supersample, MAX_CANVAS / largest),
-  );
+  return Math.max(devicePixelRatio, Math.min(devicePixelRatio * supersample, MAX_CANVAS / largest));
 }
 
 /** Everything a paint depends on besides the bitmap: equal keys can repaint only what changed. */

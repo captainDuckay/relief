@@ -1,0 +1,80 @@
+:host {
+  display: block;
+}
+
+.app {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+.layout {
+  display: flex;
+  gap: calc(var(--rl-u) * 8);
+  padding: calc(var(--rl-u) * 8);
+  max-width: calc(var(--rl-u) * 420);
+  margin: 0 auto;
+}
+
+.rail {
+  padding-top: calc(var(--rl-u) * 6);
+}
+
+/* Wide screens get the drawer: every destination as a full row. */
+.drawer {
+  display: none;
+  flex: none;
+  width: calc(var(--rl-u) * 124);
+  padding-top: calc(var(--rl-u) * 4);
+}
+
+@media (min-width: 1100px) {
+  .rail {
+    display: none;
+  }
+  .drawer {
+    display: flex;
+  }
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 10);
+  padding: calc(var(--rl-u) * 8) calc(var(--rl-u) * 2);
+}
+
+.search {
+  padding: calc(var(--rl-u) * 4) calc(var(--rl-u) * 2) 0;
+  max-width: calc(var(--rl-u) * 260);
+  position: relative;
+  z-index: 5;
+  background: var(--rl-paper);
+  background-attachment: fixed;
+}
+
+.app .bottom-bar {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .rail {
+    display: none;
+  }
+  .layout {
+    padding: calc(var(--rl-u) * 4);
+  }
+  .app .bottom-bar {
+    display: flex;
+    position: sticky;
+    bottom: 0;
+    padding: calc(var(--rl-u) * 3) 0;
+    background: var(--rl-paper);
+    background-attachment: fixed;
+  }
+}

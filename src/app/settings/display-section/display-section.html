@@ -1,0 +1,66 @@
+<section class="rows" aria-label="Display">
+  <app-setting-row title="Density" detail="How big a tile is">
+    <rl-segmented
+      label="Density"
+      [options]="_densityOptions"
+      [value]="density()"
+      (valueChange)="density.set($event)"
+    />
+  </app-setting-row>
+  <rl-divider variant="dotted" />
+  <app-setting-row title="Colour" detail="The hue of every plane">
+    <rl-segmented
+      label="Colour"
+      [options]="_hueOptions"
+      [value]="hue()"
+      (valueChange)="_setHue($event)"
+    />
+  </app-setting-row>
+  <rl-divider variant="dotted" />
+  <app-setting-row title="Night" detail="Light tiles on a dark plane">
+    <label
+      rl-switch
+      label="Night"
+      [showLabel]="false"
+      [checked]="night()"
+      (checkedChange)="night.set($event)"
+    ></label>
+  </app-setting-row>
+  <rl-divider variant="dotted" />
+  <app-setting-row title="Spectrum" detail="Walk slowly through every hue">
+    <label
+      rl-switch
+      label="Spectrum"
+      [showLabel]="false"
+      [checked]="spectrum()"
+      (checkedChange)="spectrum.set($event)"
+    ></label>
+  </app-setting-row>
+</section>
+<rl-card class="preview" variant="outlined">
+  <div class="preview-body">
+    <rl-text text="Preview" />
+    <rl-text
+      text="Every pixel is a place. This text is set at the density you choose, on a Pale plane where it reads at better than 5:1."
+      fill
+    />
+    <div class="rl-row" style="--rl-gap: 3">
+      <button rl-button variant="filled" icon="check" label="Done"></button>
+      <button rl-button label="Reset"></button>
+    </div>
+  </div>
+</rl-card>
+<section class="rows" aria-label="Wallpaper">
+  <app-setting-label
+    title="Wallpaper"
+    [detail]="wallpaper() + ', click the large one to use it'"
+    fill
+  />
+  <rl-carousel
+    label="Wallpapers"
+    [width]="0"
+    [height]="96"
+    [items]="_wallpapers"
+    (opened)="wallpaper.set($event.title)"
+  />
+</section>

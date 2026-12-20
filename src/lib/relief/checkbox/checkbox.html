@@ -1,0 +1,10 @@
+<input
+  type="checkbox"
+  class="rl-native"
+  [checked]="checked()"
+  [indeterminate]="indeterminate()"
+  [disabled]="disabled()"
+  (change)="_onChange($event)"
+/>
+<span class="rl-sr-only">{{ label() }}</span>
+<rl-tiles [bitmap]="_bitmap()" />

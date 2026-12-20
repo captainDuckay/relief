@@ -1,0 +1,24 @@
+:host {
+  display: inline-flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 2);
+}
+.face {
+  position: relative;
+  display: inline-flex;
+}
+.foot {
+  display: flex;
+  justify-content: flex-end;
+}
+.box,
+.dial {
+  all: unset;
+  position: absolute;
+  cursor: pointer;
+}
+.dial {
+  left: 0;
+  width: 100%;
+  touch-action: none;
+}

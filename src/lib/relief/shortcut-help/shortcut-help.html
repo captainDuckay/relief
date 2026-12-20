@@ -1,0 +1,14 @@
+<dialog rl-dialog [(open)]="open" [title]="title()" [width]="width()">
+  @if (_groups().length) {
+    <div class="groups">
+      @for (group of _groups(); track group.name) {
+        <section rl-shortcut-group [group]="group"></section>
+      }
+    </div>
+  } @else {
+    <rl-text text="No shortcuts are registered." secondary />
+  }
+  <div rl-dialog-actions>
+    <button rl-button variant="filled" label="Done" (click)="open.set(false)"></button>
+  </div>
+</dialog>

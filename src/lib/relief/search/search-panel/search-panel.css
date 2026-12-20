@@ -1,0 +1,11 @@
+:host {
+  display: block;
+}
+.option {
+  position: absolute;
+  left: 0;
+  right: 0;
+  cursor: pointer;
+  color: transparent;
+  overflow: hidden;
+}

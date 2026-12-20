@@ -1,0 +1,44 @@
+import { Meta, Canvas } from '@storybook/addon-docs/blocks';
+import * as Specimens from './specimens.stories';
+import * as Text from '../lib/relief/text/text.stories';
+
+<Meta title="Typography" />
+
+# Typography
+
+## Relief Sans
+
+Relief has one typeface: **Relief Sans**, a bold bitmap sans drawn for the tile grid.
+
+| Metric      | Value                                                |
+| ----------- | ---------------------------------------------------- |
+| Grid        | 10 rows: 8 from cap line to baseline, 2 of descender |
+| Stems       | 2 pixels wide                                        |
+| Horizontals | 1 pixel                                              |
+| x-height    | 6 rows                                               |
+| Widths      | Proportional, 2 to 8 pixels                          |
+| Tracking    | 1 pixel                                              |
+| Line height | 13 rows                                              |
+
+Two-pixel stems with one-pixel horizontals give the face its weight. It holds up at pitch 2 and still has enough mass to cast a shadow at pitch 20. Counters are generous and round shapes are cut in steps, never smoothed.
+
+<Canvas of={Specimens.Type} sourceState="none" />
+
+## Rules
+
+- **One size.** Hierarchy comes from pitch (another plane), position and inversion, never from a second font size. Display type is the same face on a closer plane.
+- **No bold, no italic.** The face is already bold. Emphasis is **inversion** (text knocked out of a solid block), an **underline** or a **dither** for secondary text.
+- **Sentence case.** Labels, titles and menus are sentence case. Capitals are for names.
+- **Text is real.** Every tiled word is also in the DOM, hidden from sight, so it can be read aloud, searched and translated.
+
+<Canvas of={Text.Wrapped} sourceState="none" />
+
+## Typing
+
+Text can be typed out one character at a time behind a one-pixel caret. The caret is thinner than any stem, so it can't be mistaken for a letter, and it blinks every 530 ms.
+
+<Canvas of={Text.Typing} sourceState="none" />
+
+## Relief Micro
+
+Counters too small for Relief Sans use **Relief Micro**: ten digits and a plus sign, 3 × 5 pixels, with 1-pixel strokes and 1 pixel between figures. It exists for badges only. Never set words in it.

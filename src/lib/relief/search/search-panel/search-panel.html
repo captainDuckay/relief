@@ -1,0 +1,19 @@
+@if (open()) {
+  <rl-tiles [bitmap]="_bitmap()" [elevation]="1.6" reveal="down" [revealDuration]="200" />
+}
+@for (item of suggestions(); track item.label; let i = $index) {
+  @let placement = _placements()[i];
+  <div
+    class="option"
+    role="option"
+    [id]="listId() + '-' + i"
+    [attr.aria-selected]="i === active()"
+    [style.top.%]="placement.top"
+    [style.height.%]="placement.height"
+    (pointerenter)="active.set(i)"
+    (pointerdown)="$event.preventDefault()"
+    (click)="picked.emit(item)"
+  >
+    {{ item.label }}
+  </div>
+}

@@ -1,0 +1,47 @@
+import { Meta, Canvas } from '@storybook/addon-docs/blocks';
+import * as Specimens from './specimens.stories';
+import * as Card from '../lib/relief/card/card.stories';
+import * as Dialog from '../lib/relief/dialog/dialog.stories';
+
+<Meta title="Depth" />
+
+# Depth
+
+Relief is flat in colour and deep in light. Depth comes from three things only: **shadow**, **planes** and the **camera**.
+
+## Elevation is shadow
+
+Every tile casts a shadow. Elevation scales the shadow's blur and offset, nothing else. Colour never changes with height.
+
+| Level    | Elevation | Used by                          |
+| -------- | --------- | -------------------------------- |
+| Etched   | 0.5       | Inline marks                     |
+| Resting  | 1         | Almost everything                |
+| Raised   | 1.6–2     | Menus, elevated buttons, dialogs |
+| Floating | 2.6       | The pointer                      |
+
+<Canvas of={Specimens.Depth} sourceState="none" />
+
+## Two shadows: contact and cast
+
+Look closely at the wallpaper and every raised shape has two shadows. Each tile has a tight **contact shadow** that darkens the gaps between tiles. The whole layer also throws a broad, soft **cast shadow** down onto the plane: just under a solid block the plane is about 5% darker, and it fades back over one to one and a half tiles. The cast shadow is what makes a menu look lifted off the plane, and it shows inside every hole cut into a shape.
+
+Both scale with elevation, so a floating thing throws its cast shadow further. `--rl-cast-strength` sets how dark it is as a share of the contact shadow (0.5 by default, 0 turns it off).
+
+<Canvas of={Specimens.CastShadow} sourceState="none" />
+
+## Windows cast a hard shadow
+
+A window is the one shape with a **hard** shadow: one pixel to the right and one below, drawn in the bitmap itself. It marks a movable, closable thing, as opposed to a grouping frame.
+
+<Canvas of={Card.Window} sourceState="none" />
+
+## Planes stack
+
+A plane floating over another plane (a menu, a dialog, a snackbar) carries **paper**: it paints the plane's gradient behind itself, pinned to the viewport, so it lines up exactly with the plane beneath and hides what it covers.
+
+## Dimming is a dither
+
+A modal dims the plane behind it with a 50% checkerboard of dark tiles, never with a translucent wash. The dialog frame is double: one pixel, a one-pixel gap, then two pixels.
+
+<Canvas of={Dialog.Default} sourceState="none" />

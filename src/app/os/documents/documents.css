@@ -1,0 +1,15 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.fill {
+  height: 100%;
+}
+
+.icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--rl-u) * 4);
+  padding: calc(var(--rl-u) * 2);
+}

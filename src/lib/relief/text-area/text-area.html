@@ -1,0 +1,17 @@
+<textarea
+  #native
+  class="native"
+  spellcheck="false"
+  [value]="value()"
+  [attr.aria-label]="label()"
+  [attr.placeholder]="placeholder() || null"
+  (input)="_onInput()"
+  (select)="_syncSelection()"
+  (keyup)="_syncSelection()"
+  (keydown)="_onKey($event)"
+  (focus)="_onFocus()"
+  (blur)="_onBlur()"
+></textarea>
+@if (_bitmap(); as bitmap) {
+  <rl-tiles [bitmap]="bitmap" />
+}

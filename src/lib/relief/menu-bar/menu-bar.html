@@ -1,0 +1,17 @@
+<header class="bar">
+  <nav
+    rl-menu-bar-menus
+    [attr.aria-label]="label()"
+    [menus]="menus()"
+    [mark]="mark()"
+    [markLabel]="markLabel()"
+    (selected)="selected.emit($event)"
+  ></nav>
+  <div class="status">
+    <ng-content select="[rl-menu-bar-status]" />
+    @if (clock()) {
+      <rl-text class="clock" [text]="_time()" />
+    }
+  </div>
+</header>
+<rl-divider />

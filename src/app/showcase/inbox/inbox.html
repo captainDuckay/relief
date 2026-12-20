@@ -1,0 +1,49 @@
+<nav
+  rl-nav-rail
+  label="Mail"
+  [destinations]="_destinations"
+  [selected]="_destination()"
+  (selectedChange)="_destination.set($event)"
+>
+  <button rl-fab icon="plus" label="Compose"></button>
+</nav>
+<div class="mail">
+  <app-mail-head
+    [filters]="_filters"
+    [suggestions]="_suggestions"
+    [(filter)]="_filter"
+    [(query)]="_query"
+    [(searching)]="_searching"
+    (picked)="_openFirst()"
+  />
+  <div class="list" role="list">
+    @for (mail of _visibleMail(); track mail.id) {
+      <div role="listitem">
+        <button
+          rl-list-item
+          [icon]="mail.icon"
+          [headline]="mail.from"
+          [supporting]="mail.subject"
+          [trailing]="mail.time"
+          [selected]="_openMail() === mail.id"
+          divider
+          (click)="_openMail.set(mail.id)"
+        ></button>
+      </div>
+    } @empty {
+      <div role="listitem" class="empty">
+        <rl-text text="Nothing matches." [secondary]="true" />
+      </div>
+    }
+  </div>
+</div>
+<button rl-fab class="compose" icon="document" text="New plane"></button>
+<nav
+  rl-nav-rail
+  class="mail-bar"
+  layout="bar"
+  label="Mail"
+  [destinations]="_destinations"
+  [selected]="_destination()"
+  (selectedChange)="_destination.set($event)"
+></nav>

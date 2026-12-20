@@ -1,0 +1,16 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--rl-u) * 10);
+  margin-bottom: calc(var(--rl-u) * 6);
+}
+
+.window {
+  width: calc(var(--rl-u) * 270);
+}
+
+.note-text {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 8);
+}

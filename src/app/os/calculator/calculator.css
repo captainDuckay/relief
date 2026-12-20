@@ -1,0 +1,19 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 3);
+}
+
+.display {
+  display: flex;
+  justify-content: flex-end;
+  padding: calc(var(--rl-u) * 2) calc(var(--rl-u) * 3);
+  border: var(--rl-u) solid currentColor;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(var(--rl-u) * 1);
+  justify-items: center;
+}

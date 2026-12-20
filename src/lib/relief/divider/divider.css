@@ -1,0 +1,6 @@
+:host {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: calc(var(--rl-u) * var(--rl-divider-height, 1));
+}

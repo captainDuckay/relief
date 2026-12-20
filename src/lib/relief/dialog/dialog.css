@@ -1,0 +1,83 @@
+:host {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  max-width: none;
+  max-height: none;
+  color: inherit;
+}
+:host(:focus) {
+  outline: none;
+}
+:host(.full) {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+}
+:host(.full) rl-card {
+  height: 100%;
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 6);
+}
+:host(.full) .content {
+  display: grid;
+  /* minmax(0, …) lets the row shrink to a phone instead of growing to
+     fit its widest child. */
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: calc(var(--rl-u) * 4);
+  row-gap: calc(var(--rl-u) * 6);
+  max-width: calc(var(--rl-u) * 320);
+  margin: 0 auto;
+}
+:host(.full) .body {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  min-width: 0;
+}
+:host(.full) h2 {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+:host(.full) .actions {
+  grid-column: 3;
+  grid-row: 1;
+}
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 6);
+}
+/* Content appears once the frame has assembled. Visibility, unlike
+   opacity or clip-path, does not cut the tiles off from their plane. */
+.content.arriving {
+  animation: rl-dialog-content 260ms step-end both;
+}
+h2 {
+  margin: 0;
+  line-height: 0;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(var(--rl-u) * 3);
+}
+.actions:empty {
+  display: none;
+}
+@keyframes rl-dialog-content {
+  from {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    animation: none;
+  }
+}

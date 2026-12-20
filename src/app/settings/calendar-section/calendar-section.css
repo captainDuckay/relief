@@ -1,0 +1,25 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--rl-u) * 12);
+  align-items: flex-start;
+}
+
+.holiday {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 5);
+}
+
+.events {
+  flex: 1;
+  min-width: min(calc(var(--rl-u) * 140), 100%);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 8);
+}
+
+.new-event {
+  display: flex;
+  justify-content: flex-end;
+}

@@ -1,0 +1,26 @@
+:host {
+  display: inline-flex;
+}
+:host(.fill) {
+  display: flex;
+  width: 100%;
+}
+.frame {
+  position: relative;
+  display: inline-flex;
+}
+input.rl-native {
+  top: var(--rl-field-top);
+  height: var(--rl-field-height);
+  cursor: text;
+}
+input.rl-native::-webkit-search-cancel-button {
+  display: none;
+}
+.clear {
+  all: unset;
+  position: absolute;
+  top: var(--rl-field-top);
+  height: var(--rl-field-height);
+  cursor: pointer;
+}

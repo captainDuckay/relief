@@ -1,0 +1,26 @@
+<button
+  #trigger
+  type="button"
+  class="trigger"
+  rlInteraction
+  #triggerState="rlInteraction"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="_open()"
+  [attr.aria-label]="label()"
+  (click)="_toggle()"
+  (keydown)="_onTriggerKeydown($event)"
+>
+  <rl-tiles [bitmap]="_triggerBitmap()" />
+</button>
+@if (_open()) {
+  <div
+    rl-menu-panel
+    class="panel"
+    [items]="items()"
+    [label]="label()"
+    [elevation]="1.6"
+    [revealDuration]="260"
+    (chosen)="_onChosen($event)"
+    (dismissed)="_onDismissed($event)"
+  ></div>
+}

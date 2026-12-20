@@ -1,0 +1,24 @@
+:host {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  pointer-events: none;
+  visibility: hidden;
+  /* The cursor floats above everything, so it starts its own layer.
+     The whole layer is blended into what lies beneath it, so the pointer
+     is always a deep shade of whatever plane it is over, at any hue. */
+  mix-blend-mode: var(--rl-ink-blend);
+  --rl-ink-tone: #3a3a3a;
+  --rl-ink-highlight: #3a3a3a;
+  --rl-ink-lowlight: #3a3a3a;
+  --rl-shadow-color: rgba(0, 0, 0, 0.42);
+}
+:host(.visible) {
+  visibility: visible;
+}
+:host-context([data-rl-tone='night']) {
+  --rl-ink-tone: #d0d0d0;
+  --rl-ink-highlight: #d0d0d0;
+  --rl-ink-lowlight: #d0d0d0;
+}

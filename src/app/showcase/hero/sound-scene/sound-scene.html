@@ -1,0 +1,24 @@
+<rl-card
+  class="window"
+  variant="window"
+  title="Sound"
+  closable
+  reveal="diagonal"
+  [revealDuration]="1300"
+>
+  <div class="sound-body">
+    <div class="row">
+      <rl-icon name="bell" />
+      <rl-slider class="volume" label="Volume" [length]="150" [value]="_volume()" unit="%" />
+    </div>
+    <label rl-switch class="chime" label="Chime on the hour" [checked]="_chime()"></label>
+    <rl-radio-group
+      class="alerts"
+      label="Alert"
+      orientation="horizontal"
+      [options]="_alertOptions"
+      [value]="_alert()"
+    />
+    <rl-progress type="circular" class="spinner" />
+  </div>
+</rl-card>

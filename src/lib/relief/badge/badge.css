@@ -1,0 +1,10 @@
+:host {
+  position: relative;
+  display: inline-flex;
+}
+.badge {
+  position: absolute;
+  top: calc(var(--rl-u) * -1);
+  right: calc(var(--rl-u) * -1);
+  pointer-events: none;
+}

@@ -1,0 +1,12 @@
+:host {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: calc(var(--rl-u) * var(--rl-menu-gap));
+  min-width: 0;
+}
+
+.mark {
+  flex: none;
+  margin-right: calc(var(--rl-u) * (var(--rl-mark-gap) - var(--rl-menu-gap)));
+}

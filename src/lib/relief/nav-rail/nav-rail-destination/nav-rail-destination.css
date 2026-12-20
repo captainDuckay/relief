@@ -1,0 +1,6 @@
+:host {
+  all: unset;
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}

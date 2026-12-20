@@ -1,0 +1,15 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.fill {
+  height: 100%;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 4);
+  padding-right: calc(var(--rl-u) * 3);
+}

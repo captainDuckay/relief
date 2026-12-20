@@ -1,0 +1,21 @@
+<rl-tiles [bitmap]="_bitmap()" />
+@for (day of _days(); track day.iso) {
+  <button
+    #dayButton
+    type="button"
+    class="day"
+    [style.left.%]="day.left"
+    [style.top.%]="day.top"
+    [style.width.%]="_cellSize().width"
+    [style.height.%]="_cellSize().height"
+    [attr.aria-label]="day.label + (_inRange(day.iso) ? ', in range' : '')"
+    [attr.aria-pressed]="day.iso === value() || day.iso === end()"
+    [attr.aria-current]="day.iso === _today ? 'date' : null"
+    [tabIndex]="day.iso === _focusIso() ? 0 : -1"
+    (click)="_choose(day.iso)"
+    (pointerenter)="_hovered.set(day.iso)"
+    (pointerleave)="_hovered.set('')"
+    (focus)="_onFocus($event, day.iso)"
+    (blur)="_focusRing.set('')"
+  ></button>
+}

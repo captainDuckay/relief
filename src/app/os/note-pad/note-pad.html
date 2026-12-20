@@ -1,0 +1,4 @@
+<rl-scroll-area class="page" label="Note">
+  <rl-text-area label="Note" [rows]="5" [(value)]="_note.text" />
+</rl-scroll-area>
+<rl-text [text]="_note.name() + ' · ' + _words()" secondary />

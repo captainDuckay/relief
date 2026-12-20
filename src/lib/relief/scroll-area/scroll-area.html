@@ -1,0 +1,15 @@
+<div #viewport class="viewport" tabindex="0" [attr.aria-label]="label() || null" (scroll)="_sync()">
+  <div #content class="content"><ng-content /></div>
+</div>
+<div
+  class="bar"
+  aria-hidden="true"
+  (pointerdown)="_onBarDown($event)"
+  (pointermove)="_onBarMove($event)"
+  (pointerup)="_onBarUp($event)"
+  (pointercancel)="_onBarUp($event)"
+>
+  @if (_bitmap(); as bitmap) {
+    <rl-tiles [bitmap]="bitmap" />
+  }
+</div>

@@ -1,0 +1,19 @@
+@import './lib/relief/styles/relief.css';
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--rl-paper);
+  background-attachment: fixed;
+  color: var(--rl-text-on-paper);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+[data-rl-cursor-zone],
+[data-rl-cursor-zone] * {
+  cursor: none !important;
+}

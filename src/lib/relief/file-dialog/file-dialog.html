@@ -1,0 +1,49 @@
+<dialog
+  rl-dialog
+  [open]="open()"
+  [title]="_title()"
+  [width]="width()"
+  [dismissible]="false"
+  (openChange)="_onOpenChange($event)"
+  (arrived)="_focusFirst()"
+>
+  <form class="form" (submit)="_confirm($event)">
+    <p class="where">
+      <rl-icon name="folder" />
+      <rl-text [text]="_where() || 'Choose a folder'" />
+    </p>
+    <div class="panes">
+      <rl-scroll-area class="pane" label="Folders">
+        <div
+          rl-tree
+          label="Folders"
+          [nodes]="folders()"
+          [open]="_openBranches()"
+          [(selected)]="folder"
+        ></div>
+      </rl-scroll-area>
+      <rl-scroll-area class="pane" [label]="'Files in ' + _folderLabel()">
+        <rl-file-list
+          [label]="'Files in ' + _folderLabel()"
+          [files]="_files()"
+          [selected]="_selected()"
+          (selectedChange)="_onSelect($event)"
+          (opened)="_onOpen($event)"
+        />
+      </rl-scroll-area>
+    </div>
+    @if (_saving()) {
+      <rl-text-field label="Save as" [width]="0" [(value)]="name" />
+    }
+    <div class="actions">
+      <button rl-button type="button" variant="text" label="Cancel" (click)="_cancel()"></button>
+      <button
+        rl-button
+        type="submit"
+        variant="filled"
+        [label]="_confirmLabel()"
+        [disabled]="!_canConfirm()"
+      ></button>
+    </div>
+  </form>
+</dialog>

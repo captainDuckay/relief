@@ -1,0 +1,49 @@
+:host {
+  display: block;
+  position: relative;
+  --rl-card-pad: 8;
+  --rl-card-top: 8;
+}
+:host(.opaque) {
+  background: var(--rl-paper);
+  background-attachment: fixed;
+}
+:host([data-variant='window'].titled) {
+  --rl-card-top: var(--rl-card-window-top);
+}
+:host([data-variant='sheet']) {
+  --rl-card-top: 18;
+  --rl-card-pad: 12;
+}
+:host([data-variant='side-sheet']),
+:host([data-variant='drawer']) {
+  --rl-card-top: 12;
+  --rl-card-pad: 12;
+}
+:host([data-variant='modal']) {
+  --rl-card-pad: 12;
+  --rl-card-top: 12;
+}
+.chrome {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.body {
+  position: relative;
+  padding: calc(var(--rl-u) * var(--rl-card-top)) calc(var(--rl-u) * var(--rl-card-pad))
+    calc(var(--rl-u) * var(--rl-card-pad));
+}
+.close {
+  all: unset;
+  position: absolute;
+  left: calc(var(--rl-u) * 5);
+  top: calc(var(--rl-u) * 2);
+  width: calc(var(--rl-u) * 14);
+  height: calc(var(--rl-u) * 14);
+  cursor: pointer;
+  z-index: 1;
+}
+.close:focus-visible {
+  outline: var(--rl-u) solid currentColor;
+}

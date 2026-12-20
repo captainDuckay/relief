@@ -1,0 +1,13 @@
+<rl-tiles [bitmap]="_bitmap()" />
+<input
+  type="range"
+  class="rl-native"
+  [min]="_min()"
+  [max]="_max()"
+  [step]="step()"
+  [value]="value()"
+  [disabled]="disabled()"
+  [attr.aria-label]="label() || null"
+  [attr.aria-valuetext]="_valueText()"
+  (input)="_onInput($event)"
+/>

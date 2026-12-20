@@ -1,0 +1,51 @@
+import { Meta, Canvas } from '@storybook/addon-docs/blocks';
+import * as Specimens from './specimens.stories';
+import * as Switch from '../lib/relief/switch/switch.stories';
+import * as Progress from '../lib/relief/progress/progress.stories';
+
+<Meta title="Motion" />
+
+# Motion
+
+Relief moves like a camera over a physical model, not like a slideshow. Four kinds of motion, each with its own rule.
+
+## Arrive
+
+Tiles arrive: each one grows from nothing to full size with a small settle (an ease-out with about 8% overshoot). The arrival sweeps across the shape in one direction, so a word builds up the way you read it. Each tile takes about 38% of the total time, and the sweep fills the rest.
+
+| Token                  | Value                                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| `--rl-duration-arrive` | 900 ms for text and cards, 260 ms for menus, 520 ms for dialogs                           |
+| Directions             | right (default for text), down (menus), up (snackbars), scatter (dialog frames), diagonal |
+| `--rl-ease-settle`     | `cubic-bezier(0.2, 1.3, 0.4, 1)`                                                          |
+
+<Canvas of={Specimens.Motion} sourceState="none" />
+
+## Step
+
+Controls move a whole tile at a time. A switch thumb crosses its track in visible steps over 160 ms. Indeterminate progress ticks every 90 ms like a second hand. A dragged cursor snaps to the grid. Nothing ever sits between two tile positions.
+
+<Canvas of={Switch.Off} sourceState="none" />
+<Canvas of={Progress.LinearIndeterminate} sourceState="none" />
+
+## Press
+
+Pressing is physical: the tiles **invert** and **flatten**. The shadow drops to a quarter of its strength and the ink moves down one pixel, as if pushed into the plane. Hover does the opposite: the shadow slips a little further away, as if the control rose to meet the pointer. Both are CSS transitions on the canvases (80 ms and 160 ms), so they never cost a repaint.
+
+## The camera
+
+Scenery moves slowly. A tilted plane **scales in** over 3 seconds, then **drifts** sideways over 34 seconds and back, with an ease-in-out. The camera is always turned an eighth of a turn (22.5°) and tilted back 38°.
+
+## The reel
+
+A hero can play short **scenes** one after another, the way a one-bit desktop demonstrates itself. Each scene is a few real components and a script. A tiled pointer moves over them and sends them real pointer events: it presses a button, walks down a menu, drags a slider, writes a word. Where a control would have to be fooled into believing a drag, as with the hand of the time picker, the script sets the value and draws the pointer on top instead, so the component never sees a fake gesture. Between scenes the plane pulls back and fades, the camera turns the other way, and the next scene scales in. The pointer changes with the tool in hand: once the pen is picked up it becomes a pencil whose point leads the stroke.
+
+- **The camera follows the hand.** It measures where the pointer lands on screen and glides a few per cent of the way there each frame, so the action stays in frame without anyone placing it.
+- **The pointer moves on the grid.** Its position snaps to whole tiles, so it travels in visible steps.
+- **Human timing.** Typing varies between 70 and 130 ms a key. Movements ease in and out over a second or more. A press holds for 160 ms before it lets go.
+
+See it in **Pages / Showcase**. Add `?scene=paint` to the app's URL to start at a given scene.
+
+## Reduced motion
+
+With `prefers-reduced-motion: reduce`, tiles appear at once, the camera holds still, the reel shows its first scene without playing, switches snap and indeterminate progress stops ticking.

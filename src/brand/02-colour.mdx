@@ -1,0 +1,73 @@
+import { Meta, Canvas } from '@storybook/addon-docs/blocks';
+import * as Specimens from './specimens.stories';
+import * as Snackbar from '../lib/relief/snackbar/snackbar.stories';
+
+<Meta title="Colour" />
+
+# Colour
+
+Relief has no colour palette in the usual sense. It has **hues for planes**, and one rule: tiles never have a colour of their own.
+
+## The plane
+
+Each plane paints a vertical gradient in OKLCH: one hue, almost the same chroma, lighter at the top.
+
+```css
+--rl-paper-top: oklch(var(--rl-l-top) var(--rl-chroma) var(--rl-hue));
+--rl-paper-bottom: oklch(var(--rl-l-bottom) calc(var(--rl-chroma) * 1.08) var(--rl-hue));
+```
+
+The default is **Violet**, hue 287°, chroma 0.105: a dusky lavender. The gradient runs from L 0.57 at the top to 0.45 at the bottom. Pale planes keep only 42% of the chroma: near white, colour runs out of gamut fast, and a full-chroma pale teal turns neon.
+
+## Hues
+
+Every hue keeps the same lightness and chroma, so they feel like one family. **Graphite** keeps the violet hue at almost no chroma, for neutral surfaces.
+
+<Canvas of={Specimens.Hues} sourceState="none" />
+
+## Ink is a filter
+
+Tiles are painted in a neutral gray and blended with `mix-blend-mode: multiply` (or `screen` on night planes). The tile colour is therefore always **the plane, a step darker**, for any hue and at any point of the gradient. Because nothing is repainted when the hue changes, a plane can animate its hue continuously for free. That is **Spectrum**: `--rl-hue` walks around the wheel every two minutes.
+
+## Tone and contrast
+
+**Tone** sets how light the plane is. **Contrast** sets how much darker the tiles are.
+
+| Tone  | Plane                     | Ink blend | Use                                          |
+| ----- | ------------------------- | --------- | -------------------------------------------- |
+| Deep  | L 0.57 → 0.45             | multiply  | The signature look, for brand surfaces       |
+| Pale  | L 0.95 → 0.87, 42% chroma | multiply  | Long reading and dense tools                 |
+| Night | L 0.29 → 0.21             | screen    | Dark mode, with tiles lighter than the plane |
+
+| Contrast | Deep ink  | Use                                                            |
+| -------- | --------- | -------------------------------------------------------------- |
+| Ambient  | `#c3c3c3` | Scenery, heroes, display type at large pitch. Decorative only. |
+| Standard | `#808080` | Interfaces.                                                    |
+| High     | `#3c3c3c` | Small text, accessibility, `prefers-contrast: more`.           |
+
+<Canvas of={Specimens.TonesAndContrast} sourceState="none" />
+
+### Accessibility
+
+Tone-on-tone is soft by nature, so here are the real numbers. Contrast between a tile and its plane, measured at the top and the bottom of the gradient (violet):
+
+| Tone  | Ambient   | Standard      | High            |
+| ----- | --------- | ------------- | --------------- |
+| Deep  | 1.5 / 1.4 | 2.5 / 1.9     | 3.7 / 2.4       |
+| Pale  | 1.6 / 1.6 | **6.3 / 5.7** | **13.3 / 11.0** |
+| Night | 1.7 / 1.6 | 3.7 / 3.8     | **7.7 / 8.8**   |
+
+What that means:
+
+- **Deep is for the brand, not for reading.** Its plane is so dark that a multiplied ink can't reach 3:1 at the bottom of the gradient. Use it for heroes, display type, scenery and controls whose state is carried by shape. Don't use it for text someone has to read.
+- **Pale + Standard** (above 5.7:1) is the default for anything people read: forms, settings, documents.
+- **Night + High** (above 7.7:1) is the accessible dark mode. Night + Standard passes for large text and UI outlines (3:1).
+- **Ambient** is decoration only.
+- `prefers-contrast: more` switches the root plane to Pale with High ink.
+- Never rely on hue alone. States are told with shape: inversion, a tick, a thicker frame, a dither.
+
+## Hue for meaning
+
+Because hue belongs to the plane, a message that needs a colour gets **its own plane**. Snackbars and banners take a hue: amber for "done" or "attention", red for failure, teal for sync and success. Everything else stays in the page's hue.
+
+<Canvas of={Snackbar.Red} sourceState="none" />

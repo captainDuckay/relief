@@ -1,0 +1,8 @@
+<ng-content select="[rl-popover-trigger]" />
+@if (open()) {
+  <div class="panel" role="dialog" [attr.aria-label]="label()" [style.width]="_panelWidth()">
+    <rl-card variant="elevated" [opaque]="true" reveal="down" [revealDuration]="220">
+      <ng-content />
+    </rl-card>
+  </div>
+}

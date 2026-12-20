@@ -1,0 +1,22 @@
+<div #panel class="panel" [class.dragging]="_drag() !== null" [style.translate]="_translate()">
+  <rl-card [variant]="_cardVariant()" [opaque]="true" reveal="up" [revealDuration]="360">
+    @if (side() === 'bottom') {
+      <button
+        type="button"
+        class="grip"
+        rlSheetGrip
+        [sheetPanel]="panel"
+        [attr.aria-label]="'Close ' + (title() || 'sheet')"
+        [(offset)]="_drag"
+        (dismissed)="open.set(false)"
+      ></button>
+    }
+    <div class="content">
+      @if (title()) {
+        <h2><rl-text [text]="title()" /></h2>
+      }
+      <ng-content />
+      <div class="actions"><ng-content select="[rl-sheet-actions]" /></div>
+    </div>
+  </rl-card>
+</div>

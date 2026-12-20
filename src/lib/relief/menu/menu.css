@@ -1,0 +1,16 @@
+:host {
+  position: relative;
+  display: inline-flex;
+}
+.trigger {
+  all: unset;
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+.panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 30;
+}

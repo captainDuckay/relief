@@ -1,0 +1,29 @@
+:host {
+  display: inline-flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 4);
+}
+h2 {
+  margin: 0;
+  line-height: 0;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: calc(var(--rl-u) * 3);
+}
+.nav {
+  display: flex;
+}
+.month-button {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--rl-u) * 3);
+  cursor: pointer;
+}
+.month-button:focus-visible {
+  outline: var(--rl-u) dotted currentColor;
+  outline-offset: calc(var(--rl-u) * 2);
+}

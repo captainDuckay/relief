@@ -1,0 +1,9 @@
+:host {
+  display: inline-block;
+  vertical-align: top;
+}
+:host(.fill) {
+  display: block;
+  width: 100%;
+  max-width: calc(var(--rl-u) * var(--rl-text-max, 9999));
+}

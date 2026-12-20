@@ -1,0 +1,18 @@
+import { Meta, Canvas } from '@storybook/addon-docs/blocks';
+import * as Specimens from './specimens.stories';
+
+<Meta title="Iconography" />
+
+# Iconography
+
+**Relief Icons** are 12 × 12 bitmaps with the same 2-pixel stems as Relief Sans, so an icon and a label read as one shape. Icons sit on the cap height: an icon is 4 rows taller than a capital and is centred on it.
+
+<Canvas of={Specimens.Icons} sourceState="none" />
+
+## Drawing new icons
+
+- Draw on the 12 × 12 grid with 2-pixel strokes. Leave the outer ring of pixels empty unless the shape needs it, such as a filled heart.
+- Prefer solid shapes for objects (heart, star, user) and outlines for containers (folder, document, bell).
+- Diagonals step in pairs: 2 across, 1 down. Never use single-pixel diagonals; they break up once tiles have gaps.
+- One icon, one size. To make an icon bigger, put it on a closer plane, or use `magnify` for specimens only.
+- Icons have no colour and no state of their own. A selected icon button inverts: the icon is knocked out of a solid disc.

@@ -1,0 +1,8 @@
+<p class="summary" aria-live="polite"><rl-text [text]="_description()" fill /></p>
+@if (_items().length) {
+  <ul [attr.aria-label]="label()">
+    @for (item of _items(); track item.id) {
+      <li rl-clipboard-entry [item]="item" [cut]="_cut()"></li>
+    }
+  </ul>
+}

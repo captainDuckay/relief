@@ -1,0 +1,67 @@
+:host {
+  position: absolute;
+  display: block;
+  min-width: calc(var(--rl-u) * var(--rl-window-min-width));
+}
+.plane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+}
+.chrome {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.title {
+  position: relative;
+  flex: none;
+  height: calc(var(--rl-u) * var(--rl-window-title-height));
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+.title:focus-visible {
+  outline: var(--rl-u) solid currentColor;
+  outline-offset: calc(var(--rl-u) * -3);
+}
+.box {
+  all: unset;
+  position: absolute;
+  top: calc(var(--rl-u) * 3);
+  width: calc(var(--rl-u) * 12);
+  height: calc(var(--rl-u) * 12);
+  cursor: pointer;
+}
+.box:focus-visible {
+  outline: var(--rl-u) solid currentColor;
+}
+.close {
+  left: calc(var(--rl-u) * 6);
+}
+.zoom {
+  right: calc(var(--rl-u) * 7);
+}
+.minimize {
+  right: calc(var(--rl-u) * 23);
+}
+.body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: calc(var(--rl-u) * 3) calc(var(--rl-u) * 3) calc(var(--rl-u) * 3) calc(var(--rl-u) * 2);
+  margin-right: var(--rl-u);
+  margin-bottom: var(--rl-u);
+}
+.grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: calc(var(--rl-u) * var(--rl-window-grip-area));
+  height: calc(var(--rl-u) * var(--rl-window-grip-area));
+  cursor: nwse-resize;
+  touch-action: none;
+}

@@ -1,0 +1,29 @@
+:host {
+  position: relative;
+  display: inline-flex;
+}
+.group {
+  display: inline-flex;
+}
+.half {
+  all: unset;
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+/* Both halves keep a focus margin; overlapping them leaves a two-pixel seam. */
+.more {
+  margin-left: calc(var(--rl-u) * -2);
+}
+:host(.disabled) .half {
+  cursor: default;
+  pointer-events: none;
+}
+.panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 30;
+}

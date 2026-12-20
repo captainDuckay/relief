@@ -1,0 +1,7 @@
+:host {
+  display: inline-flex;
+}
+/* Each keeps a focus margin; overlapping them leaves a two-pixel seam. */
+[rl-button-group-item] + [rl-button-group-item] {
+  margin-left: calc(var(--rl-u) * -2);
+}

@@ -1,0 +1,33 @@
+:host {
+  all: unset;
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: rise 220ms steps(4, end) both;
+}
+/* Floating things hide what is under them: paper in each one's own
+   shape, behind its tiles, so nothing shows through between the pixels. */
+:host::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--rl-u) * 2);
+  border-radius: calc(var(--rl-u) * 11);
+  background: var(--rl-paper);
+  background-attachment: fixed;
+}
+/* Rising by top, not translate: a transform would isolate the tiles
+   from the plane and turn them gray. */
+@keyframes rise {
+  from {
+    top: calc(var(--rl-u) * 6);
+  }
+  to {
+    top: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    animation: none;
+  }
+}

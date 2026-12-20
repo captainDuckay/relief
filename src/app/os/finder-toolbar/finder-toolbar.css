@@ -1,0 +1,5 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--rl-u) * 3);
+}

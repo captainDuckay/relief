@@ -1,0 +1,19 @@
+<ul class="users" aria-label="Users">
+  @for (user of _users(); track user.id) {
+  <li><rl-text [text]="user.line" /></li>
+  }
+</ul>
+<button
+  rl-button
+  size="sm"
+  icon="lock"
+  label="Lock Screen"
+  (click)="_commands.run('lock')"
+></button>
+<button
+  rl-button
+  size="sm"
+  icon="power"
+  label="Switch User"
+  (click)="_commands.run('log-out')"
+></button>

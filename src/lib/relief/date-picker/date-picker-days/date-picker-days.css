@@ -1,0 +1,12 @@
+:host {
+  position: relative;
+  display: inline-flex;
+  align-self: flex-start;
+}
+.day {
+  all: unset;
+  position: absolute;
+  cursor: pointer;
+  color: transparent;
+  overflow: hidden;
+}

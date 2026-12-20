@@ -1,0 +1,12 @@
+<dialog rl-dialog [(open)]="open" [title]="title()" [width]="width()">
+  <div class="alert" role="alert">
+    <rl-tiles class="glyph" [bitmap]="_glyph()" [elevation]="1.4" />
+    <div class="text">
+      <rl-text [text]="message()" fill />
+      @if (detail()) {
+        <rl-text [text]="detail()" secondary fill />
+      }
+    </div>
+  </div>
+  <div rl-dialog-actions><ng-content select="[rl-alert-actions]" /></div>
+</dialog>

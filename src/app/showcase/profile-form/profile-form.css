@@ -1,0 +1,12 @@
+:host {
+  align-self: stretch;
+}
+
+rl-text-field {
+  max-width: calc(var(--rl-u) * 200);
+}
+
+.actions {
+  justify-content: flex-end;
+  align-self: stretch;
+}

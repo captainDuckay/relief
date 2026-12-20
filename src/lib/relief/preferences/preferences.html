@@ -1,0 +1,38 @@
+<div class="sidebar">
+  @if (searchable()) {
+    <rl-text-field
+      variant="search"
+      label="Search settings"
+      placeholder="Search"
+      [width]="0"
+      [(value)]="_query"
+      (keydown.enter)="_chooseFirstMatch($event)"
+    />
+  }
+  <div
+    class="tabs"
+    role="tablist"
+    aria-orientation="vertical"
+    [attr.aria-label]="label()"
+    (keydown)="_onKey($event)"
+  >
+    @for (pane of _visible(); track pane.paneId()) {
+      <button
+        rl-list-item
+        role="tab"
+        [id]="pane.tabId()"
+        [attr.aria-controls]="pane.panelId()"
+        [attr.aria-selected]="pane.paneId() === current()"
+        [attr.tabindex]="pane.paneId() === _tabbable() ? 0 : -1"
+        [headline]="pane.label()"
+        [icon]="pane.icon()"
+        [selected]="pane.paneId() === current()"
+        (click)="_choose(pane.paneId())"
+      ></button>
+    }
+  </div>
+  @if (!_visible().length) {
+    <rl-text text="No settings match." secondary />
+  }
+</div>
+<div class="panes"><ng-content /></div>

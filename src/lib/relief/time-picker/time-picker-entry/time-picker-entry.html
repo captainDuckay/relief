@@ -1,0 +1,21 @@
+@for (field of _fields; track field; let i = $index) {
+  @let placement = _placements[i];
+  <input
+    #box
+    class="box entry"
+    type="text"
+    inputmode="numeric"
+    maxlength="2"
+    autocomplete="off"
+    [style.left.%]="placement.left"
+    [style.top.%]="placement.top"
+    [style.width.%]="placement.width"
+    [style.height.%]="placement.height"
+    [attr.aria-label]="_labels[field]"
+    [value]="drafts()[i]"
+    (input)="_onType($event, i)"
+    (focus)="editing.set(i)"
+    (blur)="_onBlur(i)"
+    (keydown.enter)="box.blur()"
+  />
+}

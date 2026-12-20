@@ -1,0 +1,19 @@
+<div class="chrome" aria-hidden="true">
+  @if (_bitmap(); as bitmap) {
+    <rl-tiles
+      [bitmap]="bitmap"
+      [elevation]="_elevation()"
+      [reveal]="reveal()"
+      [revealDuration]="revealDuration()"
+    />
+  }
+</div>
+@if (closable() && variant() === 'window') {
+  <button
+    type="button"
+    class="close"
+    [attr.aria-label]="'Close ' + title()"
+    (click)="closed.emit()"
+  ></button>
+}
+<div class="body"><ng-content /></div>

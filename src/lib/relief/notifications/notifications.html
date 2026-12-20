@@ -1,0 +1,10 @@
+<ol class="stack">
+  @for (note of items(); track note.id) {
+    <li
+      rl-notification-card
+      [note]="note"
+      [width]="_cardWidth()"
+      (dismissed)="dismissed.emit(note.id)"
+    ></li>
+  }
+</ol>

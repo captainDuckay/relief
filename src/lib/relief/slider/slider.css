@@ -1,0 +1,23 @@
+:host {
+  position: relative;
+  display: inline-flex;
+  /* The value bubble floats over whatever is above the slider. */
+  margin-top: calc(var(--rl-u) * var(--rl-slider-value-band) * -1);
+}
+input.rl-native {
+  top: var(--rl-slider-top);
+  height: calc(100% - var(--rl-slider-top));
+  left: var(--rl-slider-inset);
+  width: calc(100% - 2 * var(--rl-slider-inset));
+  cursor: pointer;
+}
+input.rl-native::-webkit-slider-thumb {
+  appearance: none;
+  width: calc(var(--rl-u) * var(--rl-slider-handle-width));
+  height: 100%;
+}
+input.rl-native::-moz-range-thumb {
+  width: calc(var(--rl-u) * var(--rl-slider-handle-width));
+  height: 100%;
+  border: 0;
+}

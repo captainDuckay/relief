@@ -1,0 +1,8 @@
+:host {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+:host([data-disabled]) {
+  cursor: default;
+}

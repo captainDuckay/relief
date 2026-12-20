@@ -1,0 +1,213 @@
+/*
+ * Relief design tokens.
+ *
+ * A plane is a surface with one hue. Tiles are never given a colour of their
+ * own: they are a neutral gray blended into the plane, so they always come out
+ * as a darker shade of whatever hue the plane has. Change the hue and every
+ * tile follows, with no repaint.
+ */
+
+@property --rl-hue {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 287;
+}
+
+@property --rl-camera-x {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --rl-camera-y {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --rl-chroma {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0.105;
+}
+
+:root,
+rl-surface,
+.rl-plane {
+  /* One tile, in CSS pixels. Spacing is always counted in tiles. The pitch is
+     snapped to whole device pixels exactly as tileGeometry() snaps it, so DOM
+     laid out in tiles lands on the tiles drawn under it at any zoom. */
+  --rl-device-scale: calc(var(--rl-dpr, 1) * var(--rl-supersample, 1));
+  --rl-u: calc(round(var(--rl-pitch) * var(--rl-device-scale)) / var(--rl-device-scale) * 1px);
+
+  --rl-paper-top: oklch(
+    var(--rl-l-top) calc(var(--rl-chroma) * var(--rl-chroma-scale)) var(--rl-hue)
+  );
+  --rl-paper-bottom: oklch(
+    var(--rl-l-bottom) calc(var(--rl-chroma) * var(--rl-chroma-scale) * 1.08) var(--rl-hue)
+  );
+  --rl-paper: linear-gradient(180deg, var(--rl-paper-top), var(--rl-paper-bottom));
+  --rl-paper-mid: color-mix(in oklch, var(--rl-paper-top), var(--rl-paper-bottom));
+  /* DOM text that has to sit on a plane, such as Storybook docs. */
+  --rl-text-on-paper: oklch(
+    calc(var(--rl-l-bottom) - 0.26) calc(var(--rl-chroma) * 0.9) var(--rl-hue)
+  );
+  /* Near white, colour runs out of gamut fast: pale planes carry less chroma. */
+  --rl-chroma-scale: 1;
+}
+
+:root {
+  --rl-pitch: 3;
+  --rl-supersample: 1;
+  --rl-hue: 287;
+  --rl-chroma: 0.105;
+
+  --rl-ease-settle: cubic-bezier(0.2, 1.3, 0.4, 1);
+  --rl-ease-glide: cubic-bezier(0.45, 0, 0.2, 1);
+  --rl-duration-press: 80ms;
+  --rl-duration-arrive: 900ms;
+  --rl-duration-scene: 3s;
+}
+
+/* Tone: how light the plane is. Contrast: how dark the tiles are on it. */
+
+:root,
+[data-rl-tone='deep'] {
+  --rl-l-top: 0.57;
+  --rl-l-bottom: 0.45;
+  --rl-ink-blend: multiply;
+  --rl-shadow-blend: multiply;
+  --rl-shadow-color: rgba(18, 4, 46, 0.46);
+  --rl-ink-tone: #808080;
+  --rl-ink-highlight: #9a9a9a;
+  --rl-ink-lowlight: #6c6c6c;
+}
+
+[data-rl-tone='pale'] {
+  --rl-chroma-scale: 0.42;
+  --rl-l-top: 0.95;
+  --rl-l-bottom: 0.87;
+  --rl-ink-blend: multiply;
+  --rl-shadow-blend: multiply;
+  --rl-shadow-color: rgba(30, 10, 60, 0.28);
+  --rl-ink-tone: #5c5c5c;
+  --rl-ink-highlight: #747474;
+  --rl-ink-lowlight: #4c4c4c;
+}
+
+[data-rl-tone='night'] {
+  --rl-l-top: 0.29;
+  --rl-l-bottom: 0.21;
+  --rl-ink-blend: screen;
+  --rl-shadow-blend: multiply;
+  --rl-shadow-color: rgba(0, 0, 0, 0.62);
+  --rl-ink-tone: #6a6a6a;
+  --rl-ink-highlight: #828282;
+  --rl-ink-lowlight: #565656;
+}
+
+/* Ambient: the faithful, whisper-quiet look, for scenery and display only. */
+[data-rl-tone='deep'][data-rl-contrast='ambient'] {
+  --rl-ink-tone: #c3c3c3;
+  --rl-ink-highlight: #d6d6d6;
+  --rl-ink-lowlight: #b0b0b0;
+}
+[data-rl-tone='pale'][data-rl-contrast='ambient'] {
+  --rl-ink-tone: #c9c9c9;
+  --rl-ink-highlight: #dadada;
+  --rl-ink-lowlight: #b9b9b9;
+}
+[data-rl-tone='night'][data-rl-contrast='ambient'] {
+  --rl-ink-tone: #2c2c2c;
+  --rl-ink-highlight: #3a3a3a;
+  --rl-ink-lowlight: #222222;
+}
+
+/* High: for small text and anyone who needs it. */
+[data-rl-tone='deep'][data-rl-contrast='high'] {
+  --rl-ink-tone: #3c3c3c;
+  --rl-ink-highlight: #505050;
+  --rl-ink-lowlight: #303030;
+}
+[data-rl-tone='pale'][data-rl-contrast='high'] {
+  --rl-ink-tone: #262626;
+  --rl-ink-highlight: #3a3a3a;
+  --rl-ink-lowlight: #1c1c1c;
+}
+[data-rl-tone='night'][data-rl-contrast='high'] {
+  --rl-ink-tone: #b0b0b0;
+  --rl-ink-highlight: #c8c8c8;
+  --rl-ink-lowlight: #969696;
+}
+
+/* Asking for more contrast moves the root plane to Pale with High ink. */
+@media (prefers-contrast: more) {
+  :root:not([data-rl-tone]) {
+    --rl-chroma-scale: 0.42;
+    --rl-l-top: 0.95;
+    --rl-l-bottom: 0.87;
+    --rl-ink-tone: #262626;
+    --rl-ink-highlight: #3a3a3a;
+    --rl-ink-lowlight: #1c1c1c;
+    --rl-shadow-color: rgba(30, 10, 60, 0.28);
+  }
+}
+
+/* Spectrum: the plane walks slowly around the colour wheel. */
+@keyframes rl-spectrum {
+  from {
+    --rl-hue: 0;
+  }
+  to {
+    --rl-hue: 360;
+  }
+}
+
+.rl-sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.rl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--rl-u) * var(--rl-gap, 4));
+}
+
+.rl-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--rl-u) * var(--rl-gap, 4));
+}
+
+/* A native control laid invisibly over its tiles, for focus, clicks and
+   assistive technology. */
+.rl-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  appearance: none;
+  cursor: inherit;
+  font: inherit;
+}
+
+/* Dithered backdrop: 50% of the tiles go dark, the way a modal dims a plane. */
+.rl-dither-backdrop,
+dialog.rl-dialog::backdrop {
+  background-color: transparent;
+  background-image: repeating-conic-gradient(rgba(10, 0, 30, 0.42) 0 25%, transparent 0 50%);
+  background-size: calc(var(--rl-u) * 2) calc(var(--rl-u) * 2);
+}

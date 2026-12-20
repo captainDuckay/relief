@@ -1,0 +1,14 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--rl-u) * 5);
+}
+.users {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

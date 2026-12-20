@@ -1,0 +1,14 @@
+<rl-window
+  [title]="app().title"
+  [x]="_frame().x"
+  [y]="_frame().y"
+  [width]="_frame().width"
+  [height]="_frame().height"
+  [minimizable]="app().minimizable"
+  [resizable]="app().resizable"
+  [zoomable]="app().zoomable"
+  (closed)="_close()"
+  (minimized)="_minimize()"
+>
+  <ng-content />
+</rl-window>

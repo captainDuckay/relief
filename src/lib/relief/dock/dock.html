@@ -1,0 +1,14 @@
+<rl-toolbar [label]="label()" variant="floating">
+  @for (item of items(); track item.id; let i = $index) {
+    <button
+      rl-dock-item
+      [item]="item"
+      [lifted]="_lifted() === i"
+      (pointerenter)="_hovered.set(i)"
+      (pointerleave)="_hovered.set(_none)"
+      (focus)="_focused.set(i)"
+      (blur)="_focused.set(_none)"
+      (click)="launched.emit(item)"
+    ></button>
+  }
+</rl-toolbar>

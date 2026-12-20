@@ -1,0 +1,51 @@
+<div class="face">
+  <rl-tiles [bitmap]="_bitmap()" />
+  @if (_entry()) {
+    <rl-time-picker-entry [(value)]="value" [(drafts)]="_drafts" [(editing)]="_editing" />
+  } @else {
+    @for (field of _fields; track field; let i = $index) {
+      @let placement = _boxPlacements[i];
+      <button
+        type="button"
+        class="box"
+        [style.left.%]="placement.left"
+        [style.top.%]="placement.top"
+        [style.width.%]="placement.width"
+        [style.height.%]="placement.height"
+        [attr.aria-label]="_boxLabels()[field]"
+        [attr.aria-pressed]="_field() === field"
+        (click)="_field.set(field)"
+        (focus)="_onFocus($event, field)"
+        (blur)="_focused.set('')"
+      ></button>
+    }
+    <div
+      #dial
+      class="dial"
+      role="slider"
+      tabindex="0"
+      [style.top.%]="_dialPlacement.top"
+      [style.height.%]="_dialPlacement.height"
+      [attr.aria-label]="_field() === 'hours' ? 'Hour' : 'Minute'"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="_fieldMax()"
+      [attr.aria-valuenow]="_fieldValue()"
+      [attr.aria-valuetext]="value()"
+      (keydown)="_onKey($event)"
+      (pointerdown)="_onPointerDown($event)"
+      (pointermove)="_onPointerMove($event)"
+      (pointerup)="_onPointerUp()"
+      (pointercancel)="_onPointerCancel()"
+      (focus)="_onFocus($event, 'dial')"
+      (blur)="_focused.set('')"
+    ></div>
+  }
+</div>
+<div class="foot">
+  <button
+    rl-icon-button
+    [icon]="_entry() ? 'clock' : 'keyboard'"
+    [label]="_entry() ? 'Use the dial' : 'Type the time'"
+    (click)="_toggleEntry()"
+  ></button>
+</div>

@@ -1,0 +1,14 @@
+<div class="chrome" aria-hidden="true">
+  @if (_bitmap(); as bitmap) {
+    <rl-tiles
+      [bitmap]="bitmap"
+      [elevation]="_elevation()"
+      [reveal]="_floating() ? 'up' : 'none'"
+      [revealDuration]="320"
+    />
+  }
+</div>
+<div class="row">
+  <ng-content />
+  <span class="fab"><ng-content select="[rl-toolbar-fab]" /></span>
+</div>

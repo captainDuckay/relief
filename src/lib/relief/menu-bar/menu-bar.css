@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--rl-u) * 4);
+  padding: calc(var(--rl-u) * 1) calc(var(--rl-u) * 5);
+}
+
+.status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--rl-u) * 5);
+}

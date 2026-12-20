@@ -1,0 +1,47 @@
+import type { PATTERNS } from './constants';
+
+/** An 8×8 fill pattern, one byte per row, most significant bit on the left. */
+export type Pattern = readonly [number, number, number, number, number, number, number, number];
+
+export type PatternName = keyof typeof PATTERNS;
+
+/** Value written by a drawing call: light a pixel, clear it, or flip it. */
+export type Ink = 1 | 0 | 'xor';
+
+/**
+ * How a source bitmap lands on another:
+ * - `or` lights the source's lit pixels
+ * - `clear` clears them (knock-out)
+ * - `xor` flips them
+ * - `copy` writes lit and unlit alike
+ */
+export type BlitMode = 'or' | 'clear' | 'xor' | 'copy';
+
+/** How a rounded shape is drawn: filled, as a one-pixel outline, or knocked out. */
+export type ShapeMode = 'fill' | 'frame' | 'clear';
+
+/** The look a tile gets from the device pixels it covers: the resolution tiers of the brand guide. */
+export type Tier = 'flat' | 'grid' | 'relief' | 'monument';
+
+export type RevealDirection = 'none' | 'right' | 'left' | 'down' | 'up' | 'diagonal' | 'scatter';
+
+export type BigIconName =
+  | 'folder'
+  | 'folder-open'
+  | 'document'
+  | 'text'
+  | 'picture'
+  | 'app'
+  | 'disk'
+  | 'trash'
+  | 'trash-full'
+  | 'mail'
+  | 'clock'
+  | 'paint'
+  | 'calculator'
+  | 'settings'
+  | 'terminal'
+  | 'music'
+  | 'caution'
+  | 'stop'
+  | 'note';

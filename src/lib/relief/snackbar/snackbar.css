@@ -1,0 +1,35 @@
+:host {
+  position: fixed;
+  inset: auto 0 calc(var(--rl-u) * 8) 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 20;
+}
+.plane {
+  pointer-events: auto;
+  border-radius: calc(var(--rl-u) * 5);
+  animation: rl-snack-in 360ms var(--rl-ease-settle) both;
+}
+rl-card {
+  --rl-card-pad: 5;
+  --rl-card-top: 5;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--rl-u) * 4);
+}
+.spacer {
+  flex: 1;
+}
+@keyframes rl-snack-in {
+  from {
+    translate: 0 calc(var(--rl-u) * 12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plane {
+    animation: none;
+  }
+}

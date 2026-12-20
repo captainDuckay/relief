@@ -1,0 +1,77 @@
+:host {
+  display: block;
+  position: relative;
+  background: var(--rl-paper);
+  color: var(--rl-text-on-paper);
+}
+:host(.fixed) {
+  background-attachment: fixed;
+}
+:host(.spectrum) {
+  animation: rl-spectrum 120s linear infinite;
+}
+.camera,
+.plane {
+  display: contents;
+}
+
+/* The camera: the plane tilts away like a sheet on a desk, turned an
+   eighth of a turn, and drifts slowly under the lens. */
+:host([data-camera^='tilt']) {
+  overflow: hidden;
+}
+:host([data-camera^='tilt']) .camera {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  perspective: calc(var(--rl-u) * 520);
+  perspective-origin: 50% 30%;
+  /* Perspective starts a compositing group, so the blend into the plane
+     below has to happen here, not on the tilted sheet inside. */
+  mix-blend-mode: var(--rl-ink-blend);
+}
+:host([data-camera^='tilt']) .plane {
+  display: block;
+  --rl-supersample: 2;
+  transform: translate(var(--rl-camera-x, 0px), var(--rl-camera-y, 0px))
+    rotateX(var(--rl-camera-tilt, 38deg)) rotateZ(var(--rl-camera-turn, -22.5deg))
+    scale(var(--rl-camera-zoom, 1));
+  transform-origin: 50% 50%;
+  animation: rl-scale-in var(--rl-duration-scene) var(--rl-ease-glide) both;
+}
+/* Inside a blended camera group, an opaque fill must be neutral: white
+   multiplies to nothing, black screens to nothing. */
+:host([data-camera^='tilt']) .plane {
+  --rl-paper: #fff;
+}
+:host([data-camera^='tilt'][data-rl-tone='night']) .plane {
+  --rl-paper: #000;
+}
+:host([data-camera='tilt-right']) .plane {
+  --rl-camera-turn: 22.5deg;
+}
+:host(.drift[data-camera^='tilt']) .plane {
+  animation:
+    rl-scale-in var(--rl-duration-scene) var(--rl-ease-glide) both,
+    rl-drift 34s var(--rl-ease-glide) 0s infinite alternate;
+}
+@keyframes rl-scale-in {
+  from {
+    opacity: 0;
+    scale: 0.82;
+  }
+}
+@keyframes rl-drift {
+  from {
+    translate: calc(var(--rl-u) * -24) 0;
+  }
+  to {
+    translate: calc(var(--rl-u) * 24) 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :host(.spectrum),
+  :host([data-camera^='tilt']) .plane {
+    animation: none;
+  }
+}

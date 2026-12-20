@@ -1,0 +1,11 @@
+:host {
+  position: relative;
+  display: block;
+  height: calc(var(--rl-u) * var(--rl-file-row-height));
+  cursor: default;
+  outline: none;
+}
+:host(:focus-visible) {
+  outline: var(--rl-u) dotted currentColor;
+  outline-offset: calc(var(--rl-u) * -1);
+}

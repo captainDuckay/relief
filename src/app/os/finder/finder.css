@@ -1,0 +1,28 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: calc(var(--rl-u) * 2);
+}
+
+.split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: calc(var(--rl-u) * 3);
+}
+
+.folders {
+  flex: none;
+  width: calc(var(--rl-u) * 78);
+}
+
+.files {
+  flex: 1;
+  min-width: 0;
+}
+
+.empty {
+  display: block;
+  padding: calc(var(--rl-u) * 10);
+}

@@ -1,0 +1,34 @@
+:host {
+  all: unset;
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+  top: 0;
+  transition: top 140ms steps(3, end);
+  -webkit-tap-highlight-color: transparent;
+}
+/* Rising by top, not a transform: a transform would gray the tiles. */
+:host(.lifted) {
+  top: calc(var(--rl-u) * -5);
+}
+:host(:focus-visible) {
+  outline: var(--rl-u) solid currentColor;
+  outline-offset: calc(var(--rl-u) * 1);
+}
+/* Centred with flex, which lets a wide name overflow both sides evenly. */
+.name {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  padding-bottom: calc(var(--rl-u) * 2);
+  line-height: 0;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    transition: none;
+  }
+}

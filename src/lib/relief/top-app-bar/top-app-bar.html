@@ -1,0 +1,15 @@
+<div class="bar">
+  <div class="lead"><ng-content select="[rl-bar-leading]" /></div>
+  @if (variant() !== 'large') {
+    <h1 class="title"><rl-text [text]="title()" /></h1>
+  } @else {
+    <span class="title"></span>
+  }
+  <div class="actions"><ng-content select="[rl-bar-actions]" /></div>
+</div>
+@if (variant() === 'large') {
+  <rl-surface class="large" [pitch]="_largePitch()">
+    <h1><rl-text [text]="title()" reveal="right" [revealDuration]="700" /></h1>
+  </rl-surface>
+}
+<rl-divider />

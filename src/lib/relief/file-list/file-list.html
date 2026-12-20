@@ -1,0 +1,17 @@
+<rl-file-list-header [width]="_width()" [(sort)]="_sort" />
+<div class="rows" role="listbox" [attr.aria-label]="label()" (keydown)="_onKey($event)">
+  @for (file of _sorted(); track file.id) {
+    <div
+      rl-file-row
+      [file]="file"
+      [width]="_width()"
+      [selected]="file.id === selected()"
+      [focusable]="file.id === _focusId()"
+      [rlDraggable]="_dragItems().get(file.id)!"
+      [rlDraggableDisabled]="!dragFiles()"
+      (click)="selected.set(file.id)"
+      (dblclick)="opened.emit(file)"
+      (focus)="selected.set(file.id)"
+    ></div>
+  }
+</div>

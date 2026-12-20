@@ -1,0 +1,28 @@
+<div class="who">
+  <rl-tiles [bitmap]="_avatar()" [elevation]="1.3" />
+  <rl-text [text]="user().name" />
+</div>
+<div class="row">
+  <rl-text-field
+    label="Password"
+    type="password"
+    autocomplete="current-password"
+    [width]="120"
+    [(value)]="_entered"
+    [error]="_error()"
+  />
+  <button rl-button type="submit" variant="filled" icon="chevron-right" label="Unlock"></button>
+</div>
+@if (_hint()) {
+  <rl-text [text]="_hint()" secondary />
+}
+@if (canSwitch()) {
+  <button
+    rl-button
+    type="button"
+    variant="text"
+    icon="arrow-left"
+    label="Switch user"
+    (click)="switchUser.emit()"
+  ></button>
+}

@@ -1,0 +1,7 @@
+:host {
+  all: unset;
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}

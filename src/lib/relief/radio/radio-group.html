@@ -1,0 +1,10 @@
+@for (option of options(); track option.value) {
+  <label
+    rl-radio-option
+    [option]="option"
+    [name]="_groupName"
+    [checked]="value() === option.value"
+    [disabled]="disabled() || !!option.disabled"
+    (selected)="value.set(option.value)"
+  ></label>
+}

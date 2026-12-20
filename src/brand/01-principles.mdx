@@ -1,0 +1,55 @@
+import { Meta, Canvas } from '@storybook/addon-docs/blocks';
+import * as Specimens from './specimens.stories';
+import * as Text from '../lib/relief/text/text.stories';
+
+<Meta title="Principles" />
+
+# Principles
+
+## At a glance
+
+The three mistakes that break the look, each next to the right way. These are rendered live, not pictures.
+
+<Canvas of={Specimens.DoAndDont} sourceState="none" />
+
+## 1. One bit
+
+A pixel is lit or it is not. There is no anti-aliasing, no opacity, no gradient inside a shape and no half-tone made of alpha. Gray comes from **dithering**: a pattern of lit and unlit pixels.
+
+- **Do** use the patterns: `gray` (50%), `light` (25%), `dust` (12.5%), `dark` (75%), `stripes`.
+- **Do** dither to say "unavailable". A disabled control has half its pixels removed.
+- **Don't** fade anything with opacity. Opacity also breaks the blend into the plane (see Engineering notes).
+
+<Canvas of={Text.Inverse} sourceState="none" />
+
+## 2. Tiles, not pixels
+
+Every lit pixel is painted as a **tile**: a small square with a gap around it and a soft shadow below and to the right. At large sizes the tile gets rounded corners and a bevel that catches the light. That is what turns flat type into relief.
+
+- **Do** let the tile show. The grid between tiles is part of the texture.
+- **Don't** draw smooth vector shapes next to tiles. If it is on a plane, it is made of tiles.
+
+## 3. One hue per plane
+
+A **plane** is a surface with one hue. Its background is a soft gradient, lighter at the top. Tiles are not coloured. They are a neutral gray **multiplied** into the plane, so they always come out as a deeper shade of the plane's own hue. Change the hue and every tile follows.
+
+- **Do** change colour by changing the plane: a snackbar that warns is a small plane in amber.
+- **Don't** colour a single tile, icon or word. Emphasis comes from inversion, weight of pattern or a different plane.
+
+## 4. Size is distance
+
+Relief has one typeface at one size. Bigger means **closer**: the pitch (the size of one tile) grows and the camera moves in. Shapes never change.
+
+- **Do** keep one pitch per plane. A different pitch means a different plane, at a different depth.
+- **Do** count spacing in tiles: `calc(var(--rl-u) * 4)`.
+- **Don't** scale a tile canvas with CSS transforms or zoom. Change the pitch instead, so the tiles stay on the device grid.
+
+<Canvas of={Specimens.Tiers} sourceState="none" />
+
+## 5. Motion moves along the grid
+
+Tiles **arrive**. They don't fade in: they grow into place in a sweep, with a small settle. Controls move a whole tile at a time. A switch thumb steps across its track, indeterminate progress ticks like a second hand. Scenes are slow: a 3-second scale-in and a camera drift that takes most of a minute.
+
+## 6. Quiet by default, clear on demand
+
+The faithful look is whisper-quiet: tiles barely darker than their plane. That is **Ambient** contrast, for scenery and display type. Interfaces use **Standard**, and anything people must read sits on a **Pale** or **Night** plane, where Standard and High clear the WCAG bars (see Colour). `prefers-contrast: more` switches to Pale with High ink.

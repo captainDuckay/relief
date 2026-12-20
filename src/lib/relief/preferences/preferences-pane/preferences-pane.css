@@ -1,0 +1,26 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 8);
+  outline: none;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+:host(:focus-visible) .heading {
+  outline: var(--rl-u) dotted currentColor;
+  outline-offset: calc(var(--rl-u) * 2);
+}
+
+.heading {
+  margin: 0;
+  line-height: 0;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 6);
+}

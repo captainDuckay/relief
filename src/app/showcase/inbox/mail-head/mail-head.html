@@ -1,0 +1,26 @@
+@if (searching()) {
+  <rl-search
+    class="search"
+    label="Search mail"
+    placeholder="Search mail"
+    [width]="0"
+    [suggestions]="suggestions()"
+    [(value)]="query"
+    (picked)="picked.emit($event)"
+  />
+} @else {
+  <rl-segmented
+    label="Show"
+    [options]="filters()"
+    [value]="filter()"
+    (valueChange)="filter.set($event)"
+  />
+}
+<rl-tooltip [text]="_searchLabel()" align="end">
+  <button
+    rl-icon-button
+    [icon]="searching() ? 'close' : 'search'"
+    [label]="_searchLabel()"
+    (click)="_toggleSearch()"
+  ></button>
+</rl-tooltip>

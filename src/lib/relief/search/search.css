@@ -1,0 +1,31 @@
+:host {
+  position: relative;
+  display: inline-flex;
+}
+:host(.fill) {
+  display: flex;
+  width: 100%;
+}
+.panel {
+  position: absolute;
+  top: calc(100% + var(--rl-u) * 3);
+  left: 0;
+  z-index: 30;
+  background: var(--rl-paper);
+  background-attachment: fixed;
+}
+.panel[hidden] {
+  display: none;
+}
+/* Inline: the results sit under the field in the flow, as in a search
+   view that has the whole screen. */
+:host(.inline) {
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 4);
+}
+:host(.inline) .panel {
+  position: relative;
+  top: auto;
+  z-index: auto;
+  background: none;
+}

@@ -1,0 +1,29 @@
+:host {
+  display: contents;
+}
+
+/* The layer floats above every window, so it starts its own stacking
+   context. Instead of carrying paper (which would hide what is under the
+   ghost) the whole layer is blended into the planes beneath it, the way the
+   tiled pointer is, and its tiles are neutral gray. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1900;
+  pointer-events: none;
+  mix-blend-mode: var(--rl-ink-blend);
+  --rl-ink-tone: #3a3a3a;
+  --rl-ink-highlight: #3a3a3a;
+  --rl-ink-lowlight: #3a3a3a;
+  --rl-shadow-color: rgba(0, 0, 0, 0.42);
+}
+
+:host-context([data-rl-tone='night']) .layer {
+  --rl-ink-tone: #d0d0d0;
+  --rl-ink-highlight: #d0d0d0;
+  --rl-ink-lowlight: #d0d0d0;
+}
+
+rl-tiles {
+  position: absolute;
+}

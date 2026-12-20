@@ -1,0 +1,22 @@
+@if (_drag()) {
+  <div class="layer">
+    @if (_highlight(); as highlight) {
+      <rl-tiles
+        class="highlight"
+        [style.left.px]="highlight.left"
+        [style.top.px]="highlight.top"
+        [bitmap]="highlight.bitmap"
+        [elevation]="1.6"
+      />
+    }
+    @if (_ghost(); as ghost) {
+      <rl-tiles
+        class="ghost"
+        [style.left.px]="_ghostAt()?.x"
+        [style.top.px]="_ghostAt()?.y"
+        [bitmap]="ghost"
+        [elevation]="2.4"
+      />
+    }
+  </div>
+}

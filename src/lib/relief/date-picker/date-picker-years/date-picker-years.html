@@ -1,0 +1,23 @@
+<rl-tiles [bitmap]="_bitmap()" />
+@for (year of _years(); track year; let i = $index) {
+  @let placement = _placements[i];
+  <button
+    #yearButton
+    type="button"
+    class="day"
+    [style.left.%]="placement.left"
+    [style.top.%]="placement.top"
+    [style.width.%]="placement.width"
+    [style.height.%]="placement.height"
+    [attr.aria-pressed]="year === shownYear()"
+    [attr.aria-current]="year === _thisYear ? 'date' : null"
+    [tabIndex]="year === _tabbableYear() ? 0 : -1"
+    (click)="chosen.emit(year)"
+    (pointerenter)="_hovered.set(year)"
+    (pointerleave)="_hovered.set(0)"
+    (focus)="_onFocus($event, year)"
+    (blur)="_focusRing.set(0)"
+  >
+    {{ year }}
+  </button>
+}

@@ -1,0 +1,66 @@
+import { Meta, Canvas } from '@storybook/addon-docs/blocks';
+import * as Specimens from './specimens.stories';
+import * as Surface from '../lib/relief/surface/surface.stories';
+
+<Meta title="Grid and scale" />
+
+# Grid and scale
+
+Upscaling is the whole craft of Relief. A one-bit shape enlarged badly turns blurry, uneven or shimmery. Relief keeps it sharp at every size with four rules.
+
+## 1. Pitch is the only size
+
+**Pitch** is the size of one tile in CSS pixels, set with `--rl-pitch`, and `--rl-u` is one tile as a length. Every component is drawn in tiles and laid out in tiles, so changing the pitch scales the whole interface at once, crisply.
+
+| Token    | Pitch | Use                                                   |
+| -------- | ----- | ----------------------------------------------------- |
+| Dense    | 2     | Toolbars and data-heavy tools on high-density screens |
+| Standard | 3     | Default interface                                     |
+| Large    | 4     | Touch, kiosks, comfortable reading                    |
+| Display  | 6     | Headlines, hero planes                                |
+| Monument | 10+   | Single words, scenery, the tilted camera              |
+
+Pitch can follow the viewport like any custom property:
+
+```css
+:root {
+  --rl-pitch: 3;
+}
+@media (min-width: 1800px) {
+  :root {
+    --rl-pitch: 4;
+  }
+}
+```
+
+## 2. Tiles land on whole device pixels
+
+A tile that is 3.5 device pixels wide makes the grid shimmer: some gaps are 1 pixel and some are 2. So before painting, the pitch is **snapped to the device grid**: `device = round(pitch × devicePixelRatio)`. The canvas is sized in whole tiles, so every tile edge falls on a device pixel at any zoom level.
+
+## 3. The tile changes character as it grows
+
+How a tile looks depends on how many device pixels it gets. Those are the **resolution tiers**:
+
+| Tier         | Device px per tile | Gap  | Corners    | Bevel                            | Shadow                                   |
+| ------------ | ------------------ | ---- | ---------- | -------------------------------- | ---------------------------------------- |
+| **Flat**     | 1–4                | none | square     | none                             | a soft drop shadow under the whole shape |
+| **Grid**     | 5–9                | 1 px | square     | none                             | per tile, 0.55 tile blur                 |
+| **Relief**   | 10–17              | 12%  | 12% radius | none                             | per tile                                 |
+| **Monument** | 18+                | 11%  | 16% radius | light top edge, dark bottom edge | per tile                                 |
+
+At small sizes a gap would eat the shape, so there is none. At large sizes a flat square looks cheap, so the tile picks up rounded corners and a bevel. The shadow always scales with the tile: blur about half a tile, offset a third of a tile down and a tenth to the right.
+
+<Canvas of={Specimens.Tiers} sourceState="none" />
+
+## 4. Under the camera, supersample
+
+A tilted plane is resampled by the browser's compositor. To keep its near edge sharp, everything on a tilted plane renders at **twice the device resolution** (`--rl-supersample: 2`). That also lifts it into the next tier, so tilted scenery gets bevels for free.
+
+<Canvas of={Surface.Tilted} sourceState="none" layout="fullscreen" />
+
+## Layout on the grid
+
+- Count every margin, gap and padding in tiles: `calc(var(--rl-u) * n)`.
+- Keep one pitch per plane. Nest an `rl-surface` with a `pitch` to start a plane at another depth.
+- Controls reserve 2 tiles around themselves for the focus ring, so focus never shifts layout.
+- Sizes grow in whole tiles. Cards and dividers measure the space they are given and round down to whole tiles.

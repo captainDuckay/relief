@@ -1,0 +1,15 @@
+@for (option of options(); track option.value; let i = $index, first = $first, last = $last) {
+  <button
+    rl-button-group-item
+    [option]="option"
+    [width]="_widths()[i]"
+    [chosen]="option.value === value()"
+    [pressed]="_pressed() === i"
+    [first]="first"
+    [last]="last"
+    (click)="value.set(option.value)"
+    (pointerdown)="_pressed.set(i)"
+    (pointerup)="_pressed.set(-1)"
+    (pointerleave)="_pressed.set(-1)"
+  ></button>
+}

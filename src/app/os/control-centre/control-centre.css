@@ -1,0 +1,9 @@
+:host {
+  display: contents;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 4);
+}

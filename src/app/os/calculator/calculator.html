@@ -1,0 +1,14 @@
+<div class="display" aria-live="polite">
+  <rl-text [text]="_state().display" />
+</div>
+<div class="keys">
+  @for (key of _keypad; track key) {
+  <button
+    rl-button
+    size="sm"
+    [variant]="key === '=' ? 'filled' : 'outlined'"
+    [label]="key"
+    (click)="_press(key)"
+  ></button>
+  }
+</div>

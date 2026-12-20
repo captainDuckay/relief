@@ -1,0 +1,26 @@
+<rl-text-field
+  variant="search"
+  type="search"
+  [label]="label()"
+  [placeholder]="placeholder()"
+  [width]="_width()"
+  [popupId]="_listId"
+  [expanded]="_showList()"
+  [activeId]="_activeId()"
+  [(value)]="value"
+  (keydown)="_onKey($event)"
+  (focusin)="_focused.set(true)"
+  (focusout)="_onFocusOut($event)"
+/>
+<rl-search-panel
+  class="panel"
+  [hidden]="!_showList()"
+  [listId]="_listId"
+  [label]="label()"
+  [suggestions]="_matches()"
+  [query]="_query()"
+  [width]="_width()"
+  [open]="_showList()"
+  [(active)]="_active"
+  (picked)="_pick($event)"
+/>

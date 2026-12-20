@@ -1,0 +1,47 @@
+<div class="head">
+  <h2 class="month">
+    <button
+      type="button"
+      class="month-button"
+      [attr.aria-label]="_monthLabel() + ', choose year'"
+      [attr.aria-expanded]="_view() === 'years'"
+      (click)="_toggleYears()"
+    >
+      <rl-text [text]="_monthLabel()" />
+      <rl-icon [name]="_view() === 'years' ? 'chevron-down' : 'chevron-right'" />
+    </button>
+  </h2>
+  <div class="nav">
+    <button
+      rl-icon-button
+      icon="chevron-left"
+      [label]="_navLabels().previous"
+      (click)="_turn(-1)"
+    ></button>
+    <button
+      rl-icon-button
+      icon="chevron-right"
+      [label]="_navLabels().next"
+      (click)="_turn(1)"
+    ></button>
+  </div>
+</div>
+@if (_view() === 'years') {
+  <rl-date-picker-years
+    class="grid"
+    [(page)]="_yearPage"
+    [shownYear]="_shownYear()"
+    (chosen)="_chooseYear($event)"
+    (closed)="_view.set('days')"
+  />
+} @else {
+  <rl-date-picker-days
+    class="grid"
+    [(month)]="_month"
+    [(value)]="value"
+    [(end)]="end"
+    [(cursor)]="_cursor"
+    [mode]="mode()"
+    [locale]="locale()"
+  />
+}

@@ -1,0 +1,11 @@
+<rl-slider
+  label="Volume"
+  [length]="120"
+  unit="%"
+  [(value)]="_preferences.volume"
+/>
+<label
+  rl-switch
+  label="Do not disturb"
+  [(checked)]="_preferences.quiet"
+></label>

@@ -1,0 +1,30 @@
+@if (open()) {
+  <div class="stack" role="menu" [attr.aria-label]="label()">
+    @for (item of items(); track item.id; let i = $index, count = $count) {
+      <button
+        rl-fab-menu-item
+        class="item"
+        [item]="item"
+        [active]="_active() === i"
+        [rise]="count - 1 - i"
+        (pointerenter)="_active.set(i)"
+        (pointerleave)="_active.set(-1)"
+        (focus)="_active.set(i)"
+        (click)="_choose(item)"
+      ></button>
+    }
+  </div>
+}
+<button
+  #fab
+  type="button"
+  class="fab"
+  rlInteraction
+  #fabState="rlInteraction"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="open()"
+  [attr.aria-label]="open() ? 'Close ' + label() : label()"
+  (click)="_toggle()"
+>
+  <rl-tiles [bitmap]="_fabBitmap()" [elevation]="_fabElevation()" />
+</button>

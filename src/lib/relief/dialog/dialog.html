@@ -1,0 +1,26 @@
+<rl-card
+  variant="modal"
+  [opaque]="true"
+  [reveal]="_reveal().direction"
+  [revealDuration]="_reveal().durationMs"
+  [style.width]="_width()"
+>
+  <div #content class="content" [class.arriving]="open()">
+    @if (fullscreen()) {
+      <button
+        class="close"
+        rl-icon-button
+        icon="close"
+        label="Close"
+        (click)="open.set(false)"
+      ></button>
+    }
+    @if (title()) {
+      <h2>
+        <rl-text [text]="title()" [magnify]="fullscreen() ? 2 : 1" [fill]="fullscreen()" />
+      </h2>
+    }
+    <div class="body"><ng-content /></div>
+    <div class="actions"><ng-content select="[rl-dialog-actions]" /></div>
+  </div>
+</rl-card>

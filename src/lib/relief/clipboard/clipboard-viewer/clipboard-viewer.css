@@ -1,0 +1,19 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 4);
+}
+
+.summary {
+  margin: 0;
+  line-height: 0;
+}
+
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

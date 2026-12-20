@@ -1,0 +1,9 @@
+@for (user of users(); track user.id) {
+  <button
+    rl-lock-user
+    [user]="user"
+    [attr.tabindex]="user.id === _tabbable() ? 0 : -1"
+    (focus)="_tabbable.set(user.id)"
+    (click)="chosen.emit(user)"
+  ></button>
+}

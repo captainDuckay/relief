@@ -1,0 +1,15 @@
+<rl-text-field label="Name" [width]="0" autocomplete="name" [formField]="_form.name" />
+<rl-text-field
+  label="Email"
+  type="email"
+  leadingIcon="user"
+  [width]="0"
+  autocomplete="email"
+  hint="We never share it"
+  [formField]="_form.email"
+/>
+<label rl-checkbox label="Send me the newsletter" [formField]="_form.newsletter"></label>
+<div class="rl-row actions" style="--rl-gap: 3">
+  <button rl-button type="button" variant="text" label="Cancel"></button>
+  <button rl-button type="submit" variant="filled" icon="check" label="Save"></button>
+</div>

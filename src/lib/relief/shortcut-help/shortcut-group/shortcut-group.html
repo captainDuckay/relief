@@ -1,0 +1,6 @@
+<h3><rl-text [text]="group().name" underline /></h3>
+<dl>
+  @for (entry of group().entries; track entry.id) {
+    <div rl-shortcut-row [entry]="entry"></div>
+  }
+</dl>

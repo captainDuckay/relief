@@ -1,0 +1,23 @@
+<rl-card
+  class="window"
+  variant="window"
+  title="Untitled"
+  closable
+  reveal="right"
+  [revealDuration]="1300"
+>
+  <div class="body">
+    <rl-tiles class="palette" [bitmap]="_palette()" />
+    <div class="canvas">
+      <rl-sketch
+        [strokes]="_hello"
+        [drawn]="_drawn()"
+        [width]="140"
+        [height]="60"
+        framed
+        label="hello, written by hand"
+      />
+    </div>
+  </div>
+  <rl-tiles class="swatches" [bitmap]="_swatches()" />
+</rl-card>

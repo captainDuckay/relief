@@ -1,0 +1,12 @@
+:host {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: calc(var(--rl-u) * 6);
+  min-height: calc(var(--rl-u) * 22);
+}
+
+:host(.tall) {
+  align-items: flex-start;
+}

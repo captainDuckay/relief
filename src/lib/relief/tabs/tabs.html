@@ -1,0 +1,11 @@
+@for (tab of tabs(); track tab.id) {
+  <button
+    rl-tab
+    [tab]="tab"
+    [active]="tab.id === selected()"
+    [id]="_tabId(tab.id)"
+    [attr.aria-controls]="_panelId(tab.id)"
+    (click)="selected.set(tab.id)"
+  ></button>
+}
+<rl-divider class="rest" aria-hidden="true" />

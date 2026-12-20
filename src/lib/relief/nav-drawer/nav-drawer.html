@@ -1,0 +1,13 @@
+@for (destination of destinations(); track destination.id; let first = $first) {
+  @if (destination.section; as section) {
+    <h3 rl-nav-drawer-heading [text]="section" [width]="_width()" [ruled]="!first"></h3>
+  }
+  <button
+    rl-nav-drawer-row
+    class="row"
+    [destination]="destination"
+    [width]="_width()"
+    [current]="destination.id === selected()"
+    (click)="selected.set(destination.id)"
+  ></button>
+}

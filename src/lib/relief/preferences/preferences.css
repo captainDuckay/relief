@@ -1,0 +1,23 @@
+:host {
+  display: grid;
+  grid-template-columns: calc(var(--rl-u) * var(--rl-preferences-sidebar)) minmax(0, 1fr);
+  gap: calc(var(--rl-u) * 12);
+  align-items: start;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 5);
+  min-width: 0;
+}
+
+.tabs {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 1);
+}
+
+.panes {
+  min-width: 0;
+}

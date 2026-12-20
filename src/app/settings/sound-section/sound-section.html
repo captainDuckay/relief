@@ -1,0 +1,28 @@
+<app-setting-row title="Volume" [detail]="volume() + '%'">
+  <rl-slider
+    label="Volume"
+    [length]="140"
+    unit="%"
+    [value]="volume()"
+    (valueChange)="volume.set($event)"
+  />
+</app-setting-row>
+<rl-divider variant="dotted" />
+<app-setting-row title="Alert sound" detail="Played for messages" tall>
+  <rl-radio-group
+    label="Alert sound"
+    [options]="_alertOptions"
+    [value]="alert()"
+    (valueChange)="alert.set($event)"
+  />
+</app-setting-row>
+<rl-divider variant="dotted" />
+<app-setting-row title="Chime on the hour">
+  <label
+    rl-switch
+    label="Chime on the hour"
+    [showLabel]="false"
+    [checked]="chime()"
+    (checkedChange)="chime.set($event)"
+  ></label>
+</app-setting-row>

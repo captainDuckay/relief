@@ -1,0 +1,35 @@
+:host {
+  display: inline-flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 3);
+}
+:host(.fill) {
+  display: flex;
+  width: 100%;
+}
+.stage {
+  position: relative;
+  display: inline-flex;
+  align-self: flex-start;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+}
+.stage:active {
+  cursor: grabbing;
+}
+.item {
+  all: unset;
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: calc(var(--rl-u) * 2);
+}
+.nav {
+  display: flex;
+}

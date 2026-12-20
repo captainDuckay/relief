@@ -1,0 +1,29 @@
+:host {
+  display: contents;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 6);
+}
+
+.where {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--rl-u) * 3);
+  margin: 0;
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: calc(var(--rl-u) * 124) minmax(0, 1fr);
+  gap: calc(var(--rl-u) * 4);
+  height: calc(var(--rl-u) * 112);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(var(--rl-u) * 3);
+}

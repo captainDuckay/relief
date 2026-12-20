@@ -1,0 +1,20 @@
+<rl-tiles [bitmap]="_bitmap()" />
+@for (option of options(); track option.value; let i = $index) {
+  <button
+    #segment
+    type="button"
+    role="radio"
+    class="segment"
+    [attr.aria-checked]="i === _selectedIndex()"
+    [tabIndex]="i === _tabStop() ? 0 : -1"
+    [style.left.%]="_layout().boxes[i].left"
+    [style.width.%]="_layout().boxes[i].width"
+    (click)="value.set(option.value)"
+    (pointerenter)="_hovered.set(i)"
+    (pointerleave)="_hovered.set(-1)"
+    (focus)="_onFocus($event, i)"
+    (blur)="_focused.set(-1)"
+  >
+    <span class="rl-sr-only">{{ option.label }}</span>
+  </button>
+}

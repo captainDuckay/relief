@@ -1,0 +1,46 @@
+<div class="frame">
+  <rl-tiles [bitmap]="_bitmap()" [elevation]="elevation()" />
+  <input
+    #native
+    class="rl-native"
+    [type]="type()"
+    [value]="value()"
+    [disabled]="disabled()"
+    [attr.placeholder]="placeholder() || null"
+    [attr.aria-label]="label()"
+    [attr.role]="popupId() ? 'combobox' : null"
+    [attr.aria-autocomplete]="popupId() ? 'list' : null"
+    [attr.aria-controls]="popupId() || null"
+    [attr.aria-expanded]="popupId() ? expanded() : null"
+    [attr.aria-activedescendant]="activeId() || null"
+    [attr.enterkeyhint]="_search() ? 'search' : null"
+    [attr.aria-invalid]="_showError() ? 'true' : null"
+    [attr.aria-describedby]="_supportText() ? _supportId : null"
+    [attr.autocomplete]="autocomplete() || null"
+    (input)="_onInput($event)"
+    (focus)="_onFocus()"
+    (blur)="_onBlur()"
+    (keyup)="_syncSelection()"
+    (keydown)="_restartBlink()"
+    (select)="_syncSelection()"
+    (selectionchange)="_syncSelection()"
+    (pointerdown)="_onPointerDown($event)"
+    (pointermove)="_onPointerMove($event)"
+    (pointerup)="_endDrag()"
+    (pointercancel)="_endDrag()"
+  />
+  @if (_clearBox()) {
+    <button
+      type="button"
+      class="clear"
+      aria-label="Clear"
+      [style.left.%]="_clearLeft()"
+      [style.width.%]="_clearWidth()"
+      (pointerdown)="$event.preventDefault()"
+      (click)="clear()"
+    ></button>
+  }
+  @if (_supportText()) {
+    <span class="rl-sr-only" [id]="_supportId">{{ _supportText() }}</span>
+  }
+</div>

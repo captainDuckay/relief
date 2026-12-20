@@ -1,0 +1,8 @@
+:host {
+  display: flex;
+  align-items: flex-end;
+}
+.rest {
+  flex: 1;
+  width: auto;
+}

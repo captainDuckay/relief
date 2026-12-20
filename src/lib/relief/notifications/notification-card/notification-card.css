@@ -1,0 +1,40 @@
+:host {
+  position: relative;
+  line-height: 0;
+  animation: slide var(--rl-notification-slide-in) steps(5, end) both;
+}
+/* Each card carries paper in its own shape, so it hides what it covers. */
+:host::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--rl-u) * 1) calc(var(--rl-u) * 1) 0;
+  border-radius: calc(var(--rl-u) * 5);
+  background: var(--rl-paper);
+  background-attachment: fixed;
+}
+/* Sliding by left, not translate: a transform would gray the tiles. */
+@keyframes slide {
+  from {
+    left: calc(var(--rl-u) * 40);
+  }
+  to {
+    left: 0;
+  }
+}
+.close {
+  all: unset;
+  position: absolute;
+  top: calc(var(--rl-u) * 3);
+  right: calc(var(--rl-u) * 4);
+  width: calc(var(--rl-u) * 9);
+  height: calc(var(--rl-u) * 9);
+  cursor: pointer;
+}
+.close:focus-visible {
+  outline: var(--rl-u) solid currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    animation: none;
+  }
+}

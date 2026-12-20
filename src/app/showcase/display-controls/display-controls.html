@@ -1,0 +1,40 @@
+<div class="field">
+  <rl-text text="Pitch" />
+  <rl-slider
+    label="Pitch"
+    [min]="2"
+    [max]="8"
+    [step]="1"
+    [length]="130"
+    unit=" px"
+    [value]="pitch()"
+    (valueChange)="pitch.set($event)"
+  />
+  <rl-text class="note" [text]="_tier()" [maxWidth]="170" fill />
+</div>
+<div class="field">
+  <rl-text text="Tone" />
+  <rl-radio-group
+    label="Tone"
+    orientation="horizontal"
+    [options]="_toneOptions"
+    [value]="tone()"
+    (valueChange)="_setTone($event)"
+  />
+</div>
+<div class="field">
+  <rl-text text="Contrast" />
+  <rl-radio-group
+    label="Contrast"
+    orientation="horizontal"
+    [options]="_contrastOptions"
+    [value]="contrast()"
+    (valueChange)="_setContrast($event)"
+  />
+</div>
+<label
+  rl-switch
+  label="Tilt the hero"
+  [checked]="tilt()"
+  (checkedChange)="tilt.set($event)"
+></label>

@@ -1,0 +1,24 @@
+<dialog rl-sheet side="end" title="Account" [width]="170" [(open)]="open">
+  <div>
+    <button
+      rl-list-item
+      icon="user"
+      headline="Ada Lovelace"
+      supporting="ada@example.com"
+      divider
+    ></button>
+    <button
+      rl-list-item
+      icon="document"
+      headline="Devices"
+      supporting="2 planes signed in"
+      trailing="chevron"
+      divider
+    ></button>
+    <button rl-list-item icon="heart" headline="Shared with me" trailing="chevron"></button>
+  </div>
+  <label rl-switch label="Sync across planes" [(checked)]="_sync"></label>
+  <div rl-sheet-actions>
+    <button rl-button variant="outlined" label="Sign out" (click)="open.set(false)"></button>
+  </div>
+</dialog>

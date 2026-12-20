@@ -1,0 +1,7 @@
+<ng-content />
+<span class="bubble" role="tooltip" [id]="_id" [class.open]="_open()" [attr.data-align]="align()">
+  <span class="rl-sr-only">{{ text() }}</span>
+  @if (_open()) {
+    <rl-tiles [bitmap]="_bitmap()" [elevation]="_elevation" reveal="up" [revealDuration]="_revealMs" />
+  }
+</span>

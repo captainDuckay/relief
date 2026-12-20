@@ -1,0 +1,40 @@
+<div class="group" role="group" [attr.aria-label]="label()">
+  <button
+    type="button"
+    class="half"
+    rlInteraction
+    #leadState="rlInteraction"
+    [disabled]="disabled()"
+    (click)="activated.emit()"
+  >
+    <span class="rl-sr-only">{{ label() }}</span>
+    <rl-tiles [bitmap]="_leadBitmap()" [elevation]="_elevation()" />
+  </button>
+  <button
+    #trigger
+    type="button"
+    class="half more"
+    rlInteraction
+    #moreState="rlInteraction"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="_open()"
+    [attr.aria-label]="moreLabel()"
+    [disabled]="disabled()"
+    (click)="_toggle()"
+    (keydown)="_onTriggerKey($event)"
+  >
+    <rl-tiles [bitmap]="_moreBitmap()" [elevation]="_elevation()" />
+  </button>
+</div>
+@if (_open()) {
+  <div
+    rl-menu-panel
+    class="panel"
+    [items]="items()"
+    [label]="moreLabel()"
+    [elevation]="_panelElevation"
+    [revealDuration]="_panelRevealMs"
+    (chosen)="_onChosen($event)"
+    (dismissed)="_onDismissed($event)"
+  ></div>
+}

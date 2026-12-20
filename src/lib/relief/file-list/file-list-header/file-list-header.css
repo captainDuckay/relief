@@ -1,0 +1,18 @@
+:host {
+  position: relative;
+  display: block;
+  width: fit-content;
+  height: calc(var(--rl-u) * var(--rl-file-list-header-height));
+}
+.sort {
+  all: unset;
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 30%;
+  cursor: pointer;
+  z-index: 1;
+}
+.sort:focus-visible {
+  outline: var(--rl-u) solid currentColor;
+}

@@ -1,0 +1,53 @@
+<div
+  #stage
+  class="stage"
+  (pointerdown)="_onPointerDown($event)"
+  (pointermove)="_onPointerMove($event)"
+  (pointerup)="_onPointerUp()"
+  (pointercancel)="_onPointerUp()"
+  (wheel)="_onWheel($event)"
+  (keydown)="_onKey($event)"
+  (pointerenter)="_paused.set(true)"
+  (pointerleave)="_paused.set(false)"
+  (focusin)="_paused.set(true)"
+  (focusout)="_paused.set(false)"
+>
+  <rl-tiles [bitmap]="_bitmap()" />
+  @for (item of items(); track item.title; let i = $index) {
+    @if (_hitAreas()[i]; as area) {
+      <button
+        #itemButton
+        type="button"
+        class="item"
+        aria-roledescription="slide"
+        [attr.aria-label]="item.title + ', ' + (i + 1) + ' of ' + items().length"
+        [attr.aria-current]="i === _index() ? 'true' : null"
+        [tabIndex]="i === _index() ? 0 : -1"
+        [style.left.%]="area.left"
+        [style.width.%]="area.width"
+        (click)="_onItemClick(i)"
+        (focus)="_onFocus($event, i)"
+        (blur)="_focusRing.set(-1)"
+      ></button>
+    }
+  }
+</div>
+<div class="foot">
+  <rl-text [text]="_index() + 1 + ' / ' + items().length" [secondary]="true" aria-hidden="true" />
+  <div class="nav">
+    <button
+      rl-icon-button
+      icon="chevron-left"
+      label="Previous"
+      [disabled]="_index() === 0"
+      (click)="go(_index() - 1)"
+    ></button>
+    <button
+      rl-icon-button
+      icon="chevron-right"
+      label="Next"
+      [disabled]="_index() === items().length - 1"
+      (click)="go(_index() + 1)"
+    ></button>
+  </div>
+</div>

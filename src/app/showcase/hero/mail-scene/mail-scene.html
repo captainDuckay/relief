@@ -1,0 +1,31 @@
+<rl-card
+  class="window"
+  variant="window"
+  title="Mail"
+  closable
+  reveal="left"
+  [revealDuration]="1300"
+>
+  <div class="body">
+    <nav
+      rl-nav-drawer
+      class="drawer"
+      label="Mailboxes"
+      [destinations]="_mailboxes"
+      [selected]="_mailbox()"
+      (selectedChange)="_mailbox.set($event)"
+    ></nav>
+    <div class="mail-list">
+      @for (letter of _letters(); track letter.subject) {
+        <button
+          rl-list-item
+          type="button"
+          icon="user"
+          [headline]="letter.from"
+          [supporting]="letter.subject"
+        ></button>
+      }
+      <rl-fab-menu class="fab-menu" label="Create" size="md" [items]="_adds" [(open)]="_fabOpen" />
+    </div>
+  </div>
+</rl-card>

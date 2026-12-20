@@ -1,0 +1,11 @@
+:host {
+  position: relative;
+  display: inline-flex;
+}
+.segment {
+  all: unset;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  cursor: pointer;
+}

@@ -1,0 +1,25 @@
+<rl-tiles
+  [bitmap]="_bitmap()"
+  [elevation]="elevation()"
+  reveal="down"
+  [revealDuration]="revealDuration()"
+/>
+@for (item of items(); track $index; let i = $index) {
+  @if (!item.divider) {
+    <button
+      #itemButton
+      type="button"
+      role="menuitem"
+      class="item"
+      tabindex="-1"
+      [style.top.%]="_rows()[i].top"
+      [style.height.%]="_rows()[i].height"
+      [attr.aria-disabled]="item.disabled ? 'true' : null"
+      (pointerenter)="_active.set(i)"
+      (focus)="_active.set(i)"
+      (click)="_choose(i)"
+    >
+      <span class="rl-sr-only">{{ item.label }}</span>
+    </button>
+  }
+}

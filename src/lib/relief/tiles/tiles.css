@@ -1,0 +1,31 @@
+:host {
+  position: relative;
+  display: block;
+  flex: none;
+}
+canvas {
+  position: absolute;
+  pointer-events: none;
+}
+.shadow {
+  mix-blend-mode: var(--rl-shadow-blend, multiply);
+  opacity: calc(1 - var(--rl-press, 0) * 0.75);
+  transform: translate(
+    calc(var(--rl-hover, 0) * var(--rl-u) * 0.12),
+    calc(var(--rl-hover, 0) * var(--rl-u) * 0.25)
+  );
+  transition:
+    opacity 220ms ease-out,
+    transform 160ms ease-out;
+}
+.ink {
+  mix-blend-mode: var(--rl-ink-blend, multiply);
+  transform: translate(0, calc(var(--rl-press, 0) * 1px));
+  transition: transform 80ms steps(1, end);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shadow,
+  .ink {
+    transition: none;
+  }
+}

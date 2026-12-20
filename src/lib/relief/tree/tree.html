@@ -1,0 +1,18 @@
+@for (row of _rows(); track row.node.id) {
+  <div
+    rl-tree-row
+    [row]="row"
+    [width]="_width()"
+    [expanded]="_expanded().has(row.node.id)"
+    [selected]="row.node.id === selected()"
+    [focusable]="row.node.id === _focusId()"
+    [rlDropTarget]="_dropId(row.node)"
+    [rlDropAccepts]="_dropRules().get(row.node.id)!"
+    [rlDropLabel]="row.node.label"
+    (dropped)="_onDropped(row.node, $event)"
+    (click)="selected.set(row.node.id)"
+    (toggled)="_setBranch(row.node.id)"
+    (dblclick)="opened.emit(row.node)"
+    (focus)="_onRowFocus(row.node.id)"
+  ></div>
+}

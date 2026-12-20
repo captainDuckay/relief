@@ -1,0 +1,17 @@
+@if (open()) {
+  <rl-surface class="plane" [hue]="hue()" role="status" aria-live="polite">
+    <rl-card variant="outlined" reveal="up" [revealDuration]="480">
+      <div class="row">
+        @if (icon(); as name) {
+          <rl-icon [name]="name" />
+        }
+        <rl-text [text]="message()" [maxWidth]="_maxTextWidth()" />
+        <span class="spacer"></span>
+        @if (actionLabel()) {
+          <button rl-button variant="text" [label]="actionLabel()" (click)="_onAction()"></button>
+        }
+        <button rl-icon-button icon="close" label="Dismiss" (click)="open.set(false)"></button>
+      </div>
+    </rl-card>
+  </rl-surface>
+}

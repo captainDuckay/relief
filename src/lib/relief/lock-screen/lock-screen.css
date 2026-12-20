@@ -1,0 +1,24 @@
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  background: var(--rl-paper);
+  background-attachment: fixed;
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--rl-u) * 6);
+}
+
+.clock {
+  background: transparent;
+}
+
+.signing-in {
+  margin-top: calc(var(--rl-u) * 10);
+}

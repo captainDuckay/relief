@@ -1,0 +1,64 @@
+:host {
+  display: block;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.desk {
+  flex: 1;
+}
+
+.notes,
+.dock {
+  position: absolute;
+  z-index: 900;
+  background: var(--rl-paper);
+  background-attachment: fixed;
+}
+
+.notes {
+  top: calc(var(--rl-u) * 4);
+  right: calc(var(--rl-u) * 86);
+  --rl-notification-width: 176;
+}
+
+.dock {
+  bottom: 0;
+  left: 50%;
+  margin-left: calc(var(--rl-u) * -150);
+  width: calc(var(--rl-u) * 300);
+  display: flex;
+  justify-content: center;
+  padding: calc(var(--rl-u) * 16) 0 calc(var(--rl-u) * 3);
+  pointer-events: none;
+}
+
+.dock rl-dock {
+  pointer-events: auto;
+}
+
+.dialog-tone {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 700px) {
+  .notes {
+    right: calc(var(--rl-u) * 4);
+  }
+
+  .dock {
+    left: 0;
+    right: 0;
+    margin-left: 0;
+    width: auto;
+    overflow-x: auto;
+  }
+}

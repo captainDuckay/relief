@@ -1,0 +1,21 @@
+.window {
+  width: calc(var(--rl-u) * 230);
+}
+
+.sound-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 8);
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--rl-u) * 6);
+}
+
+.spinner {
+  position: absolute;
+  right: calc(var(--rl-u) * 10);
+  bottom: calc(var(--rl-u) * 10);
+}

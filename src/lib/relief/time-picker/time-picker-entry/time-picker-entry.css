@@ -1,0 +1,11 @@
+:host {
+  display: contents;
+}
+input.entry {
+  all: unset;
+  position: absolute;
+  color: transparent;
+  caret-color: transparent;
+  text-align: center;
+  cursor: text;
+}

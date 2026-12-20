@@ -1,0 +1,10 @@
+@for (column of _columns(); track column.id) {
+  <button
+    type="button"
+    class="sort"
+    [style.left.%]="column.at * 100"
+    [attr.aria-label]="_sortLabel(column)"
+    (click)="_sortBy(column.id)"
+  ></button>
+}
+<rl-tiles [bitmap]="_bitmap()" />

@@ -1,0 +1,10 @@
+:host {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--rl-u);
+}
+:host([data-orientation='horizontal']) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: calc(var(--rl-u) * 4);
+}

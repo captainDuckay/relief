@@ -1,0 +1,39 @@
+:host {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.fab {
+  all: unset;
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The stack hangs above the button, so opening it moves nothing else. No
+   z-index: it would isolate the tiles from the plane they blend into. */
+.stack {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(var(--rl-u) * 1);
+  padding-bottom: calc(var(--rl-u) * 2);
+}
+/* Floating things hide what is under them: paper in the button's own
+   shape, behind its tiles, so nothing shows through between the pixels. */
+.fab::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--rl-u) * 2);
+  border-radius: calc(var(--rl-u) * 8);
+  background: var(--rl-paper);
+  background-attachment: fixed;
+}
+:host(.open) .fab::before {
+  inset: calc(50% - var(--rl-u) * 10);
+  border-radius: 50%;
+}

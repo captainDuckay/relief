@@ -1,0 +1,15 @@
+:host {
+  position: relative;
+  display: inline-flex;
+}
+.panel {
+  position: absolute;
+  top: calc(100% + var(--rl-u) * 2);
+  z-index: 950;
+}
+:host([data-align='start']) .panel {
+  left: 0;
+}
+:host([data-align='end']) .panel {
+  right: 0;
+}

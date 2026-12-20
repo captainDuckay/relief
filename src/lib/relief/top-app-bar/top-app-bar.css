@@ -1,0 +1,30 @@
+:host {
+  display: block;
+}
+h1 {
+  margin: 0;
+  line-height: 0;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: calc(var(--rl-u) * 4);
+  padding: calc(var(--rl-u) * 3) calc(var(--rl-u) * 2);
+}
+:host([data-variant='small']) .bar {
+  grid-template-columns: auto 1fr auto;
+}
+.lead,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--rl-u) * 1);
+}
+.actions {
+  justify-content: flex-end;
+}
+.large {
+  background: transparent;
+  padding: calc(var(--rl-u) * 2) calc(var(--rl-u) * 6) calc(var(--rl-u) * 6);
+}

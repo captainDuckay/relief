@@ -1,0 +1,15 @@
+@if (_at(); as at) {
+  <div
+    rl-menu-panel
+    class="panel"
+    tabindex="-1"
+    [items]="items()"
+    [label]="label()"
+    [elevation]="1.8"
+    [revealDuration]="180"
+    [style.left.px]="at.x"
+    [style.top.px]="at.y"
+    (chosen)="_onChosen($event)"
+    (dismissed)="_onDismissed($event)"
+  ></div>
+}

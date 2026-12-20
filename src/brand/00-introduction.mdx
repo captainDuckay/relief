@@ -1,0 +1,39 @@
+import { Meta, Canvas } from '@storybook/addon-docs/blocks';
+import * as Hero from '../app/showcase/hero/hero.stories';
+
+<Meta title="Introduction" />
+
+# Relief
+
+**Every pixel is a place.**
+
+Relief is a design language of one bit. Every shape is made of square tiles. A tile is either there or it is not, and each one that is there casts a soft shadow on the plane beneath it. The result is calm and tactile, like letters pressed into felt. The quiet is the point.
+
+<Canvas of={Hero.Reel} layout="fullscreen" sourceState="none" />
+
+## Where it comes from
+
+Relief began as a study of an animated one-bit desktop. Its screens were exactly 512 × 342 pixels, black or white, and the camera looked at them through a tilted macro lens. That study turned up six things that made it beautiful. They are the principles of this brand:
+
+1. **The source is honest.** Nothing is imitated. Every glyph, icon and control is a real 1-bit bitmap, drawn pixel by pixel.
+2. **Each pixel becomes an object.** A lit pixel is a tile with a gap around it and a shadow under it, so a letter reads as a small relief sculpture.
+3. **One hue, two shades.** Tiles never carry colour. They are the plane's own hue, a little darker, over a soft vertical gradient.
+4. **Size is distance.** Nothing is scaled up. The camera moves closer, so tiles get bigger and the shapes stay exactly the same.
+5. **Motion is slow and stepped.** Scenes arrive, glide and leave. Controls move one tile at a time.
+6. **It runs, it is not a picture.** Menus open and text gets typed. It stays sharp at any resolution because it is drawn live.
+
+## How this guide is organised
+
+| Page              | What it covers                                       |
+| ----------------- | ---------------------------------------------------- |
+| Principles        | The six rules, with what to do and what not to do    |
+| Colour            | Planes, hues, tone and contrast, the spectrum        |
+| Grid and scale    | Pitch, resolution tiers and how Relief upscales      |
+| Typography        | Relief Sans, the one typeface                        |
+| Iconography       | Relief Icons, 12 × 12                                |
+| Motion            | Arrival, stepped motion, the camera                  |
+| Depth             | Planes, elevation, shadows and dimming               |
+| Voice             | How Relief speaks                                    |
+| Engineering notes | How the tiles are made, and the rules code must keep |
+
+The **Components** section has every control: buttons, icon buttons, checkboxes, radio groups, switches, sliders, text fields, chips, progress, tabs, cards, dialogs, snackbars and menus. They cover the Material 3 inventory in Relief's own form. **Pages / Showcase** puts them all together. The toolbar above changes hue, tone, contrast and pitch for every story.

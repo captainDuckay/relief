@@ -1,0 +1,28 @@
+:host {
+  position: relative;
+  display: block;
+  min-height: 0;
+}
+.viewport {
+  position: absolute;
+  inset: 0 calc(var(--rl-u) * var(--rl-scroll-bar-width)) 0 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  outline: none;
+}
+.viewport::-webkit-scrollbar {
+  display: none;
+}
+.viewport:focus-visible {
+  outline: var(--rl-u) dotted currentColor;
+  outline-offset: calc(var(--rl-u) * -1);
+}
+.bar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: calc(var(--rl-u) * var(--rl-scroll-bar-width));
+  touch-action: none;
+}

@@ -1,0 +1,13 @@
+<span class="rl-sr-only">{{ note().title }}. {{ note().body }}</span>
+<rl-tiles
+  [bitmap]="_bitmap()"
+  [elevation]="_elevation"
+  reveal="left"
+  [revealDuration]="_slideInMs"
+/>
+<button
+  type="button"
+  class="close"
+  [attr.aria-label]="'Dismiss ' + note().title"
+  (click)="dismissed.emit()"
+></button>

@@ -1,0 +1,11 @@
+@if (layout() === 'rail') {
+  <div class="top"><ng-content /></div>
+}
+@for (destination of destinations(); track destination.id) {
+  <button
+    rl-nav-rail-destination
+    [destination]="destination"
+    [current]="destination.id === selected()"
+    (click)="selected.set(destination.id)"
+  ></button>
+}

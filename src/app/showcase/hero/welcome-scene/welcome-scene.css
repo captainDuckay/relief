@@ -1,0 +1,39 @@
+h1,
+p {
+  margin: 0;
+  line-height: 0;
+}
+
+.window {
+  width: calc(var(--rl-u) * 250);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 8);
+}
+
+.glyph {
+  position: absolute;
+}
+
+.folder {
+  left: calc(var(--rl-u) * -40);
+  top: calc(var(--rl-u) * 10);
+}
+
+.document {
+  left: calc(var(--rl-u) * -26);
+  top: calc(var(--rl-u) * 60);
+}
+
+.heart {
+  right: calc(var(--rl-u) * -30);
+  top: calc(var(--rl-u) * -10);
+}
+
+.clock {
+  left: 0;
+  top: calc(var(--rl-u) * -24);
+}

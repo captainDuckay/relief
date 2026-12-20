@@ -1,0 +1,17 @@
+.window {
+  width: calc(var(--rl-u) * 220);
+}
+
+.body {
+  display: flex;
+  gap: calc(var(--rl-u) * 6);
+  margin-bottom: calc(var(--rl-u) * 6);
+}
+
+.canvas {
+  flex: 1;
+  border: var(--rl-u) solid transparent;
+  outline: none;
+  padding: calc(var(--rl-u) * 4);
+  background: transparent;
+}

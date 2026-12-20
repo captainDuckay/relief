@@ -1,0 +1,14 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 4);
+  margin: 0 calc(var(--rl-u) * -8) calc(var(--rl-u) * -8);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 3);
+  padding: 0 calc(var(--rl-u) * 8);
+  min-height: calc(var(--rl-u) * 40);
+}

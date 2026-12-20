@@ -1,0 +1,14 @@
+<!-- A plane with no box of its own: it only hands its tone to the dialog. -->
+<rl-surface class="contents" [tone]="tone()">
+  <dialog rl-dialog title="Save your profile?" [width]="190" [(open)]="open">
+    <rl-text
+      text="Your name and email will be updated on every plane you use."
+      [maxWidth]="160"
+      fill
+    />
+    <div rl-dialog-actions>
+      <button rl-button variant="text" label="Not yet" (click)="open.set(false)"></button>
+      <button rl-button variant="filled" label="Save" (click)="confirmed.emit()"></button>
+    </div>
+  </dialog>
+</rl-surface>

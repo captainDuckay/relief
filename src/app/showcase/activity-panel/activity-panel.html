@@ -1,0 +1,41 @@
+<rl-tabs label="Period" [tabs]="_tabs" [(selected)]="_period" />
+<div class="meters">
+  @for (meter of _meters(); track meter.label) {
+    <rl-text [text]="meter.label" />
+    <rl-progress [label]="meter.label" [value]="meter.value" [length]="0" />
+  }
+</div>
+<div class="rl-row" style="--rl-gap: 3">
+  <button
+    rl-icon-button
+    variant="filled"
+    [icon]="_playing() ? 'pause' : 'play'"
+    [label]="_playing() ? 'Pause' : 'Play'"
+    (click)="_playing.set(!_playing())"
+  ></button>
+  <rl-badge [count]="_liked() ? 1 : 0" label="1 new like"
+    ><button
+      rl-icon-button
+      icon="heart"
+      label="Like"
+      [selected]="_liked()"
+      (click)="_liked.set(!_liked())"
+    ></button
+  ></rl-badge>
+  <rl-tooltip text="Keep it"
+    ><button
+      rl-icon-button
+      variant="tonal"
+      icon="star"
+      label="Star"
+      [selected]="_starred()"
+      (click)="_starred.set(!_starred())"
+    ></button
+  ></rl-tooltip>
+  <rl-tooltip text="Throw it away"
+    ><button rl-icon-button variant="outlined" icon="trash" label="Delete"></button
+  ></rl-tooltip>
+  <span class="syncing"
+    ><rl-progress type="circular" label="Syncing" /><rl-text text="Syncing"
+  /></span>
+</div>

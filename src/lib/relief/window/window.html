@@ -1,0 +1,55 @@
+<rl-surface class="plane" [tone]="tone()">
+  <div class="chrome" aria-hidden="true">
+    @if (_chrome(); as chrome) {
+      <rl-tiles [bitmap]="chrome" />
+    }
+  </div>
+  <div
+    #titleBar
+    class="title"
+    tabindex="0"
+    role="button"
+    aria-roledescription="title bar"
+    rlTileDrag
+    [attr.aria-label]="'Move ' + title() + ' with the arrow keys'"
+    (tileDragStart)="_onMoveStart()"
+    (tileDragMove)="_onMove($event)"
+    (dblclick)="collapsed.set(!collapsed())"
+    (keydown)="_onTitleKey($event)"
+  ></div>
+  @if (_active() && closable()) {
+    <button
+      type="button"
+      class="box close"
+      [attr.aria-label]="'Close ' + title()"
+      (click)="closed.emit()"
+    ></button>
+  }
+  @if (_active() && minimizable()) {
+    <button
+      type="button"
+      class="box minimize"
+      [attr.aria-label]="'Minimize ' + title()"
+      (click)="minimized.emit()"
+    ></button>
+  }
+  @if (_active() && zoomable()) {
+    <button
+      type="button"
+      class="box zoom"
+      [attr.aria-label]="_zoomLabel()"
+      (click)="_toggleZoom()"
+    ></button>
+  }
+  <div class="body" [hidden]="collapsed()"><ng-content /></div>
+  @if (_active() && resizable() && !collapsed()) {
+    <div
+      class="grip"
+      aria-hidden="true"
+      rlTileDrag
+      (pointerdown)="$event.stopPropagation()"
+      (tileDragStart)="_onResizeStart()"
+      (tileDragMove)="_onResize($event)"
+    ></div>
+  }
+</rl-surface>

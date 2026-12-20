@@ -1,0 +1,18 @@
+<rl-icon class="mark" [name]="mark()" [label]="markLabel()" />
+@for (menu of _shown(); track menu.label) {
+  <rl-menu
+    variant="bar"
+    [label]="menu.label"
+    [items]="menu.items"
+    (selected)="selected.emit({ menu: menu.label, item: $event })"
+  />
+}
+@if (_overflow().items.length) {
+  <rl-menu
+    class="more"
+    variant="bar"
+    [label]="_moreLabel"
+    [items]="_overflow().items"
+    (selected)="_onMore($event)"
+  />
+}

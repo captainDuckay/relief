@@ -1,0 +1,12 @@
+:host {
+  display: block;
+  width: calc(var(--rl-u) * var(--rl-notification-width, 150));
+}
+.stack {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 3);
+}

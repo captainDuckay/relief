@@ -40,3 +40,12 @@ export const Default = meta.story({
     await expect(canvas.getByRole('button', { name: 'Paint, running' })).toHaveFocus();
   },
 });
+
+/** The last item lifted: the tightest fit against the pill's rim and rounded end. */
+export const LiftedAtEnd = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    const trash = canvas.getByRole('button', { name: 'Trash' });
+    await userEvent.hover(trash);
+    await expect(trash).toHaveClass('lifted');
+  },
+});

@@ -1,3 +1,15 @@
 :host {
   display: inline-block;
 }
+/* Room above an item to rise 5 tiles and still clear the pill's rim. */
+[rl-dock-item] {
+  margin-top: calc(var(--rl-u) * 6);
+  margin-bottom: calc(var(--rl-u) * 2);
+}
+/* The pill's rounded ends curve in over the corners of the outer icons. */
+[rl-dock-item]:first-of-type {
+  margin-left: calc(var(--rl-u) * 7);
+}
+[rl-dock-item]:last-of-type {
+  margin-right: calc(var(--rl-u) * 7);
+}

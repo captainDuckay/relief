@@ -35,6 +35,36 @@ npx storybook tools test run      # every story, its play function and accessibi
 
 Build Storybook with `npm run build-storybook` (the Angular builder), not `npx storybook build`: only the builder adds the app's global styles.
 
+## Performance report
+
+Alongside the quality gate, CI measures every story in Chromium (1280×800 at DPR 2) and compares it with the last run on `main`. It never fails the build. It writes a table to the run's summary and adds a warning annotation for each story that is out of the ordinary.
+
+For each story it records:
+
+- paint time: total, average and slowest
+- tiles on screen
+- canvas memory
+- which components took the most paint time
+
+`<rl-tiles>` times each paint only when `globalThis.__reliefPaintLog` is an array, so production pays nothing.
+
+A metric is flagged only when it rises past both a ratio and an absolute amount; the rules are `RULES` in [`scripts/perf/constants.ts`](scripts/perf/constants.ts):
+
+- Memory and tiles on screen are exact, so they are flagged at a small rise.
+- Times come from a shared runner, so they are flagged only at a large one.
+- Stories that never stop painting (`(animates)` in the report) are compared on average and slowest paint only.
+- A flagged story is measured again, up to twice; only a rise that every attempt shows is reported.
+
+Run it locally:
+
+```sh
+npm run build-storybook
+npm run perf:measure                                   # writes dist/perf/report.json
+npm run perf:compare -- --baseline path/to/report.json # prints the summary
+```
+
+`main` saves its report as the baseline in the Actions cache; every branch compares with the latest one. A cache entry expires after 7 days unused, so after a quiet week the next run on `main` starts a fresh baseline. Each run's report is also uploaded as the `perf-report` artifact.
+
 ## CI and deployment
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to any branch. The quality gate runs `vp check` (format, lint, type check), the unit tests, the story tests and the production build.

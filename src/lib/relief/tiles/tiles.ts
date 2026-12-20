@@ -21,10 +21,16 @@ import {
 } from '../core/painter';
 import { Bitmap } from '../core/raster';
 import { RevealDirection } from '../core/types';
-import { DEFAULT_REVEAL_DURATION_MS } from './constants';
-import { canvasScale, paintKey, revealProgress } from './functions';
+import { DEFAULT_REVEAL_DURATION_MS, PAINT_LOG_KEY } from './constants';
+import { canvasScale, paintKey, paintOwner, revealProgress } from './functions';
+import { PaintRecord } from './models';
+import { PaintKind } from './types';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+function paintLog(): PaintRecord[] | undefined {
+  return (globalThis as { [PAINT_LOG_KEY]?: PaintRecord[] })[PAINT_LOG_KEY];
+}
 
 interface SettledPaint {
   readonly bitmap: Bitmap;
@@ -167,6 +173,8 @@ export class ReliefTiles {
       this.#frame = requestAnimationFrame(() => this.#repaint());
       return;
     }
+    const log = paintLog();
+    const started = log ? performance.now() : 0;
     const pitch = readPitch(host);
     const scale = canvasScale(devicePixelRatio, readSupersample(host), pitch, bitmap);
     const geo = tileGeometry(pitch, scale, elevation);
@@ -175,10 +183,24 @@ export class ReliefTiles {
     host.style.height = `${bitmap.height * geo.cssTile}px`;
     this.#laidOut = { width: bitmap.width, height: bitmap.height };
     host.dataset['tier'] = geo.tier;
+    const kind = this.#paintCanvases(bitmap, geo);
+    if (!log) return;
+    const ink = this._inkCanvas().nativeElement;
+    log.push({
+      element: host,
+      owner: paintOwner(host),
+      kind,
+      durationMs: performance.now() - started,
+      litTiles: bitmap.litCount(),
+      canvasPixels: 2 * ink.width * ink.height,
+    });
+  }
+
+  #paintCanvases(bitmap: Bitmap, geo: TileGeometry): PaintKind {
     const arriving = this.#progress < 1 && this.reveal() !== 'none';
     const ink = this._inkCanvas().nativeElement;
     const shadow = this._shadowCanvas().nativeElement;
-    const colors = readTileColors(host);
+    const colors = readTileColors(this.#host);
     const key = paintKey(geo, colors);
     if (
       !arriving &&
@@ -186,7 +208,7 @@ export class ReliefTiles {
       paintTilesDirty(ink, shadow, this.#settled.bitmap, bitmap, geo, colors)
     ) {
       this.#settled = { bitmap, key };
-      return;
+      return 'partial';
     }
     this.#settled = arriving ? undefined : { bitmap, key };
     paintTiles(
@@ -199,6 +221,7 @@ export class ReliefTiles {
       !arriving,
     );
     this.#showShadowOnceLanded(shadow, arriving);
+    return arriving ? 'arriving' : 'full';
   }
 
   #showShadowOnceLanded(shadow: HTMLCanvasElement, arriving: boolean): void {

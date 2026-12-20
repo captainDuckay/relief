@@ -23,7 +23,8 @@
   right: 0;
   display: flex;
   justify-content: center;
-  padding-bottom: calc(var(--rl-u) * 2);
+  /* Above the dock's rim, which sits 5 tiles over a lifted item. */
+  padding-bottom: calc(var(--rl-u) * 7);
   line-height: 0;
   white-space: nowrap;
 }

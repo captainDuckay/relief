@@ -1,0 +1,13 @@
+{
+  "name": "relief-path-proxy",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "captains-chest.com/relief", "zone_name": "captains-chest.com" },
+    { "pattern": "captains-chest.com/relief/*", "zone_name": "captains-chest.com" },
+  ],
+  "vars": {
+    "PAGES_ORIGIN": "https://relief-2oj.pages.dev",
+  },
+}

@@ -39,8 +39,8 @@ Build Storybook with `npm run build-storybook` (the Angular builder), not `npx s
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to any branch. The quality gate runs `vp check` (format, lint, type check), the unit tests, the story tests and the production build.
 
-When the gate passes, the build deploys to Cloudflare Pages: `main` goes to production, every other branch gets a preview at `<branch>.<project>.pages.dev`. Deployment is skipped until you configure the repository:
+When the gate passes, the build deploys to Cloudflare Pages under `/relief/`. Every branch gets a preview at `<branch>.<project>.pages.dev/relief/`. On `main`, the Pages production deployment is served at [captains-chest.com/relief](https://captains-chest.com/relief/) by the proxy Worker in [`deploy/relief-proxy`](deploy/relief-proxy), which CI deploys from `main`. Deployment is skipped until you configure the repository:
 
 - Variable `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID
-- Secret `CLOUDFLARE_API_TOKEN`: an API token with the **Cloudflare Pages: Edit** permission
-- Variable `CLOUDFLARE_PAGES_PROJECT` (optional): the Pages project name, `relief` by default. The workflow creates it on first deploy.
+- Secret `CLOUDFLARE_API_TOKEN`: an API token with **Account › Cloudflare Pages: Edit**, **Account › Workers Scripts: Edit** and **Zone › Workers Routes: Edit** on `captains-chest.com`
+- Variable `CLOUDFLARE_PAGES_PROJECT` (optional): the Pages project name, `relief` by default. The workflow creates it on first deploy. If you change it, also update `PAGES_ORIGIN` in [`deploy/relief-proxy/wrangler.jsonc`](deploy/relief-proxy/wrangler.jsonc).

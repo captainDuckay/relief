@@ -34,3 +34,13 @@ npx storybook tools test run      # every story, its play function and accessibi
 ```
 
 Build Storybook with `npm run build-storybook` (the Angular builder), not `npx storybook build`: only the builder adds the app's global styles.
+
+## CI and deployment
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to any branch. The quality gate runs `vp check` (format, lint, type check), the unit tests, the story tests and the production build.
+
+When the gate passes, the build deploys to Cloudflare Pages: `main` goes to production, every other branch gets a preview at `<branch>.<project>.pages.dev`. Deployment is skipped until you configure the repository:
+
+- Variable `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID
+- Secret `CLOUDFLARE_API_TOKEN`: an API token with the **Cloudflare Pages: Edit** permission
+- Variable `CLOUDFLARE_PAGES_PROJECT` (optional): the Pages project name, `relief` by default. The workflow creates it on first deploy.

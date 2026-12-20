@@ -1,5 +1,5 @@
 import { MAX_CANVAS } from '../core/constants';
-import { canvasScale, revealProgress } from './functions';
+import { canvasScale, paintOwner, revealProgress } from './functions';
 
 describe('canvasScale', () => {
   it('supersamples small bitmaps', () => {
@@ -18,5 +18,20 @@ describe('revealProgress', () => {
     expect(revealProgress(50, 100, 900)).toBe(0);
     expect(revealProgress(550, 100, 900)).toBe(0.5);
     expect(revealProgress(2000, 100, 900)).toBe(1);
+  });
+});
+
+describe('paintOwner', () => {
+  it('names the nearest Relief component, past tiles and plain elements', () => {
+    const button = document.createElement('rl-button');
+    const text = document.createElement('rl-text');
+    const tiles = document.createElement('rl-tiles');
+    const wrapper = document.createElement('div');
+    button.append(wrapper);
+    wrapper.append(tiles);
+    expect(paintOwner(tiles)).toBe('rl-button');
+    text.append(tiles);
+    expect(paintOwner(tiles)).toBe('rl-text');
+    expect(paintOwner(document.createElement('rl-tiles'))).toBe('unknown');
   });
 });

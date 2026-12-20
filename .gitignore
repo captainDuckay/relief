@@ -49,3 +49,6 @@ storybook-static
 
 # Wrangler
 .wrangler/
+
+# Performance baseline
+/.perf-baseline

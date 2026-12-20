@@ -53,6 +53,59 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  perf:
+    name: Performance report
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Reports and flags, never blocks: a slow shared runner must not fail a push.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: voidzero-dev/setup-vp@v1.23.1
+        with:
+          node-version: '24'
+          cache: true
+
+      - name: Install Playwright Chromium
+        run: vp exec playwright install --with-deps chromium
+
+      - name: Build Storybook
+        run: vp run build-storybook
+
+      - name: Restore the latest main baseline
+        uses: actions/cache/restore@v6
+        with:
+          path: .perf-baseline
+          key: perf-baseline-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: perf-baseline-
+
+      - name: Measure every story
+        run: vp run perf:measure
+
+      - name: Compare with the baseline
+        run: vp run perf:compare
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: perf-report
+          path: dist/perf/report.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Make this run the baseline
+        if: github.ref_name == 'main'
+        run: |
+          mkdir -p .perf-baseline
+          cp dist/perf/report.json .perf-baseline/report.json
+
+      - name: Save the baseline
+        if: github.ref_name == 'main'
+        uses: actions/cache/save@v6
+        with:
+          path: .perf-baseline
+          key: perf-baseline-${{ github.sha }}-${{ github.run_attempt }}
+
   deploy:
     name: Deploy to Cloudflare
     needs: quality

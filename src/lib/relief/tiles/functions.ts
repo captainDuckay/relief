@@ -25,3 +25,16 @@ export function paintKey(geo: TileGeometry, colors: TileColors): string {
 export function revealProgress(now: number, start: number, durationMs: number): number {
   return Math.min(1, Math.max(0, (now - start) / durationMs));
 }
+
+const RELIEF_TAG_PREFIX = 'RL-';
+const TILES_TAG = 'RL-TILES';
+
+/** The tag of the nearest Relief component around `element`, other than tiles themselves. */
+export function paintOwner(element: Element): string {
+  for (let el = element.parentElement; el; el = el.parentElement) {
+    if (el.tagName.startsWith(RELIEF_TAG_PREFIX) && el.tagName !== TILES_TAG) {
+      return el.tagName.toLowerCase();
+    }
+  }
+  return 'unknown';
+}

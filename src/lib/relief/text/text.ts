@@ -40,7 +40,7 @@ export class ReliefText {
   /** Knock the text out of a solid block. */
   readonly inverse = input(false, { transform: booleanAttribute });
   readonly underline = input(false, { transform: booleanAttribute });
-  /** Secondary text: a quarter of its tiles dithered away, rather than a lighter colour. */
+  /** Secondary text: the same letters in quiet ink, a smaller step darker than the plane. */
   readonly secondary = input(false, { transform: booleanAttribute });
   /** Integer magnification of the glyphs ("fat bits"). Prefer a larger pitch instead. */
   readonly magnify = input(1, { transform: numberAttribute });

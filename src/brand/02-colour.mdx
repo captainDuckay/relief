@@ -29,6 +29,18 @@ Every hue keeps the same lightness and chroma, so they feel like one family. **G
 
 Tiles are painted in a neutral gray and blended with `mix-blend-mode: multiply` (or `screen` on night planes). The tile colour is therefore always **the plane, a step darker**, for any hue and at any point of the gradient. Because nothing is repainted when the hue changes, a plane can animate its hue continuously for free. That is **Spectrum**: `--rl-hue` walks around the wheel every two minutes.
 
+## Quiet ink
+
+Secondary text, hints, placeholders and supporting lines are set in **quiet ink**: the same neutral gray, keeping only a share of its step away from the plane (towards white for multiplied ink, towards black for screened ink). The letters stay whole, the tiles still take the plane's hue, and nothing is faded with opacity. It is a lighter filter, not a colour.
+
+Draw it by marking pixels quiet with `bitmap.quieten(x, y, w, h)`, or set `secondary` on `rl-text`. `--rl-ink-quiet` sets the share per tone: 0.75 on Deep and Pale, 0.85 on Night, so it never drops below 3:1. Relief Sans is bold with a 24-pixel cap height at the standard pitch, so it is large text in WCAG terms, where 3:1 is the AA bar.
+
+| Tone  | Standard, quiet | High, quiet   |
+| ----- | --------------- | ------------- |
+| Deep  | 1.9 / 1.6       | 2.8 / 2.0     |
+| Pale  | **3.6 / 3.4**   | **6.3 / 5.7** |
+| Night | **3.1 / 3.1**   | **6.0 / 6.6** |
+
 ## Tone and contrast
 
 **Tone** sets how light the plane is. **Contrast** sets how much darker the tiles are.

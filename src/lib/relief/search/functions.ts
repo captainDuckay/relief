@@ -1,5 +1,5 @@
 import { drawText, measureText } from '../core/font';
-import { FONT_METRICS, ICON_SIZE, PATTERNS } from '../core/constants';
+import { FONT_METRICS, ICON_SIZE } from '../core/constants';
 import { icon } from '../core/icons';
 import { Bitmap } from '../core/raster';
 import { SearchSuggestion } from './models';
@@ -85,7 +85,7 @@ function drawOption(
   if (detail) {
     const dx = width - PAD_X - detailWidth;
     drawText(b, detail, dx, ty, { ink });
-    if (!active) b.maskPattern(dx, ty, detailWidth, FONT_METRICS.glyphHeight, PATTERNS.dark);
+    if (!active) b.quieten(dx, ty, detailWidth, FONT_METRICS.glyphHeight);
   }
 }
 

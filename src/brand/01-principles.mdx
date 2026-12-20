@@ -18,6 +18,7 @@ A pixel is lit or it is not. There is no anti-aliasing, no opacity, no gradient 
 
 - **Do** use the patterns: `gray` (50%), `light` (25%), `dust` (12.5%), `dark` (75%), `stripes`.
 - **Do** dither to say "unavailable". A disabled control has half its pixels removed.
+- **Don't** dither text to make it secondary. Holes in two-pixel stems read as broken letters. Secondary text keeps every pixel and is set in **quiet ink** (see Colour).
 - **Don't** fade anything with opacity. Opacity also breaks the blend into the plane (see Engineering notes).
 
 <Canvas of={Text.Inverse} sourceState="none" />
@@ -34,7 +35,7 @@ Every lit pixel is painted as a **tile**: a small square with a gap around it an
 A **plane** is a surface with one hue. Its background is a soft gradient, lighter at the top. Tiles are not coloured. They are a neutral gray **multiplied** into the plane, so they always come out as a deeper shade of the plane's own hue. Change the hue and every tile follows.
 
 - **Do** change colour by changing the plane: a snackbar that warns is a small plane in amber.
-- **Don't** colour a single tile, icon or word. Emphasis comes from inversion, weight of pattern or a different plane.
+- **Don't** colour a single tile, icon or word. Emphasis comes from inversion, weight of pattern, quiet ink or a different plane.
 
 ## 4. Size is distance
 

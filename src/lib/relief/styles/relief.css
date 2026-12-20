@@ -69,7 +69,8 @@ rl-surface,
   --rl-duration-scene: 3s;
 }
 
-/* Tone: how light the plane is. Contrast: how dark the tiles are on it. */
+/* Tone: how light the plane is. Contrast: how dark the tiles are on it.
+   Quiet ink, for secondary text, keeps this share of the ink's step from the plane. */
 
 :root,
 [data-rl-tone='deep'] {
@@ -81,6 +82,7 @@ rl-surface,
   --rl-ink-tone: #808080;
   --rl-ink-highlight: #9a9a9a;
   --rl-ink-lowlight: #6c6c6c;
+  --rl-ink-quiet: 0.75;
 }
 
 [data-rl-tone='pale'] {
@@ -93,6 +95,7 @@ rl-surface,
   --rl-ink-tone: #5c5c5c;
   --rl-ink-highlight: #747474;
   --rl-ink-lowlight: #4c4c4c;
+  --rl-ink-quiet: 0.75;
 }
 
 [data-rl-tone='night'] {
@@ -104,6 +107,7 @@ rl-surface,
   --rl-ink-tone: #6a6a6a;
   --rl-ink-highlight: #828282;
   --rl-ink-lowlight: #565656;
+  --rl-ink-quiet: 0.85;
 }
 
 /* Ambient: the faithful, whisper-quiet look, for scenery and display only. */

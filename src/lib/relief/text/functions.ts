@@ -1,4 +1,4 @@
-import { FONT_METRICS, PATTERNS } from '../core/constants';
+import { FONT_METRICS } from '../core/constants';
 import { drawText, measureText, wrapText } from '../core/font';
 import { magnify } from '../core/functions';
 import { Bitmap } from '../core/raster';
@@ -66,7 +66,7 @@ export function drawTextBlock(block: TextBlock): Bitmap {
     bitmap.fillRect(caretAt[0], caretAt[1] - 1, 1, FONT_METRICS.glyphHeight + 1, ink);
   }
   if (block.secondary && !inverse) {
-    bitmap.maskPattern(0, 0, bitmap.width, bitmap.height, PATTERNS.dark);
+    bitmap.quieten(0, 0, bitmap.width, bitmap.height);
   }
   return magnify(bitmap, block.magnify);
 }

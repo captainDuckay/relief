@@ -5,8 +5,11 @@ export type Pattern = readonly [number, number, number, number, number, number, 
 
 export type PatternName = keyof typeof PATTERNS;
 
+/** What a pixel holds: unlit, lit, or lit in quiet ink (see `QUIET_INK`). */
+export type PixelInk = 0 | 1 | 2;
+
 /** Value written by a drawing call: light a pixel, clear it, or flip it. */
-export type Ink = 1 | 0 | 'xor';
+export type Ink = PixelInk | 'xor';
 
 /**
  * How a source bitmap lands on another:

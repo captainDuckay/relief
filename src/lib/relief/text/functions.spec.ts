@@ -1,4 +1,4 @@
-import { FONT_METRICS } from '../core/constants';
+import { FONT_METRICS, QUIET_INK } from '../core/constants';
 import { measureText } from '../core/font';
 import { drawTextBlock, wrapWidth } from './functions';
 import { TextBlock } from './models';
@@ -42,5 +42,12 @@ describe('drawTextBlock', () => {
 
   it('magnifies the glyphs', () => {
     expect(drawTextBlock(block({ magnify: 2 })).width).toBe(measureText('Relief') * 2);
+  });
+
+  it('keeps every pixel of secondary text, in quiet ink', () => {
+    const plain = drawTextBlock(block());
+    const quiet = drawTextBlock(block({ secondary: true, magnify: 2 }));
+    expect(quiet.litCount()).toBe(plain.litCount() * 4);
+    expect(quiet.data.every((v) => v === 0 || v === QUIET_INK)).toBe(true);
   });
 });

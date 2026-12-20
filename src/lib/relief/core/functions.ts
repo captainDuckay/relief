@@ -260,3 +260,33 @@ export function changedBoxes(previous: Bitmap, bitmap: Bitmap, apart: number): P
 export function boxesArea(boxes: readonly PixelBox[]): number {
   return boxes.reduce((sum, b) => sum + (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1), 0);
 }
+
+const HEX_CHANNEL = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
+const SHORT_HEX = /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i;
+const RGB_CHANNELS = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i;
+
+function rgbChannels(color: string): [number, number, number] | undefined {
+  const c = color.trim();
+  const hex = HEX_CHANNEL.exec(c) ?? SHORT_HEX.exec(c)?.map((h, i) => (i ? h + h : h));
+  if (hex) return [1, 2, 3].map((i) => Number.parseInt(hex[i], 16)) as [number, number, number];
+  const rgb = RGB_CHANNELS.exec(c);
+  return rgb ? ([1, 2, 3].map((i) => Number(rgb[i])) as [number, number, number]) : undefined;
+}
+
+/**
+ * Quiet ink: a neutral ink that keeps only `share` of its step away from the
+ * plane. Multiplied ink steps towards white, screened ink towards black, so
+ * the result is still a filter of the plane, just a lighter one. Colours it
+ * cannot read are returned as they are.
+ */
+export function quietInk(ink: string, share: number, blend: string): string {
+  const channels = rgbChannels(ink);
+  if (!channels || !Number.isFinite(share)) return ink;
+  const keep = Math.min(1, Math.max(0, share));
+  const neutral = blend.trim() === 'screen' ? 0 : 255;
+  const hex = channels
+    .map((c) => Math.round(neutral + (c - neutral) * keep))
+    .map((c) => c.toString(16).padStart(2, '0'))
+    .join('');
+  return `#${hex}`;
+}

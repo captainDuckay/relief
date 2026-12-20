@@ -12,8 +12,3 @@ body {
   color: var(--rl-text-on-paper);
   font-family: ui-sans-serif, system-ui, sans-serif;
 }
-
-[data-rl-cursor-zone],
-[data-rl-cursor-zone] * {
-  cursor: none !important;
-}

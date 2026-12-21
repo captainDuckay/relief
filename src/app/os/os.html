@@ -38,22 +38,30 @@
             <app-finder />
           }
           @case ('documents') {
-            <app-documents />
+            @defer (on immediate) {
+              <app-documents />
+            }
           }
           @case ('readme') {
             <app-read-me />
           }
           @case ('notepad') {
-            <app-note-pad />
+            @defer (on immediate) {
+              <app-note-pad />
+            }
           }
           @case ('calculator') {
             <app-calculator />
           }
           @case ('clipboard') {
-            <rl-clipboard-viewer />
+            @defer (on immediate) {
+              <rl-clipboard-viewer />
+            }
           }
           @case ('settings') {
-            <app-system-settings />
+            @defer (on immediate) {
+              <app-system-settings />
+            }
           }
         }
       </app-desktop-window>

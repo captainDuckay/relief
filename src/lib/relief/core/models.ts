@@ -36,6 +36,45 @@ export interface PixelBox {
   readonly y1: number;
 }
 
+/** Tight lit bounds of a bitmap and how many tiles are lit inside it. */
+export interface LitBounds extends PixelBox {
+  readonly litCount: number;
+}
+
+/** A rectangle in bitmap-aligned device pixels, where bitmap pixel (0, 0) sits at (0, 0). */
+export interface DeviceRect {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/** One non-overlapping strip of a bitmap's ink and shadow canvases. */
+export interface CanvasStrip {
+  readonly ink: DeviceRect;
+  readonly shadow: DeviceRect;
+}
+
+/** How a bitmap's canvases are partitioned: empty, one tight pair, or four disjoint edge strips. */
+export interface CanvasLayout {
+  readonly bounds: LitBounds | null;
+  readonly hole: PixelBox | null;
+  readonly strips: readonly CanvasStrip[];
+}
+
+/** A 1D normalised Gaussian kernel centred at `radius`. */
+export interface GaussianKernel {
+  readonly weights: Float32Array;
+  readonly radius: number;
+}
+
+/** Style properties read from CSS once per environment version. */
+export interface PaintStyle {
+  readonly pitch: number;
+  readonly supersample: number;
+  readonly colors: TileColors;
+}
+
 export interface TileGeometry {
   /** Device pixels per tile, snapped to a whole number. */
   readonly device: number;

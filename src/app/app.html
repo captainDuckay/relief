@@ -1,11 +1,17 @@
 @switch (_page) {
   @case ('settings') {
-    <app-settings />
+    @defer (on immediate) {
+      <app-settings />
+    }
   }
   @case ('os') {
-    <app-os />
+    @defer (on immediate) {
+      <app-os />
+    }
   }
   @default {
-    <app-showcase />
+    @defer (on immediate) {
+      <app-showcase />
+    }
   }
 }

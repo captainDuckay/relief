@@ -1,7 +1,7 @@
 :host {
   position: relative;
   line-height: 0;
-  animation: slide var(--rl-notification-slide-in) steps(5, end) both;
+  animation: slide var(--rl-notification-slide-in) steps(5, end) backwards;
 }
 /* Each card carries paper in its own shape, so it hides what it covers. */
 :host::before {
@@ -12,13 +12,14 @@
   background: var(--rl-paper);
   background-attachment: fixed;
 }
-/* Sliding by left, not translate: a transform would gray the tiles. */
+/* Backwards fill releases the translate stacking context when the slide ends,
+   before rl-tiles fades the outer shadow in against the plane behind it. */
 @keyframes slide {
   from {
-    left: calc(var(--rl-u) * 40);
+    translate: calc(var(--rl-u) * 40) 0;
   }
   to {
-    left: 0;
+    translate: 0 0;
   }
 }
 .close {

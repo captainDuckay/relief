@@ -31,7 +31,7 @@ import {
   restingSlots,
   wheelOffset,
 } from './functions';
-import { CarouselItem, DragSample } from './models';
+import { CarouselItem, DragSample, StageWindow } from './models';
 
 const MIN_FILL_WIDTH = 120;
 const PAN_MS = 520;
@@ -46,6 +46,20 @@ const KEY_TARGETS: Record<string, (index: number, count: number) => number> = {
   Home: () => 0,
   End: (_, count) => count - 1,
 };
+
+function sameWindows(
+  a: readonly (StageWindow | null)[],
+  b: readonly (StageWindow | null)[],
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const wa = a[i];
+    const wb = b[i];
+    if (wa === wb) continue;
+    if (!wa || !wb || wa.x !== wb.x || wa.width !== wb.width) return false;
+  }
+  return true;
+}
 
 interface Drag {
   readonly startX: number;
@@ -122,8 +136,9 @@ export class ReliefCarousel {
   );
   readonly #slots = computed(() => restingSlots(this.#stageWidth()));
   readonly #largeWidth = computed(() => this.#slots()[1].width);
-  readonly #windows = computed(() =>
-    itemWindows(this.items().length, this.#slots(), this.#offset()),
+  readonly #windows = computed(
+    () => itemWindows(this.items().length, this.#slots(), this.#offset()),
+    { equal: sameWindows },
   );
   readonly #pictures = computed(() =>
     this.items().map((item) => picture(item.picture, this.#largeWidth(), this.height())),

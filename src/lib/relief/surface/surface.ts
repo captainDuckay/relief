@@ -72,11 +72,16 @@ export class ReliefSurface {
     // Tone, contrast and pitch change the tiles themselves: repaint. So does
     // tilting, which changes supersampling. Turning left or right does not.
     const tilted = computed(() => this.camera() !== 'flat');
+    let mounted = false;
     effect(() => {
       this.resolvedTone();
       this.resolvedContrast();
       this.pitch();
       tilted();
+      if (!mounted) {
+        mounted = true;
+        return;
+      }
       this.#env.invalidate();
     });
   }

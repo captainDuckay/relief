@@ -10,15 +10,16 @@ import {
   viewChild,
 } from '@angular/core';
 import { ReliefEnvironment } from '../core/environment';
-import { drawnTileSize, pointerToPixel, tileGeometry } from '../core/functions';
-import { ClientPoint, PixelPoint, PixelSize, TileGeometry } from '../core/models';
+import { canvasStrips, drawnTileSize, pointerToPixel, tileGeometry } from '../core/functions';
 import {
-  paintTiles,
-  paintTilesDirty,
-  readPitch,
-  readSupersample,
-  readTileColors,
-} from '../core/painter';
+  CanvasLayout,
+  ClientPoint,
+  PaintStyle,
+  PixelPoint,
+  PixelSize,
+  TileGeometry,
+} from '../core/models';
+import { paintStripLayout, paintStripLayoutDirty, readPaintStyle } from '../core/painter';
 import { Bitmap } from '../core/raster';
 import { RevealDirection } from '../core/types';
 import { DEFAULT_REVEAL_DURATION_MS, PAINT_LOG_KEY } from './constants';
@@ -35,6 +36,7 @@ function paintLog(): PaintRecord[] | undefined {
 interface SettledPaint {
   readonly bitmap: Bitmap;
   readonly key: string;
+  readonly layout: CanvasLayout;
 }
 
 /**
@@ -77,6 +79,14 @@ export class ReliefTiles {
   #laidOut?: PixelSize;
   /** The last bitmap painted in full, with its shadow, and what it was painted with. */
   #settled?: SettledPaint;
+  #arriving?: SettledPaint;
+  #style?: PaintStyle;
+  #styleEnvVersion = -1;
+  #hostWidth = '';
+  #hostHeight = '';
+  #hostTier = '';
+  #inkCanvases: HTMLCanvasElement[] = [];
+  #shadowCanvases: HTMLCanvasElement[] = [];
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -88,11 +98,11 @@ export class ReliefTiles {
       write: () => {
         const bitmap = this.bitmap();
         const elevation = this.elevation();
-        this.#env.version();
+        const envVersion = this.#env.version();
         const devicePixelRatio = this.#env.devicePixelRatio();
         untracked(() => {
           this.#startRevealOnce();
-          this.#paint(bitmap, elevation, devicePixelRatio);
+          this.#paint(bitmap, elevation, devicePixelRatio, envVersion);
         });
       },
     });
@@ -160,10 +170,38 @@ export class ReliefTiles {
   }
 
   #repaint(): void {
-    this.#paint(this.bitmap(), this.elevation(), this.#env.devicePixelRatio());
+    this.#paint(this.bitmap(), this.elevation(), this.#env.devicePixelRatio(), this.#env.version());
   }
 
-  #paint(bitmap: Bitmap, elevation: number, devicePixelRatio: number): void {
+  #ensureCanvasPool(stripCount: number): void {
+    const baseInk = this._inkCanvas().nativeElement;
+    const baseShadow = this._shadowCanvas().nativeElement;
+    if (!this.#inkCanvases.length) {
+      this.#inkCanvases = [baseInk];
+      this.#shadowCanvases = [baseShadow];
+    }
+    const needed = Math.max(1, stripCount);
+    while (this.#inkCanvases.length < needed) {
+      const shadowClone = baseShadow.cloneNode(false) as HTMLCanvasElement;
+      shadowClone.style.opacity = baseShadow.style.opacity;
+      this.#shadowCanvases[this.#shadowCanvases.length - 1].after(shadowClone);
+      this.#shadowCanvases.push(shadowClone);
+
+      const inkClone = baseInk.cloneNode(false) as HTMLCanvasElement;
+      this.#inkCanvases[this.#inkCanvases.length - 1].after(inkClone);
+      this.#inkCanvases.push(inkClone);
+    }
+    while (this.#inkCanvases.length > needed) {
+      const extraInk = this.#inkCanvases.pop()!;
+      const extraShadow = this.#shadowCanvases.pop()!;
+      extraInk.width = extraInk.height = 0;
+      extraShadow.width = extraShadow.height = 0;
+      extraInk.remove();
+      extraShadow.remove();
+    }
+  }
+
+  #paint(bitmap: Bitmap, elevation: number, devicePixelRatio: number, envVersion: number): void {
     const host = this.#host;
     if (typeof HTMLCanvasElement === 'undefined') return;
     if (!host.isConnected) {
@@ -175,57 +213,128 @@ export class ReliefTiles {
     }
     const log = paintLog();
     const started = log ? performance.now() : 0;
-    const pitch = readPitch(host);
-    const scale = canvasScale(devicePixelRatio, readSupersample(host), pitch, bitmap);
-    const geo = tileGeometry(pitch, scale, elevation);
+    if (!this.#style || this.#styleEnvVersion !== envVersion) {
+      this.#style = readPaintStyle(host);
+      this.#styleEnvVersion = envVersion;
+    }
+    const style = this.#style;
+    const scale = canvasScale(devicePixelRatio, style.supersample, style.pitch, bitmap);
+    const geo = tileGeometry(style.pitch, scale, elevation);
+    const key = paintKey(geo, style.colors);
+    const arriving = this.#progress < 1 && this.reveal() !== 'none';
+
+    if (!arriving && this.#settled?.bitmap === bitmap && this.#settled.key === key) {
+      return;
+    }
+
     this.#geometry = geo;
-    host.style.width = `${bitmap.width * geo.cssTile}px`;
-    host.style.height = `${bitmap.height * geo.cssTile}px`;
+    const widthPx = `${bitmap.width * geo.cssTile}px`;
+    const heightPx = `${bitmap.height * geo.cssTile}px`;
+    if (this.#hostWidth !== widthPx) {
+      host.style.width = widthPx;
+      this.#hostWidth = widthPx;
+    }
+    if (this.#hostHeight !== heightPx) {
+      host.style.height = heightPx;
+      this.#hostHeight = heightPx;
+    }
     this.#laidOut = { width: bitmap.width, height: bitmap.height };
-    host.dataset['tier'] = geo.tier;
-    const kind = this.#paintCanvases(bitmap, geo);
-    if (!log) return;
-    const ink = this._inkCanvas().nativeElement;
+    if (this.#hostTier !== geo.tier) {
+      host.dataset['tier'] = geo.tier;
+      this.#hostTier = geo.tier;
+    }
+
+    const painted = this.#paintCanvases(bitmap, geo, style, key, arriving);
+    if (!painted || !log) return;
+    let canvasPixels = 0;
+    for (let i = 0; i < this.#inkCanvases.length; i++) {
+      canvasPixels +=
+        this.#inkCanvases[i].width * this.#inkCanvases[i].height +
+        this.#shadowCanvases[i].width * this.#shadowCanvases[i].height;
+    }
     log.push({
       element: host,
       owner: paintOwner(host),
-      kind,
+      kind: painted.kind,
       durationMs: performance.now() - started,
-      litTiles: bitmap.litCount(),
-      canvasPixels: 2 * ink.width * ink.height,
+      litTiles: painted.litTiles ?? bitmap.litCount(),
+      canvasPixels,
     });
   }
 
-  #paintCanvases(bitmap: Bitmap, geo: TileGeometry): PaintKind {
-    const arriving = this.#progress < 1 && this.reveal() !== 'none';
-    const ink = this._inkCanvas().nativeElement;
-    const shadow = this._shadowCanvas().nativeElement;
-    const colors = readTileColors(this.#host);
-    const key = paintKey(geo, colors);
-    if (
-      !arriving &&
-      this.#settled?.key === key &&
-      paintTilesDirty(ink, shadow, this.#settled.bitmap, bitmap, geo, colors)
-    ) {
-      this.#settled = { bitmap, key };
-      return 'partial';
+  #paintCanvases(
+    bitmap: Bitmap,
+    geo: TileGeometry,
+    style: PaintStyle,
+    key: string,
+    arriving: boolean,
+  ): { readonly kind: PaintKind; readonly litTiles?: number } | null {
+    if (!arriving && this.#settled?.key === key) {
+      const outcome = paintStripLayoutDirty(
+        this.#inkCanvases,
+        this.#shadowCanvases,
+        this.#settled.layout,
+        this.#settled.bitmap,
+        bitmap,
+        geo,
+        style.colors,
+      );
+      if (outcome === 'noop') {
+        this.#settled = { bitmap, key, layout: this.#settled.layout };
+        return null;
+      }
+      if (outcome === 'painted') {
+        this.#settled = { bitmap, key, layout: this.#settled.layout };
+        return { kind: 'partial' };
+      }
     }
-    this.#settled = arriving ? undefined : { bitmap, key };
-    paintTiles(
-      ink,
-      shadow,
+
+    let layout: CanvasLayout;
+    if (arriving && this.#arriving?.bitmap === bitmap && this.#arriving.key === key) {
+      layout = this.#arriving.layout;
+    } else {
+      const sameSizeUpdate =
+        !arriving &&
+        this.#settled?.key === key &&
+        this.#settled.bitmap.width === bitmap.width &&
+        this.#settled.bitmap.height === bitmap.height;
+      layout = canvasStrips(bitmap, geo, arriving, !sameSizeUpdate);
+    }
+
+    this.#ensureCanvasPool(layout.strips.length);
+    if (arriving) {
+      this.#arriving = { bitmap, key, layout };
+      this.#settled = undefined;
+    } else {
+      this.#arriving = undefined;
+      this.#settled = { bitmap, key, layout };
+    }
+    paintStripLayout(
+      this.#inkCanvases,
+      this.#shadowCanvases,
+      layout,
       bitmap,
       geo,
-      colors,
+      style.colors,
       { progress: this.#progress, direction: this.reveal() },
       !arriving,
     );
-    this.#showShadowOnceLanded(shadow, arriving);
-    return arriving ? 'arriving' : 'full';
+    this.#showShadowOnceLanded(arriving);
+    return { kind: arriving ? 'arriving' : 'full', litTiles: layout.bounds?.litCount ?? 0 };
   }
 
-  #showShadowOnceLanded(shadow: HTMLCanvasElement, arriving: boolean): void {
-    if (arriving) shadow.style.opacity = '0';
-    else if (shadow.style.opacity === '0') requestAnimationFrame(() => (shadow.style.opacity = ''));
+  #showShadowOnceLanded(arriving: boolean): void {
+    const shadows = this.#shadowCanvases;
+    if (arriving) {
+      for (let i = 0; i < shadows.length; i++) shadows[i].style.opacity = '0';
+      return;
+    }
+    if (shadows[0]?.style.opacity === '0') {
+      requestAnimationFrame(() => {
+        for (let i = 0; i < this.#shadowCanvases.length; i++) {
+          this.#shadowCanvases[i].style.opacity = '';
+        }
+      });
+    }
   }
 }

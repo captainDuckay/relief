@@ -1,5 +1,17 @@
 import { TIER_THRESHOLDS } from './constants';
-import { ClientBox, ClientPoint, PixelBox, PixelPoint, PixelSize, TileGeometry } from './models';
+import {
+  CanvasLayout,
+  CanvasStrip,
+  ClientBox,
+  ClientPoint,
+  DeviceRect,
+  GaussianKernel,
+  LitBounds,
+  PixelBox,
+  PixelPoint,
+  PixelSize,
+  TileGeometry,
+} from './models';
 import type { Bitmap } from './raster';
 import { RevealDirection, Tier } from './types';
 
@@ -263,14 +275,36 @@ export function boxesArea(boxes: readonly PixelBox[]): number {
 
 const HEX_CHANNEL = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
 const SHORT_HEX = /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i;
-const RGB_CHANNELS = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i;
+const HEX_ALPHA = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
+const RGBA_CHANNELS =
+  /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+)(%)?)?\s*\)$/i;
 
-function rgbChannels(color: string): [number, number, number] | undefined {
+/** Parses hex or rgb/rgba CSS colours into 8-bit RGB channels plus [0, 1] alpha. */
+export function parseRgba(color: string): readonly [number, number, number, number] | undefined {
   const c = color.trim();
+  const hexAlpha = HEX_ALPHA.exec(c);
+  if (hexAlpha) {
+    return [
+      Number.parseInt(hexAlpha[1], 16),
+      Number.parseInt(hexAlpha[2], 16),
+      Number.parseInt(hexAlpha[3], 16),
+      Number.parseInt(hexAlpha[4], 16) / 255,
+    ];
+  }
   const hex = HEX_CHANNEL.exec(c) ?? SHORT_HEX.exec(c)?.map((h, i) => (i ? h + h : h));
-  if (hex) return [1, 2, 3].map((i) => Number.parseInt(hex[i], 16)) as [number, number, number];
-  const rgb = RGB_CHANNELS.exec(c);
-  return rgb ? ([1, 2, 3].map((i) => Number(rgb[i])) as [number, number, number]) : undefined;
+  if (hex) {
+    return [
+      Number.parseInt(hex[1], 16),
+      Number.parseInt(hex[2], 16),
+      Number.parseInt(hex[3], 16),
+      1,
+    ];
+  }
+  const rgba = RGBA_CHANNELS.exec(c);
+  if (!rgba) return undefined;
+  const rawAlpha = rgba[4] === undefined ? 1 : Number(rgba[4]);
+  const alpha = rgba[5] ? rawAlpha / 100 : rawAlpha;
+  return [Number(rgba[1]), Number(rgba[2]), Number(rgba[3]), Math.min(1, Math.max(0, alpha))];
 }
 
 /**
@@ -280,13 +314,349 @@ function rgbChannels(color: string): [number, number, number] | undefined {
  * cannot read are returned as they are.
  */
 export function quietInk(ink: string, share: number, blend: string): string {
-  const channels = rgbChannels(ink);
+  const channels = parseRgba(ink);
   if (!channels || !Number.isFinite(share)) return ink;
   const keep = Math.min(1, Math.max(0, share));
   const neutral = blend.trim() === 'screen' ? 0 : 255;
   const hex = channels
+    .slice(0, 3)
     .map((c) => Math.round(neutral + (c - neutral) * keep))
     .map((c) => c.toString(16).padStart(2, '0'))
     .join('');
   return `#${hex}`;
+}
+
+/** Tight bounding box and lit count of a bitmap in one scan, or null when empty. */
+export function litBounds(bitmap: Bitmap): LitBounds | null {
+  const { width: bw, height: bh, data } = bitmap;
+  let x0 = bw;
+  let y0 = bh;
+  let x1 = -1;
+  let y1 = -1;
+  let litCount = 0;
+  for (let y = 0; y < bh; y++) {
+    const row = y * bw;
+    let rowLo = bw;
+    let rowHi = -1;
+    for (let x = 0; x < bw; x++) {
+      if (!data[row + x]) continue;
+      litCount++;
+      if (x < rowLo) rowLo = x;
+      rowHi = x;
+    }
+    if (rowHi < 0) continue;
+    if (y < y0) y0 = y;
+    y1 = y;
+    if (rowLo < x0) x0 = rowLo;
+    if (rowHi > x1) x1 = rowHi;
+  }
+  return litCount > 0 ? { x0, y0, x1, y1, litCount } : null;
+}
+
+function isRowEmpty(data: Uint8Array, bw: number, y: number, x0: number, x1: number): boolean {
+  const row = y * bw;
+  for (let x = x0; x <= x1; x++) {
+    if (data[row + x]) return false;
+  }
+  return true;
+}
+
+function isColEmpty(data: Uint8Array, bw: number, x: number, y0: number, y1: number): boolean {
+  for (let y = y0; y <= y1; y++) {
+    if (data[y * bw + x]) return false;
+  }
+  return true;
+}
+
+function isBlockEmpty(data: Uint8Array, bw: number, x0: number, y0: number, size: number): boolean {
+  for (let dy = 0; dy < size; dy++) {
+    const row = (y0 + dy) * bw + x0;
+    for (let dx = 0; dx < size; dx++) {
+      if (data[row + dx]) return false;
+    }
+  }
+  return true;
+}
+
+function exactHollowHole(
+  data: Uint8Array,
+  bw: number,
+  bounds: PixelBox,
+  minWidth: number,
+  minHeight: number,
+): PixelBox | null {
+  const spanW = bounds.x1 - bounds.x0 + 1;
+  const heights = new Int32Array(spanW + 1);
+  const stack = new Int32Array(spanW + 1);
+  let bestArea = 0;
+  let best: PixelBox | null = null;
+
+  for (let y = bounds.y0; y <= bounds.y1; y++) {
+    const row = y * bw + bounds.x0;
+    for (let i = 0; i < spanW; i++) {
+      heights[i] = data[row + i] === 0 ? heights[i] + 1 : 0;
+    }
+    let top = 0;
+    for (let i = 0; i <= spanW; i++) {
+      const h = i < spanW ? heights[i] : 0;
+      while (top > 0 && heights[stack[top - 1]] > h) {
+        const rectH = heights[stack[--top]];
+        const left = top === 0 ? 0 : stack[top - 1] + 1;
+        const rectW = i - left;
+        if (rectW >= minWidth && rectH >= minHeight) {
+          const area = rectW * rectH;
+          if (area > bestArea) {
+            bestArea = area;
+            best = {
+              x0: bounds.x0 + left,
+              y0: y - rectH + 1,
+              x1: bounds.x0 + i - 1,
+              y1: y,
+            };
+          }
+        }
+      }
+      stack[top++] = i;
+    }
+  }
+  return best;
+}
+
+const COARSE_HOLE_STEP = 4;
+const COARSE_HOLE_MIN_SPAN = 16;
+
+/**
+ * Largest completely unlit rectangle inside `bounds` that is at least
+ * `minWidth × minHeight` tiles, or null when none exists. Used to split hollow
+ * frames (cards, windows, dialogs, sheets) into disjoint edge strips so their
+ * empty interiors allocate no canvas memory.
+ */
+export function hollowHole(
+  bitmap: Bitmap,
+  bounds: PixelBox,
+  minWidth: number,
+  minHeight: number,
+): PixelBox | null {
+  const { width: bw, data } = bitmap;
+  const spanW = bounds.x1 - bounds.x0 + 1;
+  const spanH = bounds.y1 - bounds.y0 + 1;
+  if (spanW < minWidth || spanH < minHeight) return null;
+
+  if (spanW < COARSE_HOLE_MIN_SPAN || spanH < COARSE_HOLE_MIN_SPAN) {
+    return exactHollowHole(data, bw, bounds, minWidth, minHeight);
+  }
+
+  const step = COARSE_HOLE_STEP;
+  const cw = Math.floor(spanW / step);
+  const ch = Math.floor(spanH / step);
+  const minCw = Math.max(1, Math.floor((minWidth - (step - 1) * 2) / step));
+  const minCh = Math.max(1, Math.floor((minHeight - (step - 1) * 2) / step));
+  const heights = new Int32Array(cw + 1);
+  const stack = new Int32Array(cw + 1);
+  let bestArea = 0;
+  let bestCx0 = 0;
+  let bestCy0 = 0;
+  let bestCx1 = -1;
+  let bestCy1 = -1;
+
+  for (let cy = 0; cy < ch; cy++) {
+    const by = bounds.y0 + cy * step;
+    for (let cx = 0; cx < cw; cx++) {
+      heights[cx] = isBlockEmpty(data, bw, bounds.x0 + cx * step, by, step) ? heights[cx] + 1 : 0;
+    }
+    let top = 0;
+    for (let cx = 0; cx <= cw; cx++) {
+      const h = cx < cw ? heights[cx] : 0;
+      while (top > 0 && heights[stack[top - 1]] > h) {
+        const rectH = heights[stack[--top]];
+        const left = top === 0 ? 0 : stack[top - 1] + 1;
+        const rectW = cx - left;
+        if (rectW >= minCw && rectH >= minCh) {
+          const area = rectW * rectH;
+          if (area > bestArea) {
+            bestArea = area;
+            bestCx0 = left;
+            bestCy0 = cy - rectH + 1;
+            bestCx1 = cx - 1;
+            bestCy1 = cy;
+          }
+        }
+      }
+      stack[top++] = cx;
+    }
+  }
+  if (bestCx1 < bestCx0) return null;
+
+  let x0 = bounds.x0 + bestCx0 * step;
+  let y0 = bounds.y0 + bestCy0 * step;
+  let x1 = bounds.x0 + (bestCx1 + 1) * step - 1;
+  let y1 = bounds.y0 + (bestCy1 + 1) * step - 1;
+
+  while (y0 > bounds.y0 && isRowEmpty(data, bw, y0 - 1, x0, x1)) y0--;
+  while (y1 < bounds.y1 && isRowEmpty(data, bw, y1 + 1, x0, x1)) y1++;
+  while (x0 > bounds.x0 && isColEmpty(data, bw, x0 - 1, y0, y1)) x0--;
+  while (x1 < bounds.x1 && isColEmpty(data, bw, x1 + 1, y0, y1)) x1++;
+
+  return x1 - x0 + 1 >= minWidth && y1 - y0 + 1 >= minHeight ? { x0, y0, x1, y1 } : null;
+}
+
+const MIN_HOLLOW_PIXELS = 128 * 128;
+const HOLLOW_SPLIT_SAVINGS_RATIO = 0.65;
+const MAX_HOLLOW_LIT_DENSITY = 0.65;
+const MIN_HOLE_TILES_PAST_MARGIN = 4;
+const MIN_CROP_SAVED_PIXELS = 16_384;
+const CROP_SAVINGS_RATIO = 0.85;
+
+const snapUp = (value: number, step: number): number => Math.ceil(value / step) * step;
+const snapDown = (value: number, step: number): number => Math.floor(value / step) * step;
+const rectArea = (r: DeviceRect): number => Math.max(0, r.w) * Math.max(0, r.h);
+
+/**
+ * Partitions a bitmap's ink and shadow canvases into either 0 strips (empty),
+ * 1 pair (tight cropped when that saves meaningful memory, or full bitmap for
+ * dynamic/small bitmaps), or up to 4 disjoint edge strips around an unlit
+ * hollow interior. Strips never overlap so `mix-blend-mode` renders identically
+ * to a single canvas.
+ */
+export function canvasStrips(
+  bitmap: Bitmap,
+  geo: TileGeometry,
+  animating = false,
+  crop = true,
+): CanvasLayout {
+  const tight = litBounds(bitmap);
+  if (!tight) return { bounds: null, hole: null, strips: [] };
+
+  const { device: d, margin: m, deviceScale } = geo;
+  const inkPad = animating && geo.gap === 0 ? 1 : 0;
+
+  const fullBounds: LitBounds = {
+    x0: 0,
+    y0: 0,
+    x1: bitmap.width - 1,
+    y1: bitmap.height - 1,
+    litCount: tight.litCount,
+  };
+  let bounds = tight;
+  if (!crop) {
+    bounds = fullBounds;
+  } else {
+    const tightInkW = (tight.x1 - tight.x0 + 1) * d + 2 * inkPad;
+    const tightInkH = (tight.y1 - tight.y0 + 1) * d + 2 * inkPad;
+    const tightPx = tightInkW * tightInkH + (tightInkW + 2 * m) * (tightInkH + 2 * m);
+    const fullInkW = bitmap.width * d + 2 * inkPad;
+    const fullInkH = bitmap.height * d + 2 * inkPad;
+    const fullPx = fullInkW * fullInkH + (fullInkW + 2 * m) * (fullInkH + 2 * m);
+    if (fullPx - tightPx < MIN_CROP_SAVED_PIXELS || tightPx > fullPx * CROP_SAVINGS_RATIO) {
+      bounds = fullBounds;
+    }
+  }
+
+  const snap = Number.isInteger(deviceScale) ? deviceScale : 1;
+  // Whole-CSS-pixel edges prevent Blink from snapping ink and shadow layers differently at integer DPRs.
+  const ix0 = snapDown(bounds.x0 * d - inkPad, snap);
+  const iy0 = snapDown(bounds.y0 * d - inkPad, snap);
+  const ix1 = snapUp((bounds.x1 + 1) * d + inkPad, snap);
+  const iy1 = snapUp((bounds.y1 + 1) * d + inkPad, snap);
+  const sx0 = snapDown(bounds.x0 * d - m, snap);
+  const sy0 = snapDown(bounds.y0 * d - m, snap);
+  const sx1 = snapUp((bounds.x1 + 1) * d + m, snap);
+  const sy1 = snapUp((bounds.y1 + 1) * d + m, snap);
+
+  const single: CanvasStrip = {
+    ink: { x: ix0, y: iy0, w: ix1 - ix0, h: iy1 - iy0 },
+    shadow: { x: sx0, y: sy0, w: sx1 - sx0, h: sy1 - sy0 },
+  };
+  const singlePixels = rectArea(single.ink) + rectArea(single.shadow);
+  const bboxTiles = (bounds.x1 - bounds.x0 + 1) * (bounds.y1 - bounds.y0 + 1);
+  if (
+    !crop ||
+    singlePixels < MIN_HOLLOW_PIXELS ||
+    bounds.litCount > bboxTiles * MAX_HOLLOW_LIT_DENSITY
+  ) {
+    return { bounds, hole: null, strips: [single] };
+  }
+
+  const minHoleTiles = Math.ceil((2 * m) / d) + MIN_HOLE_TILES_PAST_MARGIN;
+  const hole = hollowHole(bitmap, bounds, minHoleTiles, minHoleTiles);
+  if (!hole) return { bounds, hole: null, strips: [single] };
+
+  const hasTop = hole.y0 > bounds.y0;
+  const hasBottom = hole.y1 < bounds.y1;
+  const hasLeft = hole.x0 > bounds.x0;
+  const hasRight = hole.x1 < bounds.x1;
+
+  const sTopY = hasTop ? snapUp(hole.y0 * d + m, snap) : sy0;
+  const sBotY = hasBottom ? snapDown((hole.y1 + 1) * d - m, snap) : sy1;
+  const sLeftX = hasLeft ? snapUp(hole.x0 * d + m, snap) : sx0;
+  const sRightX = hasRight ? snapDown((hole.x1 + 1) * d - m, snap) : sx1;
+
+  const iTopY = hasTop ? snapUp(hole.y0 * d + inkPad, snap) : iy0;
+  const iBotY = hasBottom ? snapDown((hole.y1 + 1) * d - inkPad, snap) : iy1;
+  const iLeftX = hasLeft ? snapUp(hole.x0 * d + inkPad, snap) : ix0;
+  const iRightX = hasRight ? snapDown((hole.x1 + 1) * d - inkPad, snap) : ix1;
+
+  if (sTopY >= sBotY || sLeftX >= sRightX || iTopY >= iBotY || iLeftX >= iRightX) {
+    return { bounds, hole: null, strips: [single] };
+  }
+
+  const strips: CanvasStrip[] = [];
+  if (hasTop) {
+    strips.push({
+      ink: { x: ix0, y: iy0, w: ix1 - ix0, h: iTopY - iy0 },
+      shadow: { x: sx0, y: sy0, w: sx1 - sx0, h: sTopY - sy0 },
+    });
+  }
+  if (hasBottom) {
+    strips.push({
+      ink: { x: ix0, y: iBotY, w: ix1 - ix0, h: iy1 - iBotY },
+      shadow: { x: sx0, y: sBotY, w: sx1 - sx0, h: sy1 - sBotY },
+    });
+  }
+  if (hasLeft) {
+    strips.push({
+      ink: { x: ix0, y: iTopY, w: iLeftX - ix0, h: iBotY - iTopY },
+      shadow: { x: sx0, y: sTopY, w: sLeftX - sx0, h: sBotY - sTopY },
+    });
+  }
+  if (hasRight) {
+    strips.push({
+      ink: { x: iRightX, y: iTopY, w: ix1 - iRightX, h: iBotY - iTopY },
+      shadow: { x: sRightX, y: sTopY, w: sx1 - sRightX, h: sBotY - sTopY },
+    });
+  }
+
+  const splitPixels = strips.reduce((sum, s) => sum + rectArea(s.ink) + rectArea(s.shadow), 0);
+  if (!strips.length || splitPixels >= singlePixels * HOLLOW_SPLIT_SAVINGS_RATIO) {
+    return { bounds, hole: null, strips: [single] };
+  }
+  return { bounds, hole, strips };
+}
+
+/** Share of a `device × device` cell covered by one tile's opaque ink, corners included. */
+export function tileFillFraction(geo: TileGeometry): number {
+  const size = geo.device - geo.gap;
+  const cornerCut = geo.radius > 0 ? (4 - Math.PI) * geo.radius * geo.radius : 0;
+  return Math.max(0, (size * size - cornerCut) / (geo.device * geo.device));
+}
+
+const GAUSSIAN_SIGMA_REACH = 3;
+
+/** Normalised 1D Gaussian kernel shifted by `offset` samples. */
+export function gaussianKernel(sigma: number, offset: number): GaussianKernel {
+  const radius = Math.max(1, Math.ceil(sigma * GAUSSIAN_SIGMA_REACH + Math.abs(offset)));
+  const length = 2 * radius + 1;
+  const weights = new Float32Array(length);
+  const invTwoSigmaSq = 0.5 / (sigma * sigma);
+  let sum = 0;
+  for (let i = -radius; i <= radius; i++) {
+    const x = i - offset;
+    const w = Math.exp(-x * x * invTwoSigmaSq);
+    weights[i + radius] = w;
+    sum += w;
+  }
+  if (sum > 0) {
+    for (let i = 0; i < length; i++) weights[i] /= sum;
+  }
+  return { weights, radius };
 }

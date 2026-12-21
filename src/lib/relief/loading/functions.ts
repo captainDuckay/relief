@@ -82,13 +82,24 @@ export function loadingBitmap(
   const radius = n * (contained ? SHAPE_RADIUS.contained : SHAPE_RADIUS.free);
   const { from, to, morph, spin } = poseAt(tick, still);
   if (contained) b.disc(centre, centre, n / 2 - 0.5);
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
+  const maxRadiusSq = radius * radius;
+  const fill = contained ? 0 : 1;
+  const y0 = Math.max(0, Math.floor(centre - radius));
+  const y1 = Math.min(n - 1, Math.ceil(centre + radius));
+  const x0 = Math.max(0, Math.floor(centre - radius));
+  const x1 = Math.min(n - 1, Math.ceil(centre + radius));
+  const oneMinusMorph = 1 - morph;
+  for (let y = y0; y <= y1; y++) {
+    const dy = y - centre;
+    const dySq = dy * dy;
+    for (let x = x0; x <= x1; x++) {
       const dx = x - centre;
-      const dy = y - centre;
+      const distSq = dx * dx + dySq;
+      if (distSq > maxRadiusSq) continue;
       const theta = Math.atan2(dy, dx) - spin;
-      const reach = from(theta) * (1 - morph) + to(theta) * morph;
-      if (Math.hypot(dx, dy) <= radius * reach) b.set(x, y, contained ? 0 : 1);
+      const reach = morph === 0 ? from(theta) : from(theta) * oneMinusMorph + to(theta) * morph;
+      const limit = radius * reach;
+      if (distSq <= limit * limit) b.set(x, y, fill);
     }
   }
   return b;

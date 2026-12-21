@@ -80,11 +80,14 @@ export const Open = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Open…' }));
     await canvas.findByRole('dialog', { name: 'Open' });
+    const first = await canvas.findByRole('option', { name: /Budget/ });
+    await waitFor(() => expect(first).toHaveFocus());
     const openButton = await canvas.findByRole('button', { name: 'Open' });
-    await expect(openButton).toBeDisabled();
     await userEvent.dblClick(await canvas.findByRole('option', { name: /Letters/ }));
     await canvas.findByRole('listbox', { name: 'Files in Letters' });
+    await expect(openButton).toBeDisabled();
     await userEvent.click(await canvas.findByRole('option', { name: /Dear Ada/ }));
+    await expect(openButton).toBeEnabled();
     await userEvent.click(openButton);
     await expect(onOpened).toHaveBeenCalledWith('Relief HD / Documents / Letters / Dear Ada');
     await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());

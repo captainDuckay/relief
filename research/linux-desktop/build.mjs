@@ -1,5 +1,5 @@
 // Bundles the desktop for an engine without a browser: ngc for the templates, esbuild for the rest.
-// `--shell` builds the one that hosts real applications.
+// `--shell` builds the one that hosts real applications, `--showcase` the page with most of the library.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -22,7 +22,7 @@ const { createEs2015LinkerPlugin } = await import(
 );
 
 const shell = process.argv.includes('--shell');
-const entry = shell ? 'linux/main' : 'main';
+const entry = shell ? 'linux/main' : process.argv.includes('--showcase') ? 'showcase' : 'main';
 if (shell) {
   const html = readFileSync(join(repo, 'src/app/os/os.html'), 'utf8');
   const at = html.indexOf('    <div class="notes">');

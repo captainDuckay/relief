@@ -26,8 +26,8 @@ export function writePng(path, rgba, w, h) {
     ]),
   );
 }
-export function readPng(path) {
-  const f = readFileSync(path);
+export function readPng(file) {
+  const f = typeof file === 'string' ? readFileSync(file) : file;
   let i = 8,
     w = 0,
     h = 0,

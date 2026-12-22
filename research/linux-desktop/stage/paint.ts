@@ -252,7 +252,40 @@ function markOf(b: Box, at: number, touched: number): Mark {
   };
 }
 
+/** Takes the steps of a frame, back to front, for a host that draws them itself. Lengths are device pixels. */
+export interface Sink {
+  begin(): void;
+  /** Paper: a gradient that starts at `top` and is `span` high, seen through a rectangle. */
+  fill(
+    el: StageElement | null,
+    rect: Clip,
+    top: number,
+    span: number,
+    from: Colour,
+    to: Colour,
+  ): void;
+  tiles(el: StageElement, step: TileStep): void;
+  /** The dither behind a dialog, in squares of this many pixels. */
+  veil(unit: number): void;
+  end(): void;
+}
+export interface TileStep {
+  tiles: TilePaint;
+  /** The bitmap to draw: the one in `tiles`, less what has not arrived yet. */
+  lit: Uint8Array;
+  clip: Clip;
+  x: number;
+  y: number;
+  /** How far hovering moves the shadow, how far pressing sinks the ink, and what is left of the shadow. */
+  lift: [x: number, y: number];
+  sink: number;
+  strength: number;
+  screen: boolean;
+}
+
 export class Compositor {
+  /** When set, frames go here and no pixel is touched. */
+  sink: Sink | null = null;
   width = 0;
   height = 0;
   /** RGBA, premultiplication does not matter: the page is opaque. */
@@ -273,6 +306,7 @@ export class Compositor {
     if (w === this.width && h === this.height) return;
     this.width = w;
     this.height = h;
+    if (this.sink) return;
     this.pixels = new Uint8ClampedArray(w * h * 4);
     this.#paper = new Uint16Array(w * h);
     this.#whole = true;
@@ -317,9 +351,19 @@ export class Compositor {
       this.#context(b);
       this.#group = g;
     }
-    this.damage = this.#changes(page);
     const s = viewport.dpr;
     const body = root.kids[0]?.kids.find((b) => b.el?.localName === 'body');
+    if (this.sink) {
+      this.sink.begin();
+      if (body) this.#fill(page, body, body.p['background'], page, true);
+      for (const { box } of this.#steps) {
+        if (box) this.#self(box, page);
+        else this.sink.veil(Math.max(1, Math.round(this.unit * s)));
+      }
+      this.sink.end();
+      return;
+    }
+    this.damage = this.#changes(page);
     for (const d of this.damage) {
       for (let y = d[1]; y < d[3]; y++)
         this.#paper.fill(0, y * this.width + d[0], y * this.width + d[2]);
@@ -455,7 +499,8 @@ export class Compositor {
     if (b.bor[0]) this.#frame(rect, b.bor[0], 0, p['border'], p['color'], clip);
     const t = b.el?.tiles as TilePaint | null;
     if (t) this.#tiles(t, b, clip);
-    if (b.el && this.foreign?.(b.el, b.ax, b.ay, b.w, b.h, clip)) this.#cover(rect, clip);
+    if (b.el && this.foreign?.(b.el, b.ax, b.ay, b.w, b.h, clip) && !this.sink)
+      this.#cover(rect, clip);
     if (p['outline'] && p['outline'] !== 'none') {
       const [w] = split(p['outline'], ' ');
       const width = px(w);
@@ -506,6 +551,20 @@ export class Compositor {
     const { pixels, width: W } = this;
     const words = new Uint32Array(pixels.buffer);
     const plain = !shape && !(radius > 0);
+    const { sink } = this;
+    if (sink && plain) return sink.fill(b.el, [x0, y0, x1, y1], top, span, from, to);
+    // Rows of an outline that are alike go to the sink as one rectangle.
+    let open: Clip[] = [];
+    const flush = (now: Clip[]) => {
+      const same =
+        now.length === open.length &&
+        now.every((n, i) => n[0] === open[i][0] && n[2] === open[i][2]);
+      if (same) for (const o of open) o[3]++;
+      else {
+        for (const o of open) sink!.fill(b.el, o, top, span, from!, to!);
+        open = now;
+      }
+    };
     // A plain gradient is the same column of colours for as long as its box is as high.
     const ramp = this.#ramp(bg, from, to, span);
     if (ramp && plain) {
@@ -528,6 +587,7 @@ export class Compositor {
         continue;
       }
       const spans = shape ? shape(y + 0.5) : [x0, x1];
+      const row: Clip[] = [];
       for (let i = 0; i + 1 < spans.length; i += 2) {
         let a = Math.max(x0, Math.round(spans[i]));
         let z = Math.min(x1, Math.round(spans[i + 1]));
@@ -540,10 +600,16 @@ export class Compositor {
           }
         }
         if (z <= a) continue;
+        if (sink) {
+          row.push([a, y, z, y + 1]);
+          continue;
+        }
         words.fill(word, y * W + a, y * W + z);
         this.#paper.fill(this.#group, y * W + a, y * W + z);
       }
+      if (sink) flush(row);
     }
+    if (sink) return flush([]);
     if (rows)
       kernels.lay(words, this.#paper, rows, Float64Array.of(W, x0, y0, x1, y1, this.#group));
   }
@@ -576,6 +642,10 @@ export class Compositor {
     const [x0, y0, x1, y1] = [r[0] - out, r[1] - out, r[2] + out, r[3] + out];
     const bar = (a: number, b: number, e: number, f: number) => {
       const [i0, j0, i1, j1] = this.#device([a, b, e, f], clip);
+      if (this.sink) {
+        if (i1 > i0 && j1 > j0) this.sink.fill(null, [i0, j0, i1, j1], j0, j1 - j0, c, c);
+        return;
+      }
       for (let y = j0; y < j1; y++)
         for (let x = i0; x < i1; x++) {
           const o = (y * this.width + x) * 4;
@@ -610,7 +680,7 @@ export class Compositor {
 
   #tiles(t: TilePaint, b: Box, clip: Clip): void {
     const { bitmap, geo, colors } = t;
-    const { width: bw, height: bh, data } = bitmap;
+    const { width: bw, height: bh } = bitmap;
     if (!bw || !bh) return;
     const d = geo.device;
     const ox = Math.round(b.ax * viewport.dpr);
@@ -620,15 +690,28 @@ export class Compositor {
     const paper = this.#paper;
     const g = this.#group;
     const screen = b.cs.vars['--rl-ink-blend'] === 'screen';
-    const s = spriteOf(t, t.settled);
-    const m = s.margin;
-
     // Hovering lifts tiles, so their shadow slides away; pressing puts them flat on the plane.
     const hover = Number(b.cs.vars['--rl-hover'] ?? 0);
     const press = Number(b.cs.vars['--rl-press'] ?? 0);
     const u = px(b.cs.vars['--rl-u']) * viewport.dpr;
     const lx = ox + Math.round(hover * u * 0.12);
     const ly = oy + Math.round(hover * u * 0.25);
+    if (this.sink) {
+      if (c0[0] >= c0[2] || c0[1] >= c0[3]) return;
+      return this.sink.tiles(b.el!, {
+        tiles: t,
+        lit: arrived(t),
+        clip: c0,
+        x: ox,
+        y: oy,
+        lift: [lx - ox, ly - oy],
+        sink: Math.round(press * viewport.dpr),
+        strength: 1 - press * 0.75,
+        screen,
+      });
+    }
+    const s = spriteOf(t, t.settled);
+    const m = s.margin;
     const strength = (1 - press * 0.75) / 255;
     if (t.settled && s.shadow) {
       const [sr, sg, sb] = colour(colors.shadow)!.rgba;
@@ -650,12 +733,7 @@ export class Compositor {
     if (c0[0] >= c0[2] || c0[1] >= c0[3]) return;
     if (ox >= c0[2] || oy + sink >= c0[3] || ox + bw * d <= c0[0] || oy + sink + bh * d <= c0[1])
       return;
-    let lit = data as Uint8Array;
-    if (t.progress < 1)
-      lit = lit.map((v, i) => {
-        const [x, y] = [i % bw, Math.floor(i / bw)];
-        return v && revealScale(t.progress, revealOrder(x, y, bw, bh, t.direction)) >= 0.5 ? v : 0;
-      });
+    const lit = arrived(t);
     kernels.ink(
       pixels,
       paper,
@@ -683,6 +761,16 @@ export class Compositor {
       ),
     );
   }
+}
+
+/** The tiles that have arrived: all of them, once a reveal is over. */
+function arrived(t: TilePaint): Uint8Array {
+  const { width: w, height: h, data } = t.bitmap;
+  if (t.progress >= 1) return data as Uint8Array;
+  return (data as Uint8Array).map((v, i) => {
+    const at = revealOrder(i % w, Math.floor(i / w), w, h, t.direction);
+    return v && revealScale(t.progress, at) >= 0.5 ? v : 0;
+  });
 }
 
 function isolates(b: Box): boolean {

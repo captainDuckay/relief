@@ -294,12 +294,7 @@ impl Desk {
             let big = text_bitmap(&time);
             lay(&big, (w - big.width * 4 * tile()) / 2, h / 2 - px(208), 4 * tile());
             let date = text_bitmap(&date);
-            lay(
-                &date,
-                (w - date.width * tile() + px(1)) / 2,
-                h / 2 - px(70),
-                tile(),
-            );
+            lay(&date, (w - date.width * tile() + px(1)) / 2, h / 2 - px(70), tile());
             for (i, ((name, avatar), at)) in USERS.iter().zip(self.user_boxes()).enumerate() {
                 lay(&draw_user(name, avatar, i == self.user), at.0, at.1, tile());
             }

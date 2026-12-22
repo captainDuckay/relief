@@ -13,7 +13,8 @@ This is a real screenshot, taken over Wayland by `grim`. The process list in the
 whole desktop: `relief-desk`, `foot` and a shell. No file in `src/` was changed.
 
 **A [second round](rust/README.md) the same day looked at Rust, and recommends another way:** one Rust
-program on Smithay that draws Relief itself, without Angular. What follows is the first round.
+program on Smithay that runs these same Angular components, with the options measured against each other.
+What follows is the first round.
 
 **The pictures below are at normal density, where Relief draws its tiles without the space between
 them.** That is not how it should look; see [the space between the pixels](rust/README.md#the-space-between-the-pixels).

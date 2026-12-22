@@ -56,7 +56,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     unsafe { std::env::set_var("WAYLAND_DISPLAY", &desk.socket) };
     let mut damage = OutputDamageTracker::from_output(&output);
     let stats = std::env::var_os("DESK_STATS").is_some();
-    let (mut frames, mut spent) = (0u32, Duration::ZERO);
+    let mut thought = Duration::ZERO;
 
     let window = backend.window() as *const Window;
     events
@@ -66,13 +66,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 output.change_current_state(Some(mode(size)), None, None, None);
                 desk.resized();
             }
-            WinitEvent::Input(event) => desk.input(event),
-            WinitEvent::Redraw => {
+            WinitEvent::Input(event) => {
                 let t = Instant::now();
+                desk.input(event);
+                thought += t.elapsed();
+            }
+            WinitEvent::Redraw => {
+                let mut t = Instant::now();
                 let age = backend.buffer_age().unwrap_or(0);
                 let done = {
                     let (renderer, mut target) = backend.bind().expect("a frame to draw in");
                     let elements = desk.elements(renderer);
+                    thought += t.elapsed();
+                    t = Instant::now();
                     let done = damage
                         .render_output(renderer, &mut target, age, &elements, [0.0; 4])
                         .expect("a drawn frame");
@@ -80,14 +86,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 };
                 if let Some(damage) = done {
                     backend.submit(Some(&damage)).expect("a shown frame");
-                    frames += 1;
-                    spent += t.elapsed();
-                    if stats && frames == 1 {
-                        println!("first frame {} ms", born.elapsed().as_millis());
-                    }
-                    if stats && frames.is_multiple_of(30) {
-                        println!("30 frames, {:.2} ms each", spent.as_secs_f64() * 1e3 / 30.0);
-                        spent = Duration::ZERO;
+                    if stats {
+                        let [drew, thought] =
+                            [t.elapsed(), std::mem::take(&mut thought)].map(|d| d.as_secs_f64() * 1e3);
+                        println!(
+                            "frame at {} drew {drew:.2} thought {thought:.2}",
+                            born.elapsed().as_millis()
+                        );
                     }
                 }
                 desk.shown();

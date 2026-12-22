@@ -1,16 +1,20 @@
 //! Prints the same list as `../parity.ts`, drawn by this crate.
 use relief::*;
 
-fn show(name: String, b: Bitmap) {
-    let h = b
-        .data
-        .iter()
-        .fold(2166136261u32, |h, &v| (h ^ v as u32).wrapping_mul(16777619));
-    println!("{name} {}x{} {h}", b.width, b.height);
+fn main() {
+    drawings(&std::env::args().nth(1).unwrap_or_default(), |name, b| {
+        println!("{name} {}x{} {}", b.width, b.height, hash(&b));
+    });
 }
 
-fn main() {
-    for c in std::env::args().nth(1).unwrap_or_default().chars() {
+pub fn hash(b: &Bitmap) -> u32 {
+    let step = |h: u32, &v: &u8| (h ^ v as u32).wrapping_mul(16777619);
+    b.data.iter().fold(2166136261, step)
+}
+
+/// Makes each drawing and hands it to `show` with its name.
+pub fn drawings(characters: &str, mut show: impl FnMut(String, Bitmap)) {
+    for c in characters.chars() {
         show(format!("glyph {c}"), text_bitmap(&c.to_string()));
     }
     for t in ["Relief HD", "Every pixel is a place.", "åæø ☃ “quoted”"] {

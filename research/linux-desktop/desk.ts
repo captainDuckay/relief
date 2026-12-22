@@ -7,11 +7,15 @@ import { Os } from '../../src/app/os/os';
 
 declare const RELIEF_CSS: string;
 
-export async function boot(stage: Stage, root: Type<unknown> = Os): Promise<ApplicationRef> {
+export async function boot(
+  stage: Stage,
+  root: Type<unknown> = Os,
+  tag = 'app-os',
+): Promise<ApplicationRef> {
   const doc = stage.document;
   const css = doc.createElement('style');
   css.textContent = RELIEF_CSS;
   doc.head.appendChild(css);
-  doc.body.appendChild(doc.createElement('app-os'));
+  doc.body.appendChild(doc.createElement(tag));
   return bootstrapApplication(root, { providers: [provideBrowserGlobalErrorListeners()] });
 }

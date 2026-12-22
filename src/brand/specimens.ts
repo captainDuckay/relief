@@ -14,7 +14,6 @@ import {
   ReliefTiles,
   drawText,
   measureText,
-  tierFor,
   tileGeometry,
 } from '../lib/relief';
 
@@ -66,13 +65,13 @@ export class TierLadder {
   protected readonly steps = computed(() => {
     const dpr = this.env.devicePixelRatio();
     // Pick CSS pitches that land on each tier for this screen.
-    const targets = [2, 6, 12, 22];
+    const targets = [4, 12, 22];
     return targets.map((device) => {
       const pitch = Math.max(1, Math.round(device / dpr));
       const geo = tileGeometry(pitch, dpr);
       return {
         pitch,
-        tier: tierFor(geo.device),
+        tier: geo.tier,
         detail: `${pitch} css px · ${geo.device} dev px · gap ${geo.gap}`,
       };
     });
@@ -470,20 +469,19 @@ export class DepthDemo {
 export class DoDont {}
 
 /**
- * The cast shadow, before and after: the same raised layer with only the
- * contact shadow under each tile, and with the broad shadow the whole layer
- * throws onto the plane, as in the wallpaper's menus.
+ * The shadow, before and after: the same layer lying in the plane, and lifted
+ * off it by the one soft shadow it throws, as in the wallpaper's menus.
  */
 @Component({
-  selector: 'brand-cast-shadow',
+  selector: 'brand-shadow',
   imports: [ReliefSurface, ReliefTiles, ReliefText],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="pair">
       @for (side of sides; track side.label) {
         <figure>
-          <rl-surface class="panel" [pitch]="9" [style.--rl-cast-strength]="side.cast">
-            <rl-tiles [bitmap]="scene" [elevation]="1.6" />
+          <rl-surface class="panel" [pitch]="9">
+            <rl-tiles [bitmap]="scene" [elevation]="side.elevation" />
           </rl-surface>
           <figcaption><rl-text [text]="side.label" /></figcaption>
         </figure>
@@ -508,10 +506,10 @@ export class DoDont {}
     }
   `,
 })
-export class CastShadowDemo {
+export class ShadowDemo {
   protected readonly sides = [
-    { label: 'Contact shadow only', cast: 0 },
-    { label: 'With the cast shadow', cast: 0.5 },
+    { label: 'In the plane', elevation: 0 },
+    { label: 'Above the plane', elevation: 1.6 },
   ];
   /** Outlined capitals over a solid bar with a word knocked out of it. */
   protected readonly scene = (() => {

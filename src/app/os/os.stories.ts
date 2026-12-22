@@ -21,7 +21,28 @@ function centreOf(element: Element) {
   };
 }
 
+/** The boxes between something that floats and the desktop that would hide the windows behind them. */
+function paintedAround(floating: Element): Element[] {
+  const painted: Element[] = [];
+  for (let box = floating.parentElement!; !box.matches('rl-desktop'); box = box.parentElement!) {
+    const { backgroundColor, backgroundImage } = getComputedStyle(box);
+    if (backgroundImage !== 'none' || backgroundColor !== 'rgba(0, 0, 0, 0)') painted.push(box);
+  }
+  return painted;
+}
+
+/** Room for every window beside the dock, also on a screen with one device pixel per CSS pixel. */
+const ROOMY_SCREEN = {
+  globals: { viewport: { value: 'roomy' } },
+  parameters: {
+    viewport: {
+      options: { roomy: { name: 'Roomy', styles: { width: '1600px', height: '1200px' } } },
+    },
+  },
+};
+
 export const Desktop = meta.story({
+  ...ROOMY_SCREEN,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     await step('Sign in as Ada', async () => {
       await userEvent.click(await canvas.findByRole('button', { name: 'Ada Lovelace' }));
@@ -29,6 +50,14 @@ export const Desktop = meta.story({
       await userEvent.click(canvas.getByRole('button', { name: 'Unlock' }));
       await waitFor(() => expect(canvas.queryByRole('dialog', { name: /Locked/ })).toBeNull());
       await expect(canvas.getByRole('dialog', { name: 'Relief HD' })).toBeInTheDocument();
+    });
+
+    await step('Windows show right up to the dock and the notifications', async () => {
+      const dock = canvas.getByRole('toolbar', { name: 'Dock' });
+      const notifications = canvasElement.querySelector('[rl-notifications]')!;
+      for (const floating of [dock, notifications]) {
+        await expect(paintedAround(floating)).toEqual([]);
+      }
     });
 
     await step('Calculator keys sit under the pointer', async () => {

@@ -37,24 +37,33 @@ Pitch can follow the viewport like any custom property:
 
 A tile that is 3.5 device pixels wide makes the grid shimmer: some gaps are 1 pixel and some are 2. So before painting, the pitch is **snapped to the device grid**: `device = round(pitch × devicePixelRatio)`. The canvas is sized in whole tiles, so every tile edge falls on a device pixel at any zoom level.
 
+The space between tiles is what makes them tiles, so it is never dropped. **A tile is never smaller than 4 device pixels**: 3 of ink and 1 of space. A pitch too small for that on a screen is drawn at 4 device pixels instead, and `--rl-u` grows with it, so layout still lands on the tiles. Device pixels per tile, by the density of the screen (browser zoom counts too):
+
+| Pitch       | 1×  | 1.25× | 1.5× | 2×  |
+| ----------- | --- | ----- | ---- | --- |
+| Dense, 2    | 4   | 4     | 4    | 4   |
+| Standard, 3 | 4   | 4     | 5    | 6   |
+| Large, 4    | 4   | 5     | 6    | 8   |
+
+On a 1× screen Dense, Standard and Large are therefore the same size. To turn a length into tiles in code, divide by `tileGeometry(pitch, devicePixelRatio).cssTile`, never by the pitch.
+
 ## 3. The tile changes character as it grows
 
 How a tile looks depends on how many device pixels it gets. Those are the **resolution tiers**:
 
-| Tier         | Device px per tile | Gap  | Corners    | Bevel                            | Shadow                                   |
-| ------------ | ------------------ | ---- | ---------- | -------------------------------- | ---------------------------------------- |
-| **Flat**     | 1–4                | none | square     | none                             | a soft drop shadow under the whole shape |
-| **Grid**     | 5–9                | 1 px | square     | none                             | per tile, 0.55 tile blur                 |
-| **Relief**   | 10–17              | 12%  | 12% radius | none                             | per tile                                 |
-| **Monument** | 18+                | 11%  | 16% radius | light top edge, dark bottom edge | per tile                                 |
+| Tier         | Device px per tile | Gap  | Corners    | Bevel                            | Shadow                      |
+| ------------ | ------------------ | ---- | ---------- | -------------------------------- | --------------------------- |
+| **Grid**     | 4–9                | 1 px | square     | none                             | soft, under the whole shape |
+| **Relief**   | 10–17              | 12%  | 12% radius | none                             | soft, under the whole shape |
+| **Monument** | 18+                | 11%  | 16% radius | light top edge, dark bottom edge | soft, under the whole shape |
 
-At small sizes a gap would eat the shape, so there is none. At large sizes a flat square looks cheap, so the tile picks up rounded corners and a bevel. The shadow always scales with the tile: blur about half a tile, offset a third of a tile down and a tenth to the right.
+Small tiles are plain squares with one pixel of space. At large sizes a flat square looks cheap, so the tile picks up rounded corners and a bevel. The shadow always scales with the tile: it falls half a tile down and is gone about a tile below the shape.
 
 <Canvas of={Specimens.Tiers} sourceState="none" />
 
 ## 4. Under the camera, supersample
 
-A tilted plane is resampled by the browser's compositor. To keep its near edge sharp, everything on a tilted plane renders at **twice the device resolution** (`--rl-supersample: 2`). That also lifts it into the next tier, so tilted scenery gets bevels for free.
+A tilted plane is resampled by the browser's compositor. To keep its near edge sharp, everything on a tilted plane renders at **twice the device resolution** (`--rl-supersample: 2`). That also lifts it into the next tier, so tilted scenery gets bevels for free. The space between its tiles is doubled too, so it stays at least one pixel wide on the screen.
 
 <Canvas of={Surface.Tilted} sourceState="none" layout="fullscreen" />
 

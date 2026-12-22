@@ -20,8 +20,11 @@ export const PATTERNS = {
 /** A lit pixel painted in quiet ink: a lighter step of the plane, for secondary text. */
 export const QUIET_INK = 2;
 
-/** Device pixels at which each tier begins. */
-export const TIER_THRESHOLDS = { grid: 5, relief: 10, monument: 18 } as const;
+/** The smallest tile, in device pixels: three of ink and one of space. */
+export const MIN_TILE_DEVICE_PX = 4;
+
+/** Device pixels at which each tier above the grid begins. */
+export const TIER_THRESHOLDS = { relief: 10, monument: 18 } as const;
 
 /** The largest canvas side, in device pixels. Bigger planes give up supersampling first. */
 export const MAX_CANVAS = 4096;

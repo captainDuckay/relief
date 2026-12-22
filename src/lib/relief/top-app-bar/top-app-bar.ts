@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { ReliefEnvironment } from '../core/environment';
+import { tileGeometry } from '../core/functions';
 import { readPitch } from '../core/painter';
 import { ReliefDivider } from '../divider/divider';
 import { ReliefSurface } from '../surface/surface';
@@ -48,6 +49,7 @@ export class ReliefTopAppBar {
   readonly #readBasePitch = afterRenderEffect(() => {
     this.#env.version();
     const parent = this.#host.parentElement;
-    if (parent) this.#basePitch.set(readPitch(parent));
+    if (!parent) return;
+    this.#basePitch.set(tileGeometry(readPitch(parent), this.#env.devicePixelRatio()).cssTile);
   });
 }

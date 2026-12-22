@@ -195,7 +195,7 @@ describe('canvasStrips', () => {
   it('snaps ink and shadow rects to whole CSS pixels at integer DPR even when margin is odd', () => {
     const block = new Bitmap(32, 32);
     block.fillRect(0, 0, 32, 32);
-    const geo = tileGeometry(3, 2, 1.9);
+    const geo = tileGeometry(3, 2, 1);
     expect(geo.margin % 2).toBe(1);
     const { strips } = canvasStrips(block, geo);
     for (const { ink, shadow } of strips) {
@@ -213,14 +213,15 @@ describe('canvasStrips', () => {
 
 describe('tileFillFraction and gaussianKernel', () => {
   it('reduces fill fraction for gapped and rounded tiles', () => {
-    expect(tileFillFraction(tileGeometry(1, 1, 1))).toBe(1);
-    const relief = tileFillFraction(tileGeometry(4, 2, 1));
-    expect(relief).toBeGreaterThan(0);
-    expect(relief).toBeLessThan(1);
+    expect(tileFillFraction(tileGeometry(4, 1))).toBe(9 / 16);
+    const rounded = tileGeometry(6, 2);
+    const inkSide = (rounded.device - rounded.gap) / rounded.device;
+    expect(tileFillFraction(rounded)).toBeGreaterThan(0);
+    expect(tileFillFraction(rounded)).toBeLessThan(inkSide * inkSide);
   });
 
-  it('builds a normalized kernel whose centre of mass matches the shift', () => {
-    const k = gaussianKernel(1.5, 0.4);
+  it('builds a normalized kernel centred on the tile', () => {
+    const k = gaussianKernel(1.5);
     let sum = 0;
     let moment = 0;
     for (let i = -k.radius; i <= k.radius; i++) {
@@ -229,6 +230,6 @@ describe('tileFillFraction and gaussianKernel', () => {
       moment += i * w;
     }
     expect(sum).toBeCloseTo(1, 6);
-    expect(moment).toBeCloseTo(0.4, 2);
+    expect(moment).toBeCloseTo(0, 6);
   });
 });

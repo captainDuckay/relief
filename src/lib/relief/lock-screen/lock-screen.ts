@@ -14,6 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ReliefEnvironment } from '../core/environment';
+import { tileGeometry } from '../core/functions';
 import { readPitch } from '../core/painter';
 import { ReliefScrollArea } from '../scroll-area/scroll-area';
 import { ReliefSurface } from '../surface/surface';
@@ -99,7 +100,8 @@ export class ReliefLockScreen {
   readonly #measuring = afterRenderEffect(() => {
     this.#env.version();
     const parent = this.#host.parentElement;
-    if (parent) this._pitch.set(readPitch(parent));
+    if (!parent) return;
+    this._pitch.set(tileGeometry(readPitch(parent), this.#env.devicePixelRatio()).cssTile);
   });
 
   readonly #fitting = (() => {

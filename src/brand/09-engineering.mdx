@@ -15,12 +15,12 @@ Component state  →  Bitmap (1 bit, logical pixels)  →  painter  →  two can
 ```
 
 1. **Bitmap** (`core/raster.ts`) is the only drawing surface: rectangles, pixel-stepped round corners, discs, rings, 8 × 8 patterns, text, blits with `or`, `clear` and `xor`. Components draw their whole state into one bitmap, inside a `computed()`, so a change of state is a new bitmap.
-2. **The painter** (`core/painter.ts`) snaps the pitch to device pixels, picks the tier, draws one tile sprite and stamps it for every lit pixel. It then makes the shadow layer by casting the tiles' shadow and cutting the tiles out of it.
+2. **The painter** (`core/painter.ts`) snaps the pitch to device pixels, never fewer than 4, picks the tier, draws one tile sprite and stamps it for every lit pixel. It then makes the shadow layer by casting the tiles' shadow and cutting the tiles out of it.
 3. **`rl-tiles`** owns the two canvases. It repaints when the bitmap changes or when `ReliefEnvironment` says so: device pixel ratio, window size, or a plane's pitch or tone. It sizes its host to a whole number of tiles.
 
-## Two shadow passes
+## One shadow pass
 
-The shadow canvas gets two passes. The **cast** shadow is blurred on a canvas a quarter of the size and scaled back up (it is too soft to need more), then the lit cells are cut out of it, gaps included, so it lands only on the plane and in holes, never between the tiles of one shape. The **contact** shadow is drawn on top at full resolution, and the tiles are cut out last. With the cast shadow on, the busiest reel scene drops about one frame a second.
+The shadow is blurred on a canvas with one pixel per tile, then moved into place and scaled up: it is too soft to need more. The tiles are cut out last, and only the tiles, so the same shadow shows in the gaps, in holes and on the plane around the shape. Where the browser has no canvas `filter`, the same blur is worked out by hand.
 
 ## Repainting only what moved
 

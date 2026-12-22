@@ -1,6 +1,6 @@
-import { tierFor } from '../../../lib/relief';
+import { tileGeometry } from '../../../lib/relief';
 
 export function tierText(pitch: number, devicePixelRatio: number): string {
-  const device = Math.round(pitch * devicePixelRatio);
-  return `${tierFor(device)} tier, ${device} device px per tile`;
+  const { device, tier } = tileGeometry(pitch, devicePixelRatio);
+  return `${tier} tier, ${device} device px per tile`;
 }

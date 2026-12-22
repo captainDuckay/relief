@@ -62,13 +62,14 @@ export class Hero {
 
   private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
   private readonly pointerTiles = viewChild('pointer', { read: ElementRef<HTMLElement> });
+  private readonly pointerView = viewChild('pointer', { read: ReliefTiles });
   private readonly sceneView = viewChild(HERO_SCENE);
   readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly #pointer = new ScriptedPointer(
     () => this.stage()?.nativeElement,
     () => this.pointerTiles()?.nativeElement,
-    () => this.pitch(),
+    () => this.pointerView()?.lastGeometry?.cssTile ?? this.pitch(),
   );
   protected readonly _pointerBitmap = computed(() => cursor(this.#pointer.shape()));
 

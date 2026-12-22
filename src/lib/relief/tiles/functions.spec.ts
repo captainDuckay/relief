@@ -1,15 +1,22 @@
 import { MAX_CANVAS } from '../core/constants';
-import { canvasScale, paintOwner, revealProgress } from './functions';
+import { canvasSupersample, paintOwner, revealProgress } from './functions';
 
-describe('canvasScale', () => {
+describe('canvasSupersample', () => {
   it('supersamples small bitmaps', () => {
-    expect(canvasScale(2, 2, 3, { width: 10, height: 10 })).toBe(4);
+    expect(canvasSupersample(2, 2, 3, { width: 10, height: 10 })).toBe(2);
   });
 
   it('gives up supersampling before passing the largest canvas, never the device ratio', () => {
     const size = { width: 1000, height: 10 };
-    expect(canvasScale(1, 2, 3, size)).toBeCloseTo(MAX_CANVAS / 3000, 9);
-    expect(canvasScale(2, 2, 3, size)).toBe(2);
+    expect(canvasSupersample(1, 2, 3.5, { width: 800, height: 10 })).toBeCloseTo(
+      MAX_CANVAS / 3200,
+      9,
+    );
+    expect(canvasSupersample(1, 2, 6, { width: 500, height: 10 })).toBeCloseTo(
+      MAX_CANVAS / 3000,
+      9,
+    );
+    expect(canvasSupersample(2, 2, 3, size)).toBe(1);
   });
 });
 

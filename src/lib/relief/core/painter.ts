@@ -31,17 +31,8 @@ const DEFAULT_QUIET_SHARE = 0.8;
 const BEVEL_SHARE = 0.08;
 /** Past this share of the bitmap changed, a full paint is as cheap as a partial one. */
 const FULL_PAINT_AREA_SHARE = 0.5;
-/**
- * Maximum contact-shadow sigma (in tiles) where the 4-neighbour (top-left 2×2)
- * contact atlas matches `ctx.shadowBlur` within ~2/255 mean alpha. Above this
- * (or on flat tier without gaps), a sub-tile separable Gaussian blur is used.
- */
-const MAX_NEIGHBORHOOD_SIGMA_TILES = 0.46;
-/** Above this sigma (in tiles), 1 sample per tile resolves the Gaussian without aliasing. */
-const SINGLE_SAMPLE_SIGMA_TILES = 0.48;
 /** Alpha values below this contribute less than half an 8-bit step and are skipped. */
 const MIN_VISIBLE_BLUR_ALPHA = 0.001;
-const NEIGHBORHOOD_MASK_COUNT = 16;
 const REVEAL_SCALE_STEPS = 16;
 const REVEAL_MAX_BUCKET = 22;
 
@@ -69,8 +60,7 @@ function readColorsFromStyle(style: CSSStyleDeclaration): TileColors {
     quiet: quietInk(ink, share, blend),
     quietHighlight: quietInk(highlight, share, blend),
     quietLowlight: quietInk(lowlight, share, blend),
-    shadow: read('--rl-shadow-color', 'rgba(16, 0, 40, 0.42)'),
-    cast: Number.parseFloat(read('--rl-cast-strength', '0.5')),
+    shadow: read('--rl-shadow-color', 'rgba(16, 0, 40, 0.14)'),
   };
 }
 
@@ -133,11 +123,11 @@ function resolveRgba(color: string): Rgba {
 
 const kernelCache = new Map<string, GaussianKernel>();
 
-function cachedKernel(sigma: number, offset: number): GaussianKernel {
-  const key = `${sigma.toFixed(4)}|${offset.toFixed(4)}`;
+function cachedKernel(sigma: number): GaussianKernel {
+  const key = sigma.toFixed(4);
   const cached = kernelCache.get(key);
   if (cached) return cached;
-  const kernel = gaussianKernel(sigma, offset);
+  const kernel = gaussianKernel(sigma);
   kernelCache.set(key, kernel);
   return kernel;
 }
@@ -252,136 +242,6 @@ function tileMaskPattern(geo: TileGeometry): CanvasPattern {
   return pattern;
 }
 
-interface ContactMaskEntry {
-  readonly canvas: HTMLCanvasElement;
-  pattern?: CanvasPattern;
-}
-
-interface ContactAtlas {
-  readonly device: number;
-  readonly rgba: Rgba;
-  readonly rgbPacked: number;
-  readonly tileAlpha: Float32Array;
-  readonly kernel: Float32Array;
-  readonly scratchImage: ImageData;
-  readonly scratchU32: Uint32Array;
-  readonly entries: (ContactMaskEntry | undefined)[];
-}
-
-const contactAtlasCache = new Map<string, ContactAtlas>();
-
-function getContactAtlas(geo: TileGeometry, shadowColor: string, rgba: Rgba): ContactAtlas {
-  const key = `${geo.device}|${geo.gap}|${geo.radius}|${geo.shadowBlur}|${geo.shadowX}|${geo.shadowY}|${shadowColor}`;
-  const cached = contactAtlasCache.get(key);
-  if (cached) return cached;
-
-  const d = geo.device;
-  const size = d - geo.gap;
-  const inset = Math.floor(geo.gap / 2);
-  const sprite = document.createElement('canvas');
-  sprite.width = sprite.height = d;
-  const ctx = sprite.getContext('2d')!;
-  ctx.fillStyle = '#fff';
-  drawTileShape(ctx, inset, inset, size, geo.radius);
-  const imgData = ctx.getImageData(0, 0, d, d).data;
-  const tileAlpha = new Float32Array(d * d);
-  for (let i = 0; i < d * d; i++) tileAlpha[i] = imgData[i * 4 + 3] / 255;
-
-  // Compute only the [d..3d) × [d..3d) quadrant used by the 4 top-left neighbours.
-  const quad = 2 * d;
-  const sigma = geo.shadowBlur * 0.5;
-  const kx = cachedKernel(sigma, geo.shadowX);
-  const ky = cachedKernel(sigma, geo.shadowY);
-  const tmp = new Float32Array(d * quad);
-  for (let y = 0; y < d; y++) {
-    const tmpRow = y * quad;
-    const srcRow = y * d;
-    for (let x = 0; x < d; x++) {
-      const a = tileAlpha[srcRow + x];
-      if (a === 0) continue;
-      const minI = Math.max(-kx.radius, -x);
-      const maxI = Math.min(kx.radius, quad - 1 - x);
-      for (let i = minI; i <= maxI; i++) {
-        tmp[tmpRow + x + i] += a * kx.weights[i + kx.radius];
-      }
-    }
-  }
-  const kernel = new Float32Array(quad * quad);
-  for (let y = 0; y < quad; y++) {
-    const outRow = y * quad;
-    const minSrcY = Math.max(0, y - ky.radius);
-    const maxSrcY = Math.min(d - 1, y + ky.radius);
-    for (let sy = minSrcY; sy <= maxSrcY; sy++) {
-      const w = ky.weights[y - sy + ky.radius];
-      const srcRow = sy * quad;
-      for (let x = 0; x < quad; x++) {
-        kernel[outRow + x] += tmp[srcRow + x] * w;
-      }
-    }
-  }
-
-  const scratchImage = ctx.createImageData(d, d);
-  const atlas: ContactAtlas = {
-    device: d,
-    rgba,
-    rgbPacked: packRgba(rgba[0], rgba[1], rgba[2], 0),
-    tileAlpha,
-    kernel,
-    scratchImage,
-    scratchU32: new Uint32Array(scratchImage.data.buffer),
-    entries: Array.from<ContactMaskEntry | undefined>({ length: NEIGHBORHOOD_MASK_COUNT }),
-  };
-  contactAtlasCache.set(key, atlas);
-  return atlas;
-}
-
-function getContactMaskEntry(atlas: ContactAtlas, mask: number): ContactMaskEntry {
-  const existing = atlas.entries[mask];
-  if (existing) return existing;
-
-  const d = atlas.device;
-  const quad = 2 * d;
-  const sa = atlas.rgba[3];
-  const rgbPacked = atlas.rgbPacked;
-  const u32 = atlas.scratchU32;
-  u32.fill(0);
-  const centerLit = (mask & 8) !== 0;
-
-  for (let ly = 0; ly < d; ly++) {
-    const rowOff = ly * d;
-    const kRowSame = ly * quad;
-    const kRowAbove = (ly + d) * quad;
-    for (let lx = 0; lx < d; lx++) {
-      const tileA = centerLit ? atlas.tileAlpha[rowOff + lx] : 0;
-      if (tileA >= 1) continue;
-      let sum = 0;
-      if (mask & 1) sum += atlas.kernel[kRowAbove + lx + d];
-      if (mask & 2) sum += atlas.kernel[kRowAbove + lx];
-      if (mask & 4) sum += atlas.kernel[kRowSame + lx + d];
-      if (mask & 8) sum += atlas.kernel[kRowSame + lx];
-      if (sum > MIN_VISIBLE_BLUR_ALPHA) {
-        const clamped = sum > 1 ? 1 : sum;
-        const alpha = Math.min(255, Math.round(clamped * sa * (1 - tileA) * 255));
-        if (alpha > 0) {
-          u32[rowOff + lx] = IS_LITTLE_ENDIAN
-            ? (alpha << 24) | rgbPacked
-            : rgbPacked | (alpha & 0xff);
-        }
-      }
-    }
-  }
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = d;
-  canvas.getContext('2d')!.putImageData(atlas.scratchImage, 0, 0);
-  const entry: ContactMaskEntry = { canvas };
-  atlas.entries[mask] = entry;
-  return entry;
-}
-
-function getContactMaskPattern(entry: ContactMaskEntry): CanvasPattern {
-  return (entry.pattern ??= entry.canvas.getContext('2d')!.createPattern(entry.canvas, 'repeat')!);
-}
-
 interface MaskSurface {
   readonly canvas: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
@@ -389,7 +249,7 @@ interface MaskSurface {
   readonly u32: Uint32Array;
 }
 
-interface CastSurface {
+interface BlurSurface {
   readonly canvas: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
 }
@@ -406,7 +266,7 @@ interface UploadedMask {
 
 // Power-of-two bucketed scratch canvases avoid Skia paying large-surface filter costs on small icons.
 const maskSurfacePool = new Map<string, MaskSurface>();
-const castSurfacePool = new Map<string, CastSurface>();
+const blurSurfacePool = new Map<string, BlurSurface>();
 let canvasFilterSupported: boolean | undefined;
 
 function bucketSize(n: number): number {
@@ -437,11 +297,11 @@ function getMaskSurface(needW: number, needH: number): MaskSurface | undefined {
   return surface;
 }
 
-function getCastSurface(cw: number, ch: number): CastSurface | undefined {
+function getBlurSurface(cw: number, ch: number): BlurSurface | undefined {
   const bw = bucketSize(cw);
   const bh = bucketSize(ch);
   const key = `${bw}x${bh}`;
-  const existing = castSurfacePool.get(key);
+  const existing = blurSurfacePool.get(key);
   if (existing) return existing;
   const canvas = document.createElement('canvas');
   canvas.width = bw;
@@ -451,8 +311,8 @@ function getCastSurface(cw: number, ch: number): CastSurface | undefined {
   if (canvasFilterSupported === undefined) {
     canvasFilterSupported = typeof ctx.filter === 'string';
   }
-  const surface: CastSurface = { canvas, ctx };
-  castSurfacePool.set(key, surface);
+  const surface: BlurSurface = { canvas, ctx };
+  blurSurfacePool.set(key, surface);
   return surface;
 }
 
@@ -463,12 +323,6 @@ let blurCanvas: HTMLCanvasElement | undefined;
 let blurCtx: CanvasRenderingContext2D | undefined;
 let blurImageData: ImageData | undefined;
 let blurU32: Uint32Array | undefined;
-
-const maskFirstX = new Int32Array(NEIGHBORHOOD_MASK_COUNT);
-const maskFirstY = new Int32Array(NEIGHBORHOOD_MASK_COUNT);
-const maskCounts = new Uint8Array(NEIGHBORHOOD_MASK_COUNT);
-const maskPaths = Array.from<Path2D | undefined>({ length: NEIGHBORHOOD_MASK_COUNT });
-const touchedMasks: number[] = [];
 
 function ensureFloatScratch(
   current: Float32Array<ArrayBuffer>,
@@ -518,13 +372,12 @@ function uploadMaskRegion(
   return { surface, x0, y0, w, h, lit, hasQuiet };
 }
 
-function drawFilteredCastBlur(
+function drawFilteredBlur(
   sctx: CanvasRenderingContext2D,
   bitmap: Bitmap,
   geo: TileGeometry,
   rgba: Rgba,
   region: DeviceRect,
-  castAlpha: number,
   fillFraction: number,
   mask: UploadedMask,
 ): boolean {
@@ -534,13 +387,13 @@ function drawFilteredCastBlur(
   const size = d - geo.gap;
   const inset = Math.floor(geo.gap / 2);
   const centerShift = inset + size * 0.5 - d * 0.5;
-  const sigmaTiles = geo.castBlur / (2 * d);
+  const sigmaTiles = geo.shadowBlur / (2 * d);
   const pad = Math.ceil(sigmaTiles * 3) + 1;
 
-  const tx0 = Math.floor((region.x - geo.castX - centerShift) / d);
-  const tx1 = Math.ceil((region.x + region.w - geo.castX - centerShift) / d);
-  const ty0 = Math.floor((region.y - geo.castY - centerShift) / d);
-  const ty1 = Math.ceil((region.y + region.h - geo.castY - centerShift) / d);
+  const tx0 = Math.floor((region.x - geo.shadowX - centerShift) / d);
+  const tx1 = Math.ceil((region.x + region.w - geo.shadowX - centerShift) / d);
+  const ty0 = Math.floor((region.y - geo.shadowY - centerShift) / d);
+  const ty1 = Math.ceil((region.y + region.h - geo.shadowY - centerShift) / d);
 
   const sx0 = Math.max(0, tx0 - pad);
   const sx1 = Math.min(bitmap.width, tx1 + pad);
@@ -557,27 +410,30 @@ function drawFilteredCastBlur(
 
   const cw = sw + 2 * pad;
   const ch = sh + 2 * pad;
-  const castSurface = getCastSurface(cw, ch);
-  if (!castSurface || !canvasFilterSupported) return false;
+  // Extra 1px guard: scaling up samples past the edge, where an earlier paint may have left its blur.
+  const guardedW = cw + 1;
+  const guardedH = ch + 1;
+  const blurSurface = getBlurSurface(guardedW, guardedH);
+  if (!blurSurface || !canvasFilterSupported) return false;
 
-  const cctx = castSurface.ctx;
+  const cctx = blurSurface.ctx;
   cctx.filter = 'none';
-  cctx.clearRect(0, 0, cw, ch);
+  cctx.clearRect(0, 0, guardedW, guardedH);
   cctx.filter = `blur(${sigmaTiles}px)`;
   cctx.imageSmoothingEnabled = false;
   cctx.drawImage(mask.surface.canvas, sx0 - mask.x0, sy0 - mask.y0, sw, sh, pad, pad, sw, sh);
   cctx.filter = 'none';
 
-  sctx.globalAlpha = Math.min(1, rgba[3] * castAlpha * fillFraction);
+  sctx.globalAlpha = Math.min(1, rgba[3] * fillFraction);
   sctx.imageSmoothingEnabled = true;
   sctx.drawImage(
-    castSurface.canvas,
+    blurSurface.canvas,
     0,
     0,
     cw,
     ch,
-    (sx0 - pad) * d + geo.castX + centerShift,
-    (sy0 - pad) * d + geo.castY + centerShift,
+    (sx0 - pad) * d + geo.shadowX + centerShift,
+    (sy0 - pad) * d + geo.shadowY + centerShift,
     cw * d,
     ch * d,
   );
@@ -591,37 +447,29 @@ function drawSeparableBlur(
   geo: TileGeometry,
   rgba: Rgba,
   region: DeviceRect,
-  sub: 1 | 2,
-  blurPx: number,
-  offX: number,
-  offY: number,
-  alphaScale: number,
   fillFraction: number,
 ): void {
   const { width: bw, height: bh, data } = bitmap;
   const d = geo.device;
-  const step = d / sub;
   const size = d - geo.gap;
   const inset = Math.floor(geo.gap / 2);
   const centerShift = inset + size * 0.5 - d * 0.5;
-  const sigma = blurPx / (2 * step);
-  const ox = (offX + centerShift) / step;
-  const oy = (offY + centerShift) / step;
-  const kx = cachedKernel(sigma, ox);
-  const ky = cachedKernel(sigma, oy);
+  const offsetX = geo.shadowX + centerShift;
+  const offsetY = geo.shadowY + centerShift;
+  const { weights, radius } = cachedKernel(geo.shadowBlur / (2 * d));
 
-  const gx0 = Math.floor(region.x / step) - 1;
-  const gx1 = Math.ceil((region.x + region.w) / step);
-  const gy0 = Math.floor(region.y / step) - 1;
-  const gy1 = Math.ceil((region.y + region.h) / step);
+  const gx0 = Math.floor((region.x - offsetX) / d) - 1;
+  const gx1 = Math.ceil((region.x + region.w - offsetX) / d);
+  const gy0 = Math.floor((region.y - offsetY) / d) - 1;
+  const gy1 = Math.ceil((region.y + region.h - offsetY) / d);
   const cw = gx1 - gx0 + 1;
   const ch = gy1 - gy0 + 1;
   if (cw <= 0 || ch <= 0) return;
 
-  const tx0 = Math.max(0, Math.floor((gx0 - kx.radius) / sub));
-  const tx1 = Math.min(bw - 1, Math.floor((gx1 + kx.radius) / sub));
-  const ty0 = Math.max(0, Math.floor((gy0 - ky.radius) / sub));
-  const ty1 = Math.min(bh - 1, Math.floor((gy1 + ky.radius) / sub));
+  const tx0 = Math.max(0, gx0 - radius);
+  const tx1 = Math.min(bw - 1, gx1 + radius);
+  const ty0 = Math.max(0, gy0 - radius);
+  const ty1 = Math.min(bh - 1, gy1 + radius);
   if (tx0 > tx1 || ty0 > ty1) return;
 
   const tileRows = ty1 - ty0 + 1;
@@ -632,8 +480,6 @@ function drawSeparableBlur(
   if (blurActiveRows.length < tileRows) blurActiveRows = new Uint8Array(tileRows);
   blurTmp.fill(0, 0, tmpLen);
 
-  const kwx = kx.weights;
-  const rx = kx.radius;
   let anyLit = false;
   let minOutX = cw;
   let maxOutX = -1;
@@ -645,27 +491,13 @@ function drawSeparableBlur(
     for (let tx = tx0; tx <= tx1; tx++) {
       if (!data[rowOff + tx]) continue;
       rowLit = true;
-      if (sub === 1) {
-        const cx = tx - gx0;
-        const i0 = Math.max(-rx, -cx);
-        const i1 = Math.min(rx, cw - 1 - cx);
-        if (cx + i0 < minOutX) minOutX = cx + i0;
-        if (cx + i1 > maxOutX) maxOutX = cx + i1;
-        for (let i = i0; i <= i1; i++) {
-          blurTmp[tmpRow + cx + i] += kwx[i + rx] * fillFraction;
-        }
-      } else {
-        const base = tx * 2 - gx0;
-        for (let s = 0; s < 2; s++) {
-          const cx = base + s;
-          const i0 = Math.max(-rx, -cx);
-          const i1 = Math.min(rx, cw - 1 - cx);
-          if (cx + i0 < minOutX) minOutX = cx + i0;
-          if (cx + i1 > maxOutX) maxOutX = cx + i1;
-          for (let i = i0; i <= i1; i++) {
-            blurTmp[tmpRow + cx + i] += kwx[i + rx] * fillFraction;
-          }
-        }
+      const cx = tx - gx0;
+      const i0 = Math.max(-radius, -cx);
+      const i1 = Math.min(radius, cw - 1 - cx);
+      if (cx + i0 < minOutX) minOutX = cx + i0;
+      if (cx + i1 > maxOutX) maxOutX = cx + i1;
+      for (let i = i0; i <= i1; i++) {
+        blurTmp[tmpRow + cx + i] += weights[i + radius] * fillFraction;
       }
     }
     blurActiveRows[ty - ty0] = rowLit ? 1 : 0;
@@ -674,27 +506,14 @@ function drawSeparableBlur(
   if (!anyLit || maxOutX < minOutX) return;
 
   blurOut.fill(0, 0, outLen);
-  const kwy = ky.weights;
-  const ry = ky.radius;
 
   for (let ty = ty0; ty <= ty1; ty++) {
     if (!blurActiveRows[ty - ty0]) continue;
     const tmpRow = (ty - ty0) * cw;
-    const syStart = ty * sub;
-    const cy0 = Math.max(0, syStart - ry - gy0);
-    const cy1 = Math.min(ch - 1, syStart + (sub - 1) + ry - gy0);
+    const cy0 = Math.max(0, ty - radius - gy0);
+    const cy1 = Math.min(ch - 1, ty + radius - gy0);
     for (let cy = cy0; cy <= cy1; cy++) {
-      const gy = gy0 + cy;
-      let w = 0;
-      if (sub === 1) {
-        w = kwy[gy - syStart + ry];
-      } else {
-        const d0 = gy - syStart;
-        if (d0 >= -ry && d0 <= ry) w += kwy[d0 + ry];
-        const d1 = d0 - 1;
-        if (d1 >= -ry && d1 <= ry) w += kwy[d1 + ry];
-      }
-      if (w === 0) continue;
+      const w = weights[gy0 + cy - ty + radius];
       const outRow = cy * cw;
       for (let cx = minOutX; cx <= maxOutX; cx++) {
         blurOut[outRow + cx] += blurTmp[tmpRow + cx] * w;
@@ -719,7 +538,7 @@ function drawSeparableBlur(
   const u32 = blurU32!;
   const [sr, sg, sb, sa] = rgba;
   const rgbPacked = packRgba(sr, sg, sb, 0);
-  const maxAlpha = sa * alphaScale * 255;
+  const maxAlpha = sa * 255;
 
   for (let cy = 0; cy < ch; cy++) {
     const outRow = cy * cw;
@@ -741,115 +560,7 @@ function drawSeparableBlur(
 
   blurCtx!.putImageData(blurImageData!, 0, 0, 0, 0, cw, ch);
   sctx.imageSmoothingEnabled = true;
-  sctx.drawImage(blurCanvas, 0, 0, cw, ch, gx0 * step, gy0 * step, cw * step, ch * step);
-}
-
-function drawContactMasks(
-  sctx: CanvasRenderingContext2D,
-  bitmap: Bitmap,
-  geo: TileGeometry,
-  shadowColor: string,
-  rgba: Rgba,
-  region: DeviceRect,
-): void {
-  const { width: bw, height: bh, data } = bitmap;
-  const d = geo.device;
-  const cx0 = Math.max(0, Math.floor(region.x / d));
-  const cx1 = Math.min(bw, Math.ceil((region.x + region.w) / d) - 1);
-  const cy0 = Math.max(0, Math.floor(region.y / d));
-  const cy1 = Math.min(bh, Math.ceil((region.y + region.h) / d) - 1);
-  if (cx0 > cx1 || cy0 > cy1) return;
-
-  const atlas = getContactAtlas(geo, shadowColor, rgba);
-  touchedMasks.length = 0;
-
-  const recordRun = (mask: number, startX: number, y: number, len: number) => {
-    const count = maskCounts[mask];
-    if (count === 0) {
-      touchedMasks.push(mask);
-      if (len === 1) {
-        maskCounts[mask] = 1;
-        maskFirstX[mask] = startX;
-        maskFirstY[mask] = y;
-        return;
-      }
-      maskCounts[mask] = 2;
-      const path = new Path2D();
-      path.rect(startX * d, y * d, len * d, d);
-      maskPaths[mask] = path;
-      return;
-    }
-    if (count === 1) {
-      maskCounts[mask] = 2;
-      const path = new Path2D();
-      path.rect(maskFirstX[mask] * d, maskFirstY[mask] * d, d, d);
-      path.rect(startX * d, y * d, len * d, d);
-      maskPaths[mask] = path;
-      return;
-    }
-    maskPaths[mask]!.rect(startX * d, y * d, len * d, d);
-  };
-
-  const innerEnd = Math.min(cx1, bw - 1);
-  for (let cy = cy0; cy <= cy1; cy++) {
-    const r0 = cy > 0 ? (cy - 1) * bw : -1;
-    const r1 = cy < bh ? cy * bw : -1;
-
-    let prevTop = r0 >= 0 && cx0 > 0 && data[r0 + cx0 - 1] ? 1 : 0;
-    let prevCur = r1 >= 0 && cx0 > 0 && data[r1 + cx0 - 1] ? 4 : 0;
-    let runMask = 0;
-    let runStart = cx0;
-
-    if (r0 >= 0 && r1 >= 0) {
-      for (let cx = cx0; cx <= innerEnd; cx++) {
-        const curTop = data[r0 + cx] ? 1 : 0;
-        const curCur = data[r1 + cx] ? 4 : 0;
-        const mask = prevTop | (curTop << 1) | prevCur | (curCur << 1);
-        prevTop = curTop;
-        prevCur = curCur;
-        if (mask === runMask) continue;
-        if (runMask !== 0) recordRun(runMask, runStart, cy, cx - runStart);
-        runMask = mask;
-        runStart = cx;
-      }
-      if (cx1 >= bw) {
-        const mask = prevTop | prevCur;
-        if (mask !== runMask) {
-          if (runMask !== 0) recordRun(runMask, runStart, cy, bw - runStart);
-          runMask = mask;
-          runStart = bw;
-        }
-      }
-    } else {
-      for (let cx = cx0; cx <= cx1; cx++) {
-        const curTop = r0 >= 0 && cx < bw && data[r0 + cx] ? 1 : 0;
-        const curCur = r1 >= 0 && cx < bw && data[r1 + cx] ? 4 : 0;
-        const mask = prevTop | (curTop << 1) | prevCur | (curCur << 1);
-        prevTop = curTop;
-        prevCur = curCur;
-        if (mask === runMask) continue;
-        if (runMask !== 0) recordRun(runMask, runStart, cy, cx - runStart);
-        runMask = mask;
-        runStart = cx;
-      }
-    }
-    if (runMask !== 0) recordRun(runMask, runStart, cy, cx1 + 1 - runStart);
-  }
-
-  for (let i = 0; i < touchedMasks.length; i++) {
-    const mask = touchedMasks[i];
-    const entry = getContactMaskEntry(atlas, mask);
-    const path = maskPaths[mask];
-    if (path) {
-      sctx.fillStyle = getContactMaskPattern(entry);
-      sctx.fill(path);
-      maskPaths[mask] = undefined;
-    } else {
-      sctx.drawImage(entry.canvas, maskFirstX[mask] * d, maskFirstY[mask] * d);
-    }
-    maskCounts[mask] = 0;
-  }
-  touchedMasks.length = 0;
+  sctx.drawImage(blurCanvas, 0, 0, cw, ch, gx0 * d + offsetX, gy0 * d + offsetY, cw * d, ch * d);
 }
 
 function buildLitPath(bitmap: Bitmap, geo: TileGeometry, region: DeviceRect): Path2D | null {
@@ -1169,117 +880,36 @@ function paintShadowRegion(
     sctx.clip();
   }
   sctx.clearRect(target.x, target.y, target.w, target.h);
+  if (geo.shadowBlur > 0) drawShadow(sctx, bitmap, geo, colors, target, uploadedMask);
+  if (clipRect) sctx.restore();
+}
 
+/**
+ * The one shadow of the whole layer, with the tiles cut out of it. It lies on
+ * the plane, so the gaps between tiles show it as softly as the plane beside
+ * the shape does.
+ */
+function drawShadow(
+  sctx: CanvasRenderingContext2D,
+  bitmap: Bitmap,
+  geo: TileGeometry,
+  colors: TileColors,
+  target: DeviceRect,
+  uploadedMask?: UploadedMask,
+): void {
   const rgba = resolveRgba(colors.shadow);
   const fillFraction = tileFillFraction(geo);
-  const castAlpha = Math.min(1, colors.cast);
-  const useNeighborhood =
-    geo.shadowBlur * 0.5 <= geo.device * MAX_NEIGHBORHOOD_SIGMA_TILES && geo.gap > 0;
-  const d = geo.device;
-  let litPath: Path2D | null | undefined;
-  const getLitPath = (): Path2D | null => {
-    if (litPath === undefined) litPath = buildLitPath(bitmap, geo, target);
-    return litPath;
-  };
+  const filtered =
+    uploadedMask !== undefined &&
+    drawFilteredBlur(sctx, bitmap, geo, rgba, target, fillFraction, uploadedMask);
+  if (!filtered) drawSeparableBlur(sctx, bitmap, geo, rgba, target, fillFraction);
 
-  const cutLitCells = () => {
-    const tx0 = Math.max(0, Math.floor(target.x / d));
-    const tx1 = Math.min(bitmap.width, Math.ceil((target.x + target.w) / d));
-    const ty0 = Math.max(0, Math.floor(target.y / d));
-    const ty1 = Math.min(bitmap.height, Math.ceil((target.y + target.h) / d));
-    if (
-      uploadedMask &&
-      tx0 >= uploadedMask.x0 &&
-      ty0 >= uploadedMask.y0 &&
-      tx1 <= uploadedMask.x0 + uploadedMask.w &&
-      ty1 <= uploadedMask.y0 + uploadedMask.h
-    ) {
-      const sw = tx1 - tx0;
-      const sh = ty1 - ty0;
-      if (uploadedMask.lit && sw > 0 && sh > 0) {
-        sctx.globalCompositeOperation = 'destination-out';
-        sctx.imageSmoothingEnabled = false;
-        sctx.drawImage(
-          uploadedMask.surface.canvas,
-          tx0 - uploadedMask.x0,
-          ty0 - uploadedMask.y0,
-          sw,
-          sh,
-          tx0 * d,
-          ty0 * d,
-          sw * d,
-          sh * d,
-        );
-        sctx.globalCompositeOperation = 'source-over';
-      }
-      return;
-    }
-    const cells = getLitPath();
-    if (cells) {
-      sctx.globalCompositeOperation = 'destination-out';
-      sctx.fillStyle = '#000';
-      sctx.fill(cells);
-      sctx.globalCompositeOperation = 'source-over';
-    }
-  };
-
-  const cutLitTiles = (): void => {
-    if (geo.gap === 0 && geo.radius === 0) {
-      cutLitCells();
-      return;
-    }
-    const tiles = getLitPath();
-    if (tiles) {
-      sctx.globalCompositeOperation = 'destination-out';
-      sctx.fillStyle = tileMaskPattern(geo);
-      sctx.fill(tiles);
-      sctx.globalCompositeOperation = 'source-over';
-    }
-  };
-
-  if (castAlpha > 0) {
-    const usedFilter =
-      uploadedMask !== undefined &&
-      drawFilteredCastBlur(sctx, bitmap, geo, rgba, target, castAlpha, fillFraction, uploadedMask);
-    if (!usedFilter) {
-      drawSeparableBlur(
-        sctx,
-        bitmap,
-        geo,
-        rgba,
-        target,
-        1,
-        geo.castBlur,
-        geo.castX,
-        geo.castY,
-        castAlpha,
-        fillFraction,
-      );
-    }
-    cutLitCells();
-  }
-
-  if (useNeighborhood) {
-    drawContactMasks(sctx, bitmap, geo, colors.shadow, rgba, target);
-  } else {
-    const sub: 1 | 2 = geo.shadowBlur * 0.5 >= geo.device * SINGLE_SAMPLE_SIGMA_TILES ? 1 : 2;
-    drawSeparableBlur(
-      sctx,
-      bitmap,
-      geo,
-      rgba,
-      target,
-      sub,
-      geo.shadowBlur,
-      geo.shadowX,
-      geo.shadowY,
-      1,
-      fillFraction,
-    );
-    cutLitTiles();
-  }
-
-  if (clipRect) sctx.restore();
+  const tiles = buildLitPath(bitmap, geo, target);
+  if (!tiles) return;
+  sctx.globalCompositeOperation = 'destination-out';
+  sctx.fillStyle = tileMaskPattern(geo);
+  sctx.fill(tiles);
+  sctx.globalCompositeOperation = 'source-over';
 }
 
 function maskTileBoundsForRect(
@@ -1295,11 +925,11 @@ function maskTileBoundsForRect(
   let y1 = Math.ceil((inkRect.y + inkRect.h) / d);
 
   if (shadowRect) {
-    const pad = Math.ceil((geo.castBlur / (2 * d)) * 3) + 2;
-    const sx0 = Math.floor((shadowRect.x - geo.castX) / d) - pad;
-    const sx1 = Math.ceil((shadowRect.x + shadowRect.w - geo.castX) / d) + pad;
-    const sy0 = Math.floor((shadowRect.y - geo.castY) / d) - pad;
-    const sy1 = Math.ceil((shadowRect.y + shadowRect.h - geo.castY) / d) + pad;
+    const pad = Math.ceil((geo.shadowBlur / (2 * d)) * 3) + 2;
+    const sx0 = Math.floor((shadowRect.x - geo.shadowX) / d) - pad;
+    const sx1 = Math.ceil((shadowRect.x + shadowRect.w - geo.shadowX) / d) + pad;
+    const sy0 = Math.floor((shadowRect.y - geo.shadowY) / d) - pad;
+    const sy1 = Math.ceil((shadowRect.y + shadowRect.h - geo.shadowY) / d) + pad;
     const rx0 = Math.floor(shadowRect.x / d);
     const rx1 = Math.ceil((shadowRect.x + shadowRect.w) / d);
     const ry0 = Math.floor(shadowRect.y / d);

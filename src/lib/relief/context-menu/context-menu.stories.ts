@@ -52,3 +52,72 @@ export const Keyboard = meta.story({
     await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull());
   },
 });
+
+export const Nested = meta.story({
+  render: () => ({
+    props: {
+      outerItems: [
+        { value: 'folder', label: 'New Folder' },
+        { value: 'settings', label: 'Settings…' },
+      ],
+      innerItems: [
+        { value: 'open', label: 'Open' },
+        { value: 'info', label: 'Get Info' },
+      ],
+    },
+    template: `
+      <div tabindex="0" aria-label="Desktop area" style="margin: calc(var(--rl-u) * 10); height: calc(var(--rl-u) * 100); border: var(--rl-u) dashed currentColor; padding: calc(var(--rl-u) * 6)">
+        <rl-text text="Right-click for the desktop." />
+        <rl-context-menu label="Desktop" [items]="outerItems" />
+        <div tabindex="0" aria-label="File area" style="margin-top: calc(var(--rl-u) * 6); height: calc(var(--rl-u) * 50); border: var(--rl-u) dashed currentColor; padding: calc(var(--rl-u) * 6)">
+          <rl-text text="Right-click for the file." />
+          <rl-context-menu label="File" [items]="innerItems" />
+        </div>
+      </div>`,
+  }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.pointer({
+      keys: '[MouseRight]',
+      target: canvas.getByLabelText('Desktop area'),
+    });
+    await waitFor(() => expect(canvas.getByRole('menu', { name: 'Desktop' })).toHaveFocus());
+    await expect(canvas.getAllByRole('menu')).toHaveLength(1);
+
+    await userEvent.pointer({ keys: '[MouseRight]', target: canvas.getByLabelText('File area') });
+    await waitFor(() => expect(canvas.getByRole('menu', { name: 'File' })).toHaveFocus());
+    await expect(canvas.getAllByRole('menu')).toHaveLength(1);
+  },
+});
+
+export const NestedShiftF10 = Nested.extend({
+  play: async ({ canvas, userEvent }) => {
+    canvas.getByLabelText('File area').focus();
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+    await waitFor(() => expect(canvas.getByRole('menuitem', { name: 'Open' })).toHaveFocus());
+    await expect(canvas.getAllByRole('menu')).toHaveLength(1);
+  },
+});
+
+export const NestedMenuKey = Nested.extend({
+  play: async ({ canvas, userEvent }) => {
+    canvas.getByLabelText('File area').focus();
+    await userEvent.keyboard('{ContextMenu}');
+    await waitFor(() => expect(canvas.getByRole('menuitem', { name: 'Open' })).toHaveFocus());
+    await expect(canvas.getAllByRole('menu')).toHaveLength(1);
+  },
+});
+
+export const NestedWhileOuterOpen = Nested.extend({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.pointer({
+      keys: '[MouseRight]',
+      target: canvas.getByLabelText('Desktop area'),
+    });
+    await waitFor(() => expect(canvas.getByRole('menu', { name: 'Desktop' })).toHaveFocus());
+
+    canvas.getByLabelText('File area').focus();
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+    await waitFor(() => expect(canvas.getByRole('menuitem', { name: 'Open' })).toHaveFocus());
+    await expect(canvas.queryByRole('menu', { name: 'Desktop' })).toBeNull();
+  },
+});

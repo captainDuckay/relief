@@ -38,3 +38,22 @@ export const AllIcons = meta.story({
       </div>`,
   }),
 });
+
+/** A name that does not fit ends in an ellipsis; its button is still called by the full name. */
+export const LongNames = meta.story({
+  render: () => ({
+    props: { names: ['Applications', 'Applications 2026', 'Minutes of the meeting in May'] },
+    template: `
+      <div style="padding: calc(var(--rl-u) * 8); display: flex; flex-wrap: wrap; gap: calc(var(--rl-u) * 4)">
+        @for (name of names; track name) {
+          <button rl-desktop-icon icon="folder" [label]="name" [selected]="$last"></button>
+        }
+      </div>`,
+  }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Applications 2026' })).toBeVisible();
+    await expect(
+      canvas.getByRole('button', { name: 'Minutes of the meeting in May' }),
+    ).toBeVisible();
+  },
+});

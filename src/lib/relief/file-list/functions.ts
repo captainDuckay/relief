@@ -1,4 +1,4 @@
-import { drawText, measureText } from '../core/font';
+import { drawText, measureText, truncateText } from '../core/font';
 import { FONT_METRICS, ICON_SIZE } from '../core/constants';
 import { icon } from '../core/icons';
 import { Bitmap } from '../core/raster';
@@ -130,11 +130,12 @@ export function drawFileRow(file: FileEntry, width: number, selected: boolean): 
   const narrow = isNarrow(width);
   const kindX = columnX(KIND_COLUMN, width);
   const sizeX = rightAlignedX(WIDEST_SIZE, width);
-  drawText(bitmap, file.name, nameX, capTop, {
-    ink,
-    clipRight: (narrow ? sizeX : kindX) - TEXT_GAP,
-  });
-  if (!narrow) drawText(bitmap, file.kind, kindX, capTop, { ink, clipRight: sizeX - TEXT_GAP });
+  const nameRoom = (narrow ? sizeX : kindX) - TEXT_GAP - nameX;
+  drawText(bitmap, truncateText(file.name, nameRoom), nameX, capTop, { ink });
+  if (!narrow) {
+    const kindRoom = sizeX - TEXT_GAP - kindX;
+    drawText(bitmap, truncateText(file.kind, kindRoom), kindX, capTop, { ink });
+  }
   const size = file.size === undefined ? NO_SIZE : `${file.size} K`;
   drawText(bitmap, size, rightAlignedX(size, width), capTop, { ink });
   return bitmap;

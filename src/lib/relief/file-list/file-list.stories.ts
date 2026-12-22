@@ -33,3 +33,28 @@ export const Default = meta.story({
     await expect(args.opened).toHaveBeenCalled();
   },
 });
+
+/** Names and kinds that do not fit their column end in an ellipsis; the rows still say them in full. */
+export const LongNames = meta.story({
+  args: {
+    files: [
+      { id: 'a', name: 'Budget', icon: 'document', kind: 'Text', size: 4 },
+      {
+        id: 'b',
+        name: 'Minutes of the meeting in May',
+        icon: 'document',
+        kind: 'Spreadsheet template',
+        size: 86,
+      },
+      { id: 'c', name: 'Photographs from the coast', icon: 'folder', kind: 'Folder' },
+    ],
+    selected: 'c',
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('option', {
+        name: 'Minutes of the meeting in May, Spreadsheet template, 86 K',
+      }),
+    ).toBeVisible();
+  },
+});

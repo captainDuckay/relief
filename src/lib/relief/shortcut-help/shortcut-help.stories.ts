@@ -69,9 +69,43 @@ class ShortcutDemo {
   })();
 }
 
+/** Shortcuts whose descriptions are wider than their column. */
+@Component({
+  selector: 'sb-long-shortcut-demo',
+  imports: [ReliefShortcutHelp, ReliefButton],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <button rl-button variant="filled" label="Show shortcuts" (click)="_open.set(true)"></button>
+    <rl-shortcut-help [(open)]="_open" />
+  `,
+})
+class LongShortcutDemo {
+  protected readonly _open = signal(false);
+  readonly #shortcuts = inject(ReliefShortcuts);
+
+  readonly #setup = (() => {
+    this.#shortcuts.platform.set('mac');
+    this.#shortcuts.activeScope.set(null);
+    const run = () => undefined;
+    inject(DestroyRef).onDestroy(
+      this.#shortcuts.register(
+        { id: 'open', keys: 'mod+o', label: 'Open', group: 'File', run },
+        {
+          id: 'open-new',
+          keys: 'mod+shift+o',
+          label: 'Open the selection in a new window',
+          group: 'File',
+          run,
+        },
+      ),
+    );
+    return true;
+  })();
+}
+
 const meta = preview.meta({
   component: ReliefShortcutHelp,
-  decorators: [moduleMetadata({ imports: [ShortcutDemo] })],
+  decorators: [moduleMetadata({ imports: [ShortcutDemo, LongShortcutDemo] })],
   render: () => ({ template: `<sb-shortcut-demo />` }),
 });
 
@@ -141,5 +175,15 @@ export const SmallScreen = meta.story({
       await expectReachable(rows[0]);
       await expectReachable(rows.at(-1)!);
     });
+  },
+});
+
+/** A description that does not fit beside its keys ends in an ellipsis, and is still read in full. */
+export const LongDescriptions = meta.story({
+  render: () => ({ template: `<sb-long-shortcut-demo />` }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Show shortcuts' }));
+    const dialog = await canvas.findByRole('dialog', { name: 'Keyboard shortcuts' });
+    await expect(dialog).toHaveTextContent('Open the selection in a new window');
   },
 });

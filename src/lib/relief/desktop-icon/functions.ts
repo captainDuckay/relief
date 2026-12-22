@@ -1,6 +1,6 @@
 import { bigIcon } from '../core/big-icons';
 import { BIG_ICON_SIZE, FONT_METRICS } from '../core/constants';
-import { drawText, measureText } from '../core/font';
+import { drawText, measureText, truncateText } from '../core/font';
 import { Bitmap } from '../core/raster';
 import { DesktopIconFace } from './models';
 
@@ -14,7 +14,8 @@ const FOCUS_RING_GAP = 2;
 export function drawDesktopIcon({ icon, label, selected, focusVisible }: DesktopIconFace): Bitmap {
   const bitmap = new Bitmap(WIDTH, LABEL_TOP + LABEL_HEIGHT);
   bitmap.blit(bigIcon(icon, selected), (WIDTH - BIG_ICON_SIZE) / 2, 0);
-  const labelWidth = Math.min(measureText(label), WIDTH - 2 * LABEL_PADDING);
+  const name = truncateText(label, WIDTH - 2 * LABEL_PADDING);
+  const labelWidth = measureText(name);
   const labelX = Math.floor((WIDTH - labelWidth) / 2);
   if (selected) {
     bitmap.fillRect(
@@ -24,11 +25,7 @@ export function drawDesktopIcon({ icon, label, selected, focusVisible }: Desktop
       LABEL_HEIGHT,
     );
   }
-  drawText(bitmap, label, labelX, LABEL_TOP + LABEL_PADDING, {
-    ink: selected ? 0 : 1,
-    clipLeft: labelX,
-    clipRight: labelX + labelWidth,
-  });
+  drawText(bitmap, name, labelX, LABEL_TOP + LABEL_PADDING, { ink: selected ? 0 : 1 });
   if (focusVisible) {
     const ring = LABEL_PADDING + FOCUS_RING_GAP;
     bitmap.frameRect(

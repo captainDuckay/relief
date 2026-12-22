@@ -63,6 +63,12 @@ export function clampToDesktop(
   };
 }
 
+/** The frame, moved only when its title bar would be out of reach on the desktop. */
+export const withinReach = (frame: WindowFrame, desktop: DesktopSize): WindowFrame => ({
+  ...frame,
+  ...clampToDesktop(frame.x, frame.y, frame.width, desktop),
+});
+
 /** The size a resize from `start` reaches after the pointer moves `offset`. */
 export const resizedFrame = (start: WindowFrame, offset: TilePoint): WindowFrame => ({
   ...start,

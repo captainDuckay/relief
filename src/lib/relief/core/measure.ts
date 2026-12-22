@@ -1,4 +1,4 @@
-import { DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, afterRenderEffect, inject, signal, untracked } from '@angular/core';
 import { ReliefEnvironment } from './environment';
 import { tileGeometry, tilesThatFit } from './functions';
 import { readPitch, readSupersample } from './painter';
@@ -26,9 +26,12 @@ export function measureInTiles(host: HTMLElement, env: ReliefEnvironment) {
   });
   observer.observe(host);
   // A new pitch changes how many tiles fit even when the box keeps its size.
-  const pitchWatcher = effect(() => {
-    env.version();
-    untracked(() => update(host.clientWidth, host.clientHeight));
+  // Read after render: a plane announces its pitch before the DOM has it.
+  const pitchWatcher = afterRenderEffect({
+    read: () => {
+      env.version();
+      untracked(() => update(host.clientWidth, host.clientHeight));
+    },
   });
   destroyRef.onDestroy(() => {
     observer.disconnect();

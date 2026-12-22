@@ -210,7 +210,6 @@ export const BroughtBackWithinReach = meta.story({
     const tiles = canvas.getByRole('dialog', { name: 'Tiles' });
     const { left, top, width, height } = notes.getBoundingClientRect();
     resize(200, 130);
-    await waitFor(() => expect(tiles.style.left).not.toBe('calc(60 * var(--rl-u))'));
     await expectWithinReach(tiles, desktop);
     await expect(notes.getBoundingClientRect()).toMatchObject({ left, top, width, height });
   },

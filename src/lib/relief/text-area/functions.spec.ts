@@ -1,5 +1,5 @@
 import { measureText } from '../core/font';
-import { layoutLines, lineOf, verticalTarget } from './functions';
+import { layoutLines, lineBoxOf, lineOf, verticalTarget } from './functions';
 
 describe('text area layout', () => {
   it('wraps at spaces and keeps every character index', () => {
@@ -18,5 +18,14 @@ describe('text area layout', () => {
     const lines = layoutLines('a\nb', 100);
     expect(verticalTarget(lines, 0, -1, 0, 3)).toBe(0);
     expect(verticalTarget(lines, 2, 1, 0, 3)).toBe(3);
+  });
+
+  it('places a line by its share of the area, which is never shorter than its rows', () => {
+    const lines = layoutLines('a\nb', 100);
+    const first = lineBoxOf(lines, 0, 2);
+    const second = lineBoxOf(lines, 2, 2);
+    expect(second.top - first.top).toBeCloseTo(first.height);
+    expect(first.top + second.top + second.height).toBeCloseTo(100);
+    expect(lineBoxOf(lines, 0, 4).height).toBeLessThan(first.height);
   });
 });

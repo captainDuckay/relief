@@ -1,7 +1,7 @@
 import { drawText, measureText } from '../core/font';
 import { FONT_METRICS, PATTERNS } from '../core/constants';
 import { Bitmap } from '../core/raster';
-import { TextAreaDrawing, TextLine } from './models';
+import { LineBox, TextAreaDrawing, TextLine } from './models';
 
 /** Tiles between the frame and the text on every side. */
 const PAD = 5;
@@ -94,6 +94,15 @@ export function verticalTarget(
 
 const areaHeight = (rows: number, lineCount: number): number =>
   2 * PAD + Math.max(rows, lineCount) * LINE_HEIGHT;
+
+/** The box of the line a character index falls on. */
+export function lineBoxOf(lines: readonly TextLine[], index: number, rows: number): LineBox {
+  const percent = 100 / areaHeight(rows, lines.length);
+  return {
+    top: (PAD + lineOf(lines, index) * LINE_HEIGHT) * percent,
+    height: LINE_HEIGHT * percent,
+  };
+}
 
 export function textAreaBitmap(d: TextAreaDrawing): Bitmap {
   const { width, lines, focused } = d;

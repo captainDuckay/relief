@@ -1,8 +1,6 @@
-/* The panel floats over other planes, so it carries its own paper. */
 :host {
+  position: relative;
   display: block;
-  background: var(--rl-paper);
-  background-attachment: fixed;
 }
 .item {
   all: unset;

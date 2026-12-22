@@ -1,4 +1,7 @@
 <div class="chrome" aria-hidden="true">
+  @if (_floating()) {
+    <div class="rl-paper" [style.clip-path]="_paperClip()"></div>
+  }
   @if (_bitmap(); as bitmap) {
     <rl-tiles
       [bitmap]="bitmap"

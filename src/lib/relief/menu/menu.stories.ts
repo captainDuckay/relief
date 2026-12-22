@@ -1,5 +1,8 @@
-import { expect, fn } from 'storybook/test';
+import { moduleMetadata } from '@storybook/angular-vite';
+import { expect, fn, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
+import { paperMismatches } from '../../../stories/paper';
+import { ReliefSurface } from '../surface/surface';
 import { formatKeys } from '../shortcuts/functions';
 import { ReliefMenu } from './menu';
 
@@ -64,5 +67,21 @@ export const MacShortcuts = meta.story({
     await userEvent.click(canvas.getByRole('button', { name: 'Edit' }));
     await expect(canvas.getByRole('menu', { name: 'Edit' })).toBeVisible();
     await expect(canvas.getByRole('menuitem', { name: 'New Folder' })).toBeVisible();
+  },
+});
+
+/** Open over a pale plane: the panel's paper stops where its outline and hard shadow do. */
+export const PaperFollowsOutline = meta.story({
+  decorators: [moduleMetadata({ imports: [ReliefSurface] })],
+  render: (args) => ({
+    props: args,
+    template: `
+      <rl-menu [label]="label" [items]="items" (selected)="selected($event)" />
+      <rl-surface tone="pale" style="width: calc(var(--rl-u) * 140); height: calc(var(--rl-u) * 110)" />`,
+  }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit' }));
+    const panel = canvas.getByRole('menu', { name: 'Edit' });
+    await waitFor(() => expect(paperMismatches(panel)).toEqual([]));
   },
 });

@@ -7,15 +7,15 @@
 >
   <div #content class="content"><ng-content /></div>
 </div>
-<div
-  class="bar"
-  aria-hidden="true"
-  (pointerdown)="_onBarDown($event)"
-  (pointermove)="_onBarMove($event)"
-  (pointerup)="_onBarUp($event)"
-  (pointercancel)="_onBarUp($event)"
->
-  @if (_bitmap(); as bitmap) {
+@if (_bitmap(); as bitmap) {
+  <div
+    class="bar"
+    aria-hidden="true"
+    (pointerdown)="_onBarDown($event)"
+    (pointermove)="_onBarMove($event)"
+    (pointerup)="_onBarUp($event)"
+    (pointercancel)="_onBarUp($event)"
+  >
     <rl-tiles [bitmap]="bitmap" />
-  }
-</div>
+  </div>
+}

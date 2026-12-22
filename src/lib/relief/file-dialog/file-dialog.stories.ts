@@ -1,6 +1,7 @@
 import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
+import { hitAt } from '../../../stories/pointer';
 import {
   SMALL_SCREEN,
   expectOnScreen,
@@ -131,7 +132,7 @@ export const Cancel = meta.story({
 export const SmallScreen = meta.story({
   ...SMALL_SCREEN,
   args: { mode: 'save' },
-  play: async ({ canvas, userEvent, step }) => {
+  play: async ({ canvas, canvasElement, userEvent, step }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Save…' }));
     const field = await canvas.findByLabelText('Save as');
     await waitFor(() => expect(field).toHaveFocus());
@@ -141,6 +142,13 @@ export const SmallScreen = meta.story({
 
     await step('Everything but the files is on the screen', async () => {
       await expectOnScreen(title, field, cancel, save);
+    });
+
+    await step('The scroll bar of the files is under the pointer', async () => {
+      const bar = canvasElement.querySelector('.files > .bar')!;
+      const { left, top, width, height } = bar.getBoundingClientRect();
+      const hit = hitAt({ clientX: left + width / 2, clientY: top + height / 2 });
+      await expect(bar.contains(hit)).toBe(true);
     });
 
     await step('Tab goes from the files to the name and the buttons', async () => {

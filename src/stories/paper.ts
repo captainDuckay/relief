@@ -32,6 +32,7 @@ export function paperMismatches(component: Element): string[] {
   const tile = tileGeometry(readPitch(tiles as HTMLElement), devicePixelRatio).cssTile;
   const columns = Array.from({ length: Math.round(box.width / tile) }, (_, x) => x);
   const rows = Array.from({ length: Math.round(box.height / tile) }, (_, y) => y);
+  if (!rows.length) return ['no tiles drawn'];
   const middle = (x: number, y: number): ClientPoint => ({
     clientX: box.left + (x + 0.5) * tile,
     clientY: box.top + (y + 0.5) * tile,

@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -17,6 +19,7 @@ import { ReliefTiles } from '../tiles/tiles';
 import {
   indexAtPoint,
   layoutLines,
+  lineBoxOf,
   lineOf,
   offsetInLine,
   textAreaBitmap,
@@ -57,10 +60,12 @@ export class ReliefTextArea {
   private readonly native = viewChild.required<ElementRef<HTMLTextAreaElement>>('native');
   private readonly tiles = viewChild(ReliefTiles);
 
+  readonly #injector = inject(Injector);
   readonly #host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   readonly #space = measureInTiles(this.#host, inject(ReliefEnvironment));
   readonly #focused = signal(false);
   readonly #selection = signal<readonly [number, number]>([0, 0]);
+  readonly #caret = signal(0);
   readonly #caretOn = signal(true);
   #dragging = false;
   #dragAnchor = 0;
@@ -75,6 +80,9 @@ export class ReliefTextArea {
   readonly #width = computed(() => Math.max(MIN_WIDTH, this.#space()[0]));
   readonly #lines = computed(() => layoutLines(this.value(), this.#width()));
 
+  protected readonly _caretLine = computed(() =>
+    lineBoxOf(this.#lines(), this.#caret(), this.rows()),
+  );
   protected readonly _bitmap = computed(() =>
     textAreaBitmap({
       width: this.#width(),
@@ -91,42 +99,47 @@ export class ReliefTextArea {
   protected _onInput(): void {
     this.value.set(this.native().nativeElement.value);
     this.#goalX = null;
-    this._syncSelection();
+    this.#syncSelection();
+    this.#revealCaret();
   }
 
   protected _onFocus(): void {
     this.#focused.set(true);
-    this._syncSelection();
+    this.#syncSelection();
   }
 
   protected _onBlur(): void {
     this.#focused.set(false);
   }
 
-  protected _syncSelection(): void {
-    const field = this.native().nativeElement;
-    this.#selection.set([field.selectionStart, field.selectionEnd]);
-    this.#caretOn.set(true);
+  /** Catches up with a selection the browser changed by itself; selecting everything scrolls nowhere. */
+  protected _followSelection(): void {
+    const [start, end] = this.#selection();
+    this.#syncSelection();
+    const [newStart, newEnd] = this.#selection();
+    const changed = newStart !== start || newEnd !== end;
+    const everything = newStart === 0 && newEnd === this.value().length;
+    if (this.#focused() && changed && !everything) this.#revealCaret();
   }
 
   protected _onPointerDown(event: PointerEvent): void {
     if (event.button !== 0) return;
     event.preventDefault();
     const field = this.native().nativeElement;
-    field.focus();
+    field.focus({ preventScroll: true });
     const at = this.#indexAt(event);
     this.#dragAnchor = event.shiftKey ? field.selectionStart : at;
     field.setSelectionRange(Math.min(this.#dragAnchor, at), Math.max(this.#dragAnchor, at));
     this.#host.setPointerCapture?.(event.pointerId);
     this.#dragging = true;
     this.#goalX = null;
-    this._syncSelection();
+    this.#syncSelection();
   }
 
   protected _onPointerMove(event: PointerEvent): void {
     if (!this.#dragging) return;
     this.#selectBetween(this.#dragAnchor, this.#indexAt(event));
-    this._syncSelection();
+    this.#syncSelection();
   }
 
   protected _endDrag(): void {
@@ -135,6 +148,7 @@ export class ReliefTextArea {
 
   /** Home, End and the up and down arrows follow the tiled lines, not the hidden field's. */
   protected _onKey(event: KeyboardEvent): void {
+    if (event.repeat) this._followSelection();
     const edge = LINE_EDGE_KEYS[event.key];
     const step = LINE_STEP_KEYS[event.key];
     if (edge && !event.metaKey && !event.ctrlKey) {
@@ -176,7 +190,24 @@ export class ReliefTextArea {
     } else {
       field.setSelectionRange(target, target);
     }
-    this._syncSelection();
+    this.#syncSelection();
+    this.#revealCaret();
+  }
+
+  #syncSelection(): void {
+    const field = this.native().nativeElement;
+    this.#selection.set([field.selectionStart, field.selectionEnd]);
+    this.#caret.set(this.#head());
+    this.#caretOn.set(true);
+  }
+
+  /** Scrolls the caret's line into view, once the field has moved to it. */
+  #revealCaret(): void {
+    const field = this.native().nativeElement;
+    afterNextRender(
+      { read: () => field.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }) },
+      { injector: this.#injector },
+    );
   }
 
   #selectBetween(anchor: number, head: number): void {

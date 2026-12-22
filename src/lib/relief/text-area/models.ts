@@ -5,6 +5,12 @@ export interface TextLine {
   readonly text: string;
 }
 
+/** Where a line sits in the area, in percent of the area's height. */
+export interface LineBox {
+  readonly top: number;
+  readonly height: number;
+}
+
 /** Everything a text area draws, already resolved from its inputs and state. */
 export interface TextAreaDrawing {
   readonly width: number;

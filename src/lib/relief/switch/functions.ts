@@ -1,5 +1,5 @@
 import { FOCUS_MARGIN, FONT_METRICS } from '../core/constants';
-import { dither, focusRing } from '../core/draw';
+import { contentInk, dither, focusRing } from '../core/draw';
 import { drawText, measureText } from '../core/font';
 import { Bitmap } from '../core/raster';
 import { SwitchDrawing } from './models';
@@ -43,8 +43,11 @@ export function drawSwitch(control: SwitchDrawing): Bitmap {
     b.frameRound(m, m, TRACK_W, TRACK_H, r, 1);
     b.disc(cx, cy, diameter / 2);
   }
-  if (label) drawText(b, label, m + TRACK_W + LABEL_GAP, m + (TRACK_H - FONT_METRICS.ascent) / 2);
   if (control.disabled) dither(b, 0, 0, b.width, b.height);
+  if (label)
+    drawText(b, label, m + TRACK_W + LABEL_GAP, m + (TRACK_H - FONT_METRICS.ascent) / 2, {
+      ink: contentInk(control.disabled),
+    });
   if (control.focusVisible) focusRing(b, m, m, TRACK_W, TRACK_H, r);
   return b;
 }

@@ -1,5 +1,5 @@
 import type { ValidationError } from '@angular/forms/signals';
-import { dither } from '../core/draw';
+import { contentInk, dither, inkBlit } from '../core/draw';
 import { drawText, measureText } from '../core/font';
 import { FONT_METRICS, ICON_SIZE } from '../core/constants';
 import { icon } from '../core/icons';
@@ -95,7 +95,7 @@ function drawLabel(b: Bitmap, f: TextFieldDrawing, capTop: number, thickness: nu
   const x = Math.round(f.insets.text + (PAD - f.insets.text) * f.lift);
   if (f.lift > NOTCH_OPENS_AT)
     b.fillRect(x - 2, 0, measureText(f.label) + 4, FRAME_TOP + thickness, 0);
-  drawText(b, f.label, x, y);
+  drawText(b, f.label, x, y, { ink: contentInk(f.disabled) });
 }
 
 function drawSelection(
@@ -118,12 +118,13 @@ function drawSelection(
 }
 
 function drawSupport(b: Bitmap, f: TextFieldDrawing): void {
+  const ink = contentInk(f.disabled);
   let x = PAD;
   if (f.error) {
-    b.blit(icon('warning'), PAD, SUPPORT_TOP);
+    inkBlit(b, icon('warning'), PAD, SUPPORT_TOP, ink);
     x += ICON_SIZE + ICON_GAP;
   }
-  drawText(b, f.support, x, SUPPORT_TOP + 2, { clipRight: f.width });
+  drawText(b, f.support, x, SUPPORT_TOP + 2, { clipRight: f.width, ink });
   if (!f.error) b.quieten(x, SUPPORT_TOP + 2, f.width - x, FONT_METRICS.glyphHeight);
 }
 
@@ -132,19 +133,22 @@ export function textFieldBitmap(f: TextFieldDrawing): Bitmap {
   const b = new Bitmap(width, f.height);
   const thickness = (f.focused || f.error) && !f.search ? 2 : 1;
   const capTop = FRAME_TOP + (FRAME_HEIGHT - FONT_METRICS.ascent) / 2;
+  const ink = contentInk(f.disabled);
 
   drawFrame(b, f, thickness);
+  if (f.disabled) dither(b, 0, 0, width, b.height);
   drawLabel(b, f, capTop, thickness);
-  if (f.icon) b.blit(icon(f.icon), insets.icon, FRAME_TOP + (FRAME_HEIGHT - ICON_SIZE) / 2);
+  if (f.icon)
+    inkBlit(b, icon(f.icon), insets.icon, FRAME_TOP + (FRAME_HEIGHT - ICON_SIZE) / 2, ink);
   if (f.clearBox) {
     const x = width - CLEAR_SIZE - CLEAR_MARGIN;
     const y = FRAME_TOP + (FRAME_HEIGHT - CLEAR_SIZE) / 2;
-    b.blit(icon('close'), x + 2, y + 2);
+    inkBlit(b, icon('close'), x + 2, y + 2, ink);
   }
 
   const clip = { left: insets.text, right: width - insets.end + 2 };
   const x0 = insets.text - f.scroll;
-  const clipping = { clipLeft: clip.left, clipRight: clip.right };
+  const clipping = { clipLeft: clip.left, clipRight: clip.right, ink };
   if (f.text) {
     drawText(b, f.text, x0, capTop, clipping);
   } else if (f.placeholder && (f.lift > PLACEHOLDER_SHOWS_AT || f.search)) {
@@ -153,6 +157,5 @@ export function textFieldBitmap(f: TextFieldDrawing): Bitmap {
   }
   if (f.focused) drawSelection(b, f, x0, capTop, clip);
   if (f.support) drawSupport(b, f);
-  if (f.disabled) dither(b, 0, 0, width, b.height);
   return b;
 }

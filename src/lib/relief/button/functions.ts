@@ -1,5 +1,12 @@
 import { FOCUS_MARGIN, FONT_METRICS, ICON_SIZE, PATTERNS } from '../core/constants';
-import { contentWidth, dither, drawContent, fillRoundPattern, focusRing } from '../core/draw';
+import {
+  contentInk,
+  contentWidth,
+  dither,
+  drawContent,
+  fillRoundPattern,
+  focusRing,
+} from '../core/draw';
 import { Bitmap } from '../core/raster';
 import { BUTTON_SIZES } from './constants';
 import { ButtonDrawing } from './models';
@@ -34,18 +41,18 @@ export function drawButton(button: ButtonDrawing): Bitmap {
     if (variant === 'tonal')
       fillRoundPattern(b, m + 1, m + 1, w - 2, height - 2, radius - 1, PATTERNS.light);
   }
+  if (button.disabled) dither(b, 0, 0, b.width, b.height);
   drawContent(b, {
     label,
     icon,
     x: m + sidePad,
     capTop: iconOnly ? iconTop + ICON_OVERHANG : capTop,
-    ink: solid ? 0 : 1,
+    ink: solid ? 0 : contentInk(button.disabled),
     halo: variant === 'tonal' && !solid,
   });
   if (variant === 'text' && button.hovered && !solid) {
     b.dottedHline(m + sidePad, capTop + FONT_METRICS.glyphHeight, labelWidth);
   }
-  if (button.disabled) dither(b, 0, 0, b.width, b.height);
   if (button.focusVisible) focusRing(b, m, m, w, height, radius);
   return b;
 }

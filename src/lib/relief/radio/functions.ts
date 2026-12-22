@@ -1,5 +1,5 @@
 import { FOCUS_MARGIN, FONT_METRICS, PATTERNS } from '../core/constants';
-import { dither, patternIn } from '../core/draw';
+import { contentInk, dither, patternIn } from '../core/draw';
 import { drawText, measureText } from '../core/font';
 import { Bitmap } from '../core/raster';
 import { RadioOptionDrawing } from './models';
@@ -20,8 +20,10 @@ export function drawRadioOption(option: RadioOptionDrawing): Bitmap {
   else if (option.pressed) {
     b.blit(patternIn(new Bitmap(b.width, b.height).disc(c, c, r - 1), PATTERNS.gray), 0, 0);
   }
-  drawText(b, option.label, m + DOT + LABEL_GAP, m + (DOT - FONT_METRICS.ascent) / 2);
   if (option.disabled) dither(b, 0, 0, b.width, b.height);
+  drawText(b, option.label, m + DOT + LABEL_GAP, m + (DOT - FONT_METRICS.ascent) / 2, {
+    ink: contentInk(option.disabled),
+  });
   if (option.focusVisible) b.ring(c, c, r + 2, r + 1);
   return b;
 }

@@ -27,12 +27,13 @@ const meta = preview.meta({
     variant: 'filled',
     size: 'md',
     moreLabel: 'More ways to send',
+    disabled: false,
   },
   render: (args) => ({
     props: { ...args, items: ITEMS, onActivated, onSelected },
     template: `
       <div style="padding: calc(var(--rl-u) * 8) calc(var(--rl-u) * 8) calc(var(--rl-u) * 60); display: flex; gap: calc(var(--rl-u) * 8); justify-content: center">
-        <rl-split-button [label]="label" [icon]="icon" [variant]="variant" [size]="size" [moreLabel]="moreLabel"
+        <rl-split-button [label]="label" [icon]="icon" [variant]="variant" [size]="size" [moreLabel]="moreLabel" [disabled]="disabled"
           [items]="items" (activated)="onActivated()" (selected)="onSelected($event.value)" />
       </div>`,
   }),
@@ -61,6 +62,14 @@ export const Open = meta.story({
     await userEvent.keyboard('{ArrowDown}');
     await expect(canvas.getByRole('menuitem', { name: 'Send as Night' })).toHaveFocus();
     await expect(more).toHaveAttribute('aria-expanded', 'true');
+  },
+});
+
+export const Disabled = meta.story({
+  args: { variant: 'outlined', disabled: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Send' })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: 'More ways to send' })).toBeDisabled();
   },
 });
 

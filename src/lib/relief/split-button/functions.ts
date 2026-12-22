@@ -1,8 +1,17 @@
 import { FOCUS_MARGIN, FONT_METRICS, ICON_SIZE, PATTERNS } from '../core/constants';
-import { contentWidth, dither, drawContent, patternIn, roundSides } from '../core/draw';
+import {
+  contentInk,
+  contentWidth,
+  dither,
+  drawContent,
+  inkBlit,
+  patternIn,
+  roundSides,
+} from '../core/draw';
 import { icon } from '../core/icons';
 import { Bitmap } from '../core/raster';
 import { BUTTON_SIZES } from '../button/constants';
+import { PixelInk } from '../core/types';
 import { ButtonSize } from '../button/types';
 import { SplitButtonMetrics, SplitHalfState, SplitLeadDrawing, SplitMoreDrawing } from './models';
 
@@ -37,7 +46,7 @@ function drawHalf(
   left: number,
   right: number,
   on: boolean,
-  content: (b: Bitmap, ink: 0 | 1, halo: boolean) => void,
+  content: (b: Bitmap, ink: PixelInk, halo: boolean) => void,
 ): Bitmap {
   const { height } = SIZES[half.size];
   const m = FOCUS_MARGIN;
@@ -54,8 +63,8 @@ function drawHalf(
     }
     roundSides(b, m, m, w, height, left, right, 'frame');
   }
-  content(b, solid ? 0 : 1, variant === 'tonal' && !solid);
   if (half.disabled) dither(b, 0, 0, b.width, b.height);
+  content(b, solid ? 0 : contentInk(half.disabled), variant === 'tonal' && !solid);
   if (half.focusVisible) {
     const ringW = w + 2 * FOCUS_OUTSET;
     const ringH = height + 2 * FOCUS_OUTSET;
@@ -89,6 +98,6 @@ export function drawMoreHalf(more: SplitMoreDrawing): Bitmap {
     const y = FOCUS_MARGIN + Math.floor((height - ICON_SIZE) / 2);
     const glyph = open ? CHEVRON_UP : CHEVRON_DOWN;
     if (halo) b.blit(glyph.dilate(1), x - 1, y - 1, 'clear');
-    b.blit(glyph, x, y, ink ? 'or' : 'clear');
+    inkBlit(b, glyph, x, y, ink);
   });
 }

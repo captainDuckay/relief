@@ -31,7 +31,7 @@ Tiles are painted in a neutral gray and blended with `mix-blend-mode: multiply` 
 
 ## Quiet ink
 
-Secondary text, hints, placeholders and supporting lines are set in **quiet ink**: the same neutral gray, keeping only a share of its step away from the plane (towards white for multiplied ink, towards black for screened ink). The letters stay whole, the tiles still take the plane's hue, and nothing is faded with opacity. It is a lighter filter, not a colour.
+Secondary text, hints, placeholders, supporting lines and disabled text are set in **quiet ink**: the same neutral gray, keeping only a share of its step away from the plane (towards white for multiplied ink, towards black for screened ink). The letters stay whole, the tiles still take the plane's hue, and nothing is faded with opacity. It is a lighter filter, not a colour.
 
 Draw it by marking pixels quiet with `bitmap.quieten(x, y, w, h)`, or set `secondary` on `rl-text`. `--rl-ink-quiet` sets the share per tone: 0.75 on Deep and Pale, 0.85 on Night, so it never drops below 3:1. Relief Sans is bold with a 24-pixel cap height at the standard pitch, so it is large text in WCAG terms, where 3:1 is the AA bar.
 

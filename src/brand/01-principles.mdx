@@ -17,7 +17,7 @@ The three mistakes that break the look, each next to the right way. These are re
 A pixel is lit or it is not. There is no anti-aliasing, no opacity, no gradient inside a shape and no half-tone made of alpha. Gray comes from **dithering**: a pattern of lit and unlit pixels.
 
 - **Do** use the patterns: `gray` (50%), `light` (25%), `dust` (12.5%), `dark` (75%), `stripes`.
-- **Do** dither to say "unavailable". A disabled control has half its pixels removed.
+- **Do** dither to say "unavailable". A disabled control's shape has half its pixels removed. Its text on the plane keeps every pixel, in **quiet ink**, and so does a disabled menu item.
 - **Don't** dither text to make it secondary. Holes in two-pixel stems read as broken letters. Secondary text keeps every pixel and is set in **quiet ink** (see Colour).
 - **Don't** fade anything with opacity. Opacity also breaks the blend into the plane (see Engineering notes).
 

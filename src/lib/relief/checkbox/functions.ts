@@ -1,5 +1,5 @@
 import { FOCUS_MARGIN, FONT_METRICS, PATTERNS } from '../core/constants';
-import { dither, focusRing } from '../core/draw';
+import { contentInk, dither, focusRing } from '../core/draw';
 import { drawText, measureText } from '../core/font';
 import { Bitmap } from '../core/raster';
 import { CheckboxDrawing } from './models';
@@ -36,8 +36,11 @@ export function drawCheckbox(checkbox: CheckboxDrawing): Bitmap {
     b.frameRound(m, m, BOX, BOX, BOX_RADIUS, 1);
     if (checkbox.pressed) b.fillPattern(m + 1, m + 1, BOX - 2, BOX - 2, PATTERNS.gray);
   }
-  if (label) drawText(b, label, m + BOX + LABEL_GAP, m + (BOX - FONT_METRICS.ascent) / 2);
   if (checkbox.disabled) dither(b, 0, 0, b.width, b.height);
+  if (label)
+    drawText(b, label, m + BOX + LABEL_GAP, m + (BOX - FONT_METRICS.ascent) / 2, {
+      ink: contentInk(checkbox.disabled),
+    });
   if (checkbox.focusVisible) focusRing(b, m, m, BOX, BOX, BOX_RADIUS);
   return b;
 }

@@ -23,8 +23,7 @@ varying vec2 v_coords;
 uniform vec2 cells;    // size of the bitmap with its margin, in tiles
 uniform float device;  // screen pixels per tile
 uniform vec3 tile;     // where a tile starts in its cell, its side and its corner radius, in tiles
-uniform vec4 near;     // contact shadow: offset, sigma and strength, in tiles
-uniform vec4 far;      // cast shadow, the same
+uniform vec4 shadow;   // offset, sigma and strength, in tiles
 uniform vec3 shade;
 uniform vec4 tones;    // ink, quiet ink, and 1 when ink lights the plane instead of darkening it, sink in tiles
 uniform vec4 edges;    // the light and dark edge of a large tile, for ink and for quiet ink
@@ -35,12 +34,10 @@ float texel(vec2 cell) {
     return floor(texture2D(tex, (cell + 0.5) / cells).r * 255.0 + 0.5);
 }
 
-// The share of a normal distribution below x.
-vec2 below(vec2 x) {
-    vec2 a = abs(x) * 0.70710678;
-    vec2 d = 1.0 + a * (0.278393 + a * (0.230389 + a * (0.000972 + a * 0.078108)));
-    d *= d;
-    return 0.5 + 0.5 * sign(x) * (1.0 - 1.0 / (d * d));
+// How much of a tile's shadow falls on the sample `n` tiles away. The library cuts it off at `reach`.
+float reach;
+float weight(float n) {
+    return abs(n) > reach ? 0.0 : exp(-0.5 * n * n / (shadow.z * shadow.z));
 }
 
 void main() {
@@ -57,30 +54,23 @@ void main() {
     }
     float down = up.y - cell.y - tile.x;
 
-    // Each shadow is the tiles blurred by a Gaussian: a sum over the tiles near enough to matter.
+    // The library blurs the layer with one sample per tile, and scales that up. The tiles are cut out of it.
     float dark = 0.0;
-    if (lit < 1.0 && near.w > 0.0) {
-        cell = floor(at);
-        float contact = 0.0;
-        float thrown = 0.0;
-        // As in the library: with gaps, a contact shadow falls on its own cell and the three below and right.
-        bool tight = near.z <= 0.46 && tile.y < 1.0;
-        for (int j = -3; j <= 2; j++) {
-            float y = cell.y + float(j) + tile.x;
-            vec2 wy = below(vec2(at.y - near.y - y, at.y - far.y - y) / vec2(near.z, far.z))
-                    - below(vec2(at.y - near.y - y - tile.y, at.y - far.y - y - tile.y) / vec2(near.z, far.z));
-            for (int i = -3; i <= 2; i++) {
-                if (texel(cell + vec2(float(i), float(j))) == 0.0) continue;
-                float x = cell.x + float(i) + tile.x;
-                vec2 wx = below(vec2(at.x - near.x - x, at.x - far.x - x) / vec2(near.z, far.z))
-                        - below(vec2(at.x - near.x - x - tile.y, at.x - far.x - x - tile.y) / vec2(near.z, far.z));
-                if (!tight || (i >= -1 && i <= 0 && j >= -1 && j <= 0)) contact += wx.x * wy.x;
-                thrown += wx.y * wy.y;
+    if (lit < 1.0 && shadow.w > 0.0) {
+        reach = clamp(ceil(3.0 * shadow.z), 1.0, 2.0);
+        float whole = weight(0.0) + 2.0 * (weight(1.0) + weight(2.0));
+        vec2 to = at - shadow.xy - 0.5;
+        vec2 first = floor(to);
+        to -= first;
+        for (int j = -2; j <= 3; j++) {
+            float wy = mix(weight(float(j)), weight(float(j) - 1.0), to.y);
+            if (wy == 0.0) continue;
+            for (int i = -2; i <= 3; i++) {
+                float wx = mix(weight(float(i)), weight(float(i) - 1.0), to.x);
+                if (wx > 0.0 && texel(first + vec2(float(i), float(j))) > 0.0) dark += wx * wy;
             }
         }
-        if (texel(cell) > 0.0) thrown = 0.0;
-        dark = 1.0 - (1.0 - min(contact, 1.0) * near.w) * (1.0 - min(thrown, 1.0) * far.w);
-        dark *= 1.0 - lit;
+        dark = min(dark / (whole * whole), 1.0) * shadow.w * (1.0 - lit);
     }
 
     float ink = kind > 1.0 ? tones.y : tones.x;

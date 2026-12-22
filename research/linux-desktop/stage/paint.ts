@@ -58,77 +58,45 @@ function tileMask(geo: TileGeometry): Uint8Array {
   return m;
 }
 
-/** A true Gaussian over the tiles' cells, for the cast shadow: a tile's profile, summed per row. */
-function trueBlur(
+/**
+ * The shadow of a layer: blurred with one sample per tile, then scaled up, as the library does it.
+ * That is the same for every tile, so one tile's profile per axis is enough.
+ */
+function layerShadow(
   out: Float32Array,
   W: number,
   H: number,
   bitmap: Bitmap,
   geo: TileGeometry,
-  sigma: number,
-  ox: number,
-  oy: number,
 ): void {
   const { width: bw, height: bh, data } = bitmap;
-  const d = geo.device;
-  const m = geo.margin;
-  const fill = tileFillFraction(geo);
-  const profile = (o: number) => {
-    const k = gaussianKernel(sigma, o);
-    const p = new Float32Array(d + 2 * k.radius);
-    for (let x = 0; x < d; x++) for (let i = 0; i < k.weights.length; i++) p[x + i] += k.weights[i];
-    return { p, r: k.radius };
+  const { device: d, gap, margin: m } = geo;
+  const { weights, radius } = gaussianKernel(geo.shadowBlur / 2 / d);
+  // A sample lies in the middle of its tile, not of its cell.
+  const centre = Math.floor(gap / 2) - gap / 2;
+  const profile = (offset: number) => {
+    const r = (radius + 1) * d + Math.ceil(Math.abs(offset + centre));
+    const p = new Float32Array(d + 2 * r);
+    for (let x = 0; x < p.length; x++) {
+      const at = (x - r + 0.5 - offset - centre) / d - 0.5;
+      const c = Math.floor(at);
+      const sample = (n: number) => weights[n + radius] ?? 0;
+      p[x] = sample(c) * (1 - at + c) + sample(c + 1) * (at - c);
+    }
+    return { p, r };
   };
-  const { p: px, r: rx } = profile(ox);
-  const { p: py, r: ry } = profile(oy);
+  const { p: px, r: rx } = profile(geo.shadowX);
+  const { p: py, r: ry } = profile(geo.shadowY);
   kernels.blur(
     out,
     new Float32Array(W),
     data as Uint8Array,
     px,
     py,
-    Float64Array.of(W, H, bw, bh, d, m, rx, ry, px.length, py.length, fill),
+    Float64Array.of(W, H, bw, bh, d, m, rx, ry, px.length, py.length, tileFillFraction(geo)),
   );
 }
 
-/** The contact shadow of tiles with gaps: each falls on its own cell and the three below and right. */
-function contactBlur(out: Float32Array, W: number, bitmap: Bitmap, geo: TileGeometry): void {
-  const { width: bw, height: bh, data } = bitmap;
-  const d = geo.device;
-  const mask = tileMask(geo);
-  const kx = gaussianKernel(geo.shadowBlur / 2, geo.shadowX);
-  const ky = gaussianKernel(geo.shadowBlur / 2, geo.shadowY);
-  const n = 2 * d;
-  const cell = new Float32Array(n * n);
-  const row = new Float32Array(d * n);
-  for (let y = 0; y < d; y++)
-    for (let x = 0; x < d; x++) {
-      const a = mask[y * d + x] / 255;
-      if (a)
-        for (let i = -kx.radius; i <= kx.radius; i++)
-          if (x + i >= 0 && x + i < n) row[y * n + x + i] += a * kx.weights[i + kx.radius];
-    }
-  for (let y = 0; y < d; y++)
-    for (let j = -ky.radius; j <= ky.radius; j++) {
-      if (y + j < 0 || y + j >= n) continue;
-      for (let x = 0; x < n; x++)
-        cell[(y + j) * n + x] += row[y * n + x] * ky.weights[j + ky.radius];
-    }
-  const m = geo.margin;
-  const H = bh * d + 2 * m;
-  for (let ty = 0; ty < bh; ty++)
-    for (let tx = 0; tx < bw; tx++) {
-      if (!data[ty * bw + tx]) continue;
-      for (let y = 0; y < n; y++) {
-        if (m + ty * d + y >= H) break;
-        const o = (m + ty * d + y) * W + m + tx * d;
-        const w = Math.min(n, W - m - tx * d);
-        for (let x = 0; x < w; x++) out[o + x] += cell[y * n + x];
-      }
-    }
-}
-
-const MAX_NEIGHBOURHOOD_SIGMA = 0.46;
 const MAX_RAMPS = 100;
 
 /** A gradient's colour part of the way down, as a pixel. */
@@ -156,7 +124,7 @@ function shadeAt(from: Colour, to: Colour, part: number): number {
 
 function spriteOf(t: TilePaint, withShadow: boolean): Sprite {
   const { bitmap, geo, colors } = t;
-  const key = `${geo.device}|${geo.gap}|${geo.shadowBlur}|${geo.castBlur}|${geo.margin}|${colors.cast}|${colors.shadow}`;
+  const key = `${geo.device}|${geo.gap}|${geo.shadowBlur}|${geo.margin}|${colors.shadow}`;
   let s = sprites.get(bitmap);
   if (s && s.key === key && (s.shadow || !withShadow)) return s;
   const d = geo.device;
@@ -167,23 +135,13 @@ function spriteOf(t: TilePaint, withShadow: boolean): Sprite {
   sprites.set(bitmap, s);
   if (!withShadow || !geo.shadowBlur) return s;
   const alpha = colour(colors.shadow)!.rgba[3];
-  const contact = new Float32Array(W * H);
-  const cast = new Float32Array(W * H);
-  const sigma = geo.shadowBlur / 2 / d;
-  if (sigma <= MAX_NEIGHBOURHOOD_SIGMA && geo.gap > 0) contactBlur(contact, W, bitmap, geo);
-  else trueBlur(contact, W, H, bitmap, geo, geo.shadowBlur / 2, geo.shadowX, geo.shadowY);
-  if (colors.cast > 0) trueBlur(cast, W, H, bitmap, geo, geo.castBlur / 2, geo.castX, geo.castY);
+  const blurred = new Float32Array(W * H);
+  layerShadow(blurred, W, H, bitmap, geo);
   const shadow = new Uint8Array(W * H);
   const { width: bw, height: bh, data } = bitmap;
-  // Nothing falls on a lit tile; in the gaps between tiles only the contact shadow does.
-  kernels.settle(
-    shadow,
-    contact,
-    cast,
-    data as Uint8Array,
-    s.tile,
-    Float64Array.of(W, H, bw, bh, d, m, alpha, Math.min(1, colors.cast)),
-  );
+  // The shadow lies on the plane, so the gaps between tiles show it and the tiles do not.
+  const sizes = Float64Array.of(W, H, bw, bh, d, m, alpha);
+  kernels.settle(shadow, blurred, data as Uint8Array, s.tile, sizes);
   s.shadow = shadow;
   return s;
 }

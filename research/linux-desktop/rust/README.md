@@ -6,8 +6,8 @@ in other directions, with two preferences: Rust over other languages, and newer 
 
 **The Angular library can stay the only source of Relief, inside a Rust desktop.** One Rust program is
 the Wayland compositor. It runs the real, unmodified Angular components in V8, and draws them with a
-shader. A change in the library is on the Linux desktop after a rebuild of the bundle, with no work on the
-Linux side.
+shader. A change to a component is on the Linux desktop after a rebuild of the bundle. A change to how the
+library paints a tile has to be [followed by hand](#following-the-library-measured).
 
 ![The Angular desktop in the Rust compositor, with a terminal in a Relief window](../pictures/rust-angular.png)
 
@@ -26,17 +26,18 @@ All three were built, at least in part, and measured:
    Components' behaviour is still written twice. ([`shared/`](shared))
 3. **Two versions.** The Linux desktop is written again in Rust. ([`desk/`](desk))
 
-**The [recommendation](#recommendation) is option 1.** It is the only one where the two cannot drift
-apart, and it looks the most like Relief. Its price is memory, and about a second to start.
+**The [recommendation](#recommendation) is option 1.** It is the only one where the components cannot
+drift apart, and it looks the most like Relief. Its price is memory, and about a second to start.
 
 ### Is it still Relief?
 
 | Measure                                              | 1. Angular          | 2. Shared drawing | 3. Two versions |
 | ---------------------------------------------------- | ------------------- | ----------------- | --------------- |
 | Scenes of the desktop demo it can play               | 13 of 13            | not a desktop yet | 1 of 13         |
-| Pixels like Chromium, mean of those scenes           | 99.13%              |                   | 98.29%          |
-| Pixels like Chromium, lock screen only               | 97.81%              |                   | 98.29%          |
-| Brightness of the gap between tiles (Chromium: 193)  | 194                 |                   | 186             |
+| Pixels like Chromium, mean of those scenes           | 99.67%              |                   | 96.06%          |
+| Pixels like Chromium, lock screen only               | 98.70%              |                   | 96.06%          |
+| Pixels like Chromium at normal density, mean         | 99.97%              |                   | not measured    |
+| Brightness of the gap between tiles (Chromium: 212)  | 213                 |                   | 186             |
 | Drawing functions of the library that it has         | 40 of 40            | 7 of 40           | 7 of 40         |
 | Components' behaviour (focus, dialogs, menus, forms) | The library's       | Written twice     | Written twice   |
 | One line changed in the library's window             | On Linux in seconds | Written in Rust   | Nothing happens |
@@ -50,10 +51,34 @@ Building the bundle for option 1 took 2.3 seconds. For option 3, the parity test
 drawings as different, and somebody would then have to change the Rust by hand.
 
 New components arrive the same way. The showcase page had never run outside a browser. In option 1's engine,
-112 of its 122 drawings are where Chromium has them, with 98.9% of their pixels the same. 20 of 23 kinds
+112 of its 122 drawings are where Chromium has them, with 99.7% of their pixels the same. 20 of 23 kinds
 of component are all in place, such as tabs, sliders, chips, text fields and the time picker. The other
 10 drawings are in the tilted picture at the top, which needs a 3D transform that Stage does not have.
 **That is the limit of option 1:** a new component works if it uses only the CSS and DOM that Stage knows.
+
+### Following the library, measured
+
+The same day, the library got its gaps back on every screen
+([#36](https://github.com/captainDuckay/relief/issues/36)) and a new, softer shadow. That was a real test of
+"the library is the only source":
+
+| Change in the library                      | Option 1                       | Option 3           |
+| ------------------------------------------ | ------------------------------ | ------------------ |
+| A tile is at least 4 pixels, 1 of it space | Came by itself                 | Had its own rule   |
+| Full brightness at start                   | Came by itself                 | No such setting    |
+| The dock no longer hides windows           | Came by itself                 | Has its own dock   |
+| One soft shadow, in the library's painter  | By hand: 73 lines in, 137 out  | Not done           |
+| Lock screen, before and after              | 97.81% to 98.70%, once by hand | 98.29% to 96.06%   |
+| How you find out                           | The bundle does not build      | Only by scoring it |
+
+The shadow is the exception because Stage and the shader stand in for one file of the library,
+[`core/painter.ts`](../../../src/lib/relief/core/painter.ts). **What a component draws arrives by itself; how a
+tile is painted does not.** The parity test of option 3 still says that all 372 drawings are the same, since it
+compares which tiles are on and not how they look.
+
+The menu bar of option 1 at normal density, before and after:
+
+![The menu bar at normal density: flat before, tiles with space between them after](../pictures/rust-normal.png)
 
 ### What it costs
 
@@ -63,23 +88,24 @@ window, move over the dock, use a menu. These are medians, at 2560 by 1600.
 | Measure                              | 1. Angular | 3. Two versions |
 | ------------------------------------ | ---------- | --------------- |
 | Program size                         | 53 MB      | 4.7 MB          |
-| First frame                          | 1.2 s      | 0.33 s          |
-| Memory at the lock screen            | 324 MB     | 174 MB          |
-| Memory at the end                    | 354 MB     | 200 MB          |
-| CPU at rest                          | 3.4%       | 0%              |
-| Dragging: the shell's work per frame | 1.9 ms     | 0.03 ms         |
-| Dragging: drawing per frame          | 9.5 ms     | 20 ms           |
-| Dock: the shell's work per frame     | 19 ms      | 0.7 ms          |
-| Dock: drawing per frame              | 19 ms      | 110 ms          |
+| First frame                          | 1.3 s      | 0.32 s          |
+| Memory at the lock screen            | 310 MB     | 170 MB          |
+| Memory at the end                    | 360 MB     | 176 MB          |
+| CPU at rest                          | 3.2%       | 0%              |
+| Dragging: the shell's work per frame | 1.8 ms     | 0.03 ms         |
+| Dragging: drawing per frame          | 9.1 ms     | 20 ms           |
+| Dock: the shell's work per frame     | 18 ms      | 0.7 ms          |
+| Dock: drawing per frame              | 18 ms      | 108 ms          |
 
 - **Drawing is not a fair race.** Option 1 keeps tiles it has drawn and copies them; option 3 does not yet, but
-  could. Without that, option 1 took 167 ms per frame while dragging. A GPU changes all these numbers.
-- **The shell's work is the real difference.** Moving over the dock is the slowest thing found: 19 ms of
+  could. Without that, option 1 took 167 ms per frame while dragging,
+  before the new shadow. A GPU changes all these numbers.
+- **The shell's work is the real difference.** Moving over the dock is the slowest thing found: 18 ms of
   JavaScript is over the 16.7 ms that a frame has at 60 Hz, so it would drop frames on a GPU too.
   Dragging is well inside.
 - **Two thirds of the CPU at rest comes from the library.** A drawing that is created but not yet on the page
   [asks for a new frame, 60 times a second](../../../src/lib/relief/tiles/tiles.ts), for as long as it takes.
-  The lock screen has such drawings. It happens in browsers too. With that line off, 3.4% became 1.1%.
+  The lock screen has such drawings. It happens in browsers too. With that line off, an earlier 3.4% became 1.1%.
 - **Memory:** V8 with its usual settings took about 80 MB more.
 
 Compared with the browser, with the same page and no terminal, since a page cannot host one:
@@ -87,16 +113,18 @@ Compared with the browser, with the same page and no terminal, since a page cann
 | Measure                   | 1. Angular | Chromium in `cage` |
 | ------------------------- | ---------- | ------------------ |
 | Processes                 | 1          | 9                  |
-| Memory at the lock screen | 334 MB     | 1,011 MB           |
-| CPU at rest               | 3.6%       | 7.8%               |
-| CPU time, dragging        | 8.7 s      | 3.5 s              |
-| CPU time, along the dock  | 2.6 s      | 2.2 s              |
-| CPU time, in a menu       | 3.8 s      | 0.6 s              |
+| Memory at the lock screen | 320 MB     | 984 MB             |
+| CPU at rest               | 3.2%       | 7.5%               |
+| CPU time, dragging        | 8.2 s      | 3.5 s              |
+| CPU time, along the dock  | 2.4 s      | 2.0 s              |
+| CPU time, in a menu       | 3.3 s      | 0.6 s              |
 
 Chromium is better at drawing without a GPU. The shader is made for a GPU, and here it runs on the CPU.
 
-At the first round's size (1280 by 800, normal density) option 1 used 252 MB at the lock screen and option 3 134 MB.
-The first round's compiled Angular shell used 102 MB there, painting on the CPU without OpenGL.
+On a screen of normal density (1707 by 1067, the same desktop with tiles of 4 pixels) option 1 used 273 MB at the
+lock screen, and 1.7 ms of work and 6.8 ms of drawing per frame while dragging. Before the update, at the first
+round's 1280 by 800, it used 252 MB and option 3 134 MB. The first round's compiled Angular shell used 102 MB
+there, painting on the CPU without OpenGL.
 
 ### What sharing the drawing code would give
 
@@ -120,29 +148,30 @@ the scores did not notice.
 
 ![The menu bar enlarged: flat tiles, then tiles of 4 and 6 pixels with their gap](../pictures/tile-gap.png)
 
-The cause is not the rendering engine. The library picks a tile's look by its size in device pixels,
-and [below 5 it draws no gap](../../../src/brand/03-grid-and-scale.mdx). The tests ran at normal
-density, where a tile is 3 pixels: the first strip. On a screen of double density it is 6, with a gap
-of 1: the last strip. Chromium does the same, so a picture without gaps could still score 98%.
+The cause was not the rendering engine. The library picks a tile's look by its size in device pixels,
+and below 5 it drew no gap. The tests ran at normal
+density, where a tile was 3 pixels: the first strip. On a screen of double density it is 6, with a gap
+of 1: the last strip. Chromium did the same, so a picture without gaps could still score 98%.
 
-These are the rules now. Option 3 follows them all. Option 1 shows what the library decides, so it has its gaps
-at double density, but **is flat on a screen of normal density until
-[#36](https://github.com/captainDuckay/relief/issues/36) is fixed** in the library:
+**This is fixed in the library now** ([#36](https://github.com/captainDuckay/relief/issues/36)), and
+[its rules](../../../src/brand/03-grid-and-scale.mdx) promise the gap on every screen. So option 1 has it at
+normal density too. The rules for a desktop:
 
 1. **A tile is never flat.** It has at least 1 pixel of space, and is at least 4 pixels wide (the
    middle strip). On a 1080p screen that gives 480 by 270 tiles, more than the 427 by 267 of the
    demo at 1280 by 800. The tile grows with the screen's density: 6 pixels at double.
 2. **A tile is a whole number of device pixels, and its picture is never scaled.** The compositor
    owns the pixels, so it can promise this. A browser has to live with the page's zoom.
-3. **Large tiles keep their craft:** rounded corners, a light top edge, a dark bottom edge, and a
-   shadow for each tile. The first version of the shader lacked the edges.
+3. **Large tiles keep their craft:** rounded corners, a light top edge and a dark bottom edge. The
+   first version of the shader lacked the edges.
 4. **Judge and score at double density,** and look at a part of the picture enlarged.
 
 The settings and the dock four times enlarged, with Chromium on the left and option 1 on the right:
 
 ![Tiles in Chromium and in the Angular desktop in Rust](../pictures/rust-angular-tiles.png)
 
-The large tiles of the lock screen, with Chromium on the left and option 3 on the right:
+The large tiles of the lock screen, with Chromium on the left and option 3 on the right. Both have the library's
+old shadow, which made the gaps darker:
 
 ![Tiles of the lock screen in Chromium and in the Rust desktop](../pictures/rust-tiles.png)
 
@@ -150,9 +179,8 @@ An ordinary 1080p screen with tiles of 4 pixels, in option 3:
 
 ![The Rust desktop at 1920 by 1080](../pictures/rust-1080p.png)
 
-Rule 1 departs from the library, which is flat on such a screen in the browser too. At 4 pixels the
-ink covers 56% of its tile, against 69% at 6, so text looks lighter. The everyday ink, darker than the
-demo's ambient ink, makes up for some of it. It has not been judged on a real 1080p screen.
+At 4 pixels the
+ink covers 56% of its tile, against 69% at 6, so text looks lighter. It has not been judged on a real 1080p screen.
 
 ## The directions
 
@@ -180,8 +208,8 @@ It has three parts:
 **The port draws the same.** A script draws 372 things in TypeScript and in Rust and compares them,
 and every bitmap is the same.
 
-**The screen is nearly the same.** At double density, the lock screen has 98.3% of its pixels like
-Chromium's, by the same rule as the first round (every channel within 6 of 255), and no channel is
+**The screen was nearly the same** before the library's new shadow, and is at 96.1% since. The rest of this part is
+from before. At double density, the lock screen had 98.3% of its pixels like Chromium's, by the same rule as the first round (every channel within 6 of 255), and no channel is
 more than 36 off. What differs is mostly shadow, which the library approximates and the shader
 computes exactly. Parts of the desktop, in the demo's ambient ink:
 
@@ -242,12 +270,13 @@ Smithay compositor whose panel is a page in Servo. Worth watching, too early to 
 - **`angular/src/shell.rs`** gives input to the page, and does what the page asks: start a program, focus it,
   resize it, close it.
 
-It is about 1,745 lines of Rust, shaders and JavaScript, plus Stage (4,434 lines). Option 3 is
+It is about 1,730 lines of Rust, shaders and JavaScript, plus Stage (4,386 lines). Option 3 is
 2,304 lines, with 7 of the 40 drawing functions and hardly any behaviour. Option 1's code grows with the
-CSS that the library uses, option 3's with every component.
+CSS that the library uses and with its painter, option 3's with every component.
 
 Known faults: the lock and sign-in screens sit one pixel (half a logical one) higher than in Chromium, because
-Stage rounds a centred column differently. That is why those two scenes score 97.8% and 97.1%, and the rest 99.2% or more.
+Stage rounds a centred column differently. That is why those two scenes score 98.7% and 98.1%, and the rest 99.7% or more. At normal density all 13 have
+99.8% or more.
 
 ### L. A JavaScript engine written in Rust
 
@@ -305,7 +334,7 @@ Take option 1: Smithay, with the Angular library in V8, in place of River and th
 | State                         | Built, nested                        | Not built                                |
 
 Choose option 3 only if 150 MB of memory and a second at start matter more than one Relief. The two can also be mixed:
-option 3's port is a way to make a slow part fast later, and `parity.sh` tells when it draws something else.
+option 3's port is a way to make a slow part fast later, and `parity.sh` tells when it draws other tiles.
 
 Newest over oldest, concretely:
 
@@ -317,15 +346,14 @@ Newest over oldest, concretely:
 
 Next steps, in order. Each one can stop the plan cheaply:
 
-1. **[#36](https://github.com/captainDuckay/relief/issues/36), in the library:** no tile without a gap. Linux gets it by itself.
-2. **Real hardware.** Swap the nested backend for Smithay's
+1. **Real hardware.** Swap the nested backend for Smithay's
    [DRM backend](https://docs.rs/smithay/latest/smithay/backend/drm/index.html), and start it from a
    text console on a Linux machine. Run `compare/session.sh` there. This is the largest risk.
-3. **A shell that survives.** Split it in two programs, compositor and shell, or decide that a crash
+2. **A shell that survives.** Split it in two programs, compositor and shell, or decide that a crash
    may end the session. This is hard to change later.
-4. **The dock under 16 ms.** When the pointer enters an icon, Stage works out all styles and places
+3. **The dock under 16 ms.** When the pointer enters an icon, Stage works out all styles and places
    everything again.
-5. **A week of real use** in place of the current desktop.
+4. **A week of real use** in place of the current desktop.
 
 ## What is missing
 
@@ -345,7 +373,8 @@ From this folder. The first four need Docker and Node; `<page>` is what `ng buil
 
 ```sh
 ./compare/run.sh <page>   # builds everything, and measures it as above in about 15 minutes
-./angular/scenes.sh       # then: the 13 scenes in option 1. Score them with ../score/pictures.mjs
+./angular/scenes.sh       # then: the 13 scenes in option 1, or `scenes.sh 1` at normal density. Score them
+                          # with ../score/pictures.mjs
 ./run.sh                  # option 3: builds it and plays a session; pictures land in dist/
 DESK_SCALE=1 MODE=1920x1080 ./run.sh   # the same on an ordinary screen
 ./parity.sh               # draws 372 things in TypeScript and Rust, and compares them (needs Rust)

@@ -1,12 +1,12 @@
 // Scores pictures of the scenes against Chromium's, by the rule of `stage.mjs`. usage: pictures.mjs <ref dir> <dir>
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { SCENES } from './scenes.mjs';
+import { scenes } from './scenes.mjs';
 import { readPng } from './png.mjs';
 
 const [ref, dir] = process.argv.slice(2);
 const scores = [];
-for (const { name } of SCENES) {
+for (const { name } of scenes(1).SCENES) {
   const file = join(dir, `${name}.png`);
   if (!existsSync(file)) continue;
   const [a, b] = [join(ref, `${name}.png`), file].map((f) => readPng(f).rgba);

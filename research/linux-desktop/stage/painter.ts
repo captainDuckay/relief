@@ -41,8 +41,7 @@ function colorsOf(style: Style): TileColors {
     quiet: quietInk(ink, share, blend),
     quietHighlight: quietInk(highlight, share, blend),
     quietLowlight: quietInk(lowlight, share, blend),
-    shadow: read('--rl-shadow-color', 'rgba(16, 0, 40, 0.42)'),
-    cast: Number.parseFloat(read('--rl-cast-strength', '0.5')),
+    shadow: read('--rl-shadow-color', 'rgba(16, 0, 40, 0.14)'),
   };
 }
 

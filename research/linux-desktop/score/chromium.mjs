@@ -3,8 +3,9 @@ import { chromium } from '../../../node_modules/playwright/index.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
-import { NOW, SCENES, SIZE } from './scenes.mjs';
+import { NOW, scenes } from './scenes.mjs';
 const [root, out, dpr = '1'] = process.argv.slice(2);
+const { SCENES, SIZE } = scenes(Number(dpr));
 mkdirSync(out, { recursive: true });
 const T = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
 const srv = createServer((q, r) => {

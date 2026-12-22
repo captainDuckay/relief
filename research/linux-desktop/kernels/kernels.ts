@@ -191,11 +191,10 @@ export function blur(
   }
 }
 
-/** Joins the contact and the cast shadow into one coverage per pixel, and clears it under lit tiles. */
+/** Turns a blurred layer into its shadow: one coverage per pixel, with the tiles cut out. */
 export function settle(
   shadow: Uint8Array,
-  contact: Float32Array,
-  cast: Float32Array,
+  blurred: Float32Array,
   bitmap: Uint8Array,
   tile: Uint8Array,
   p: Float64Array,
@@ -206,20 +205,16 @@ export function settle(
     bh: i32 = p[3],
     d: i32 = p[4],
     m: i32 = p[5];
-  const alpha: f64 = p[6],
-    share: f64 = p[7];
-  for (let i: i32 = 0; i < W * H; i++) {
-    const a: f64 = Math.min(1, contact[i]) * alpha;
-    const b: f64 = Math.min(1, cast[i]) * alpha * share;
-    shadow[i] = Math.round(255 * (a + b * (1 - a)));
-  }
+  const alpha: f64 = p[6];
+  for (let i: i32 = 0; i < W * H; i++)
+    shadow[i] = Math.round(255 * Math.min(1, blurred[i]) * alpha);
   for (let ty: i32 = 0; ty < bh; ty++)
     for (let tx: i32 = 0; tx < bw; tx++) {
       if (bitmap[ty * bw + tx] === 0) continue;
       for (let y: i32 = 0; y < d; y++) {
         const o: i32 = (m + ty * d + y) * W + m + tx * d;
         for (let x: i32 = 0; x < d; x++)
-          shadow[o + x] = Math.round((255 - tile[y * d + x]) * Math.min(1, contact[o + x]) * alpha);
+          shadow[o + x] = Math.round((255 - tile[y * d + x]) * Math.min(1, blurred[o + x]) * alpha);
       }
     }
 }

@@ -1,9 +1,10 @@
 // Renders every scene on the stage and scores it against Chromium. usage: stage.mjs <desk.js> <ref dir> <out dir> [dpr]
 import { mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { NOW, SCENES, SIZE } from './scenes.mjs';
+import { NOW, scenes } from './scenes.mjs';
 import { readPng, writePng } from './png.mjs';
 const [desk, ref, out, dpr = '1'] = process.argv.slice(2);
+const { SCENES, SIZE } = scenes(Number(dpr));
 mkdirSync(out, { recursive: true });
 const real = performance.now.bind(performance),
   started = real();

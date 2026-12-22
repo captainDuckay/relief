@@ -1,7 +1,7 @@
 // Puts the compiled pixel loops in the place of the TypeScript ones.
 import { dlopen } from 'node:ffi';
 
-const TAKES = { shade: 4, ink: 5, veil: 2, lay: 4, blur: 6, settle: 6 };
+const TAKES = { shade: 4, ink: 5, veil: 2, lay: 4, blur: 6, settle: 5 };
 export function useNative(kernels, library) {
   const wanted = {};
   for (const [name, n] of Object.entries(TAKES))
@@ -16,5 +16,5 @@ export function useNative(kernels, library) {
   kernels.veil = (a, p) => kernel_veil(a, p.buffer);
   kernels.lay = (a, b, c, p) => kernel_lay(a, b, c, p.buffer);
   kernels.blur = (a, b, c, d, e, p) => kernel_blur(a, b, c, d, e, p.buffer);
-  kernels.settle = (a, b, c, d, e, p) => kernel_settle(a, b, c, d, e, p.buffer);
+  kernels.settle = (a, b, c, d, p) => kernel_settle(a, b, c, d, p.buffer);
 }

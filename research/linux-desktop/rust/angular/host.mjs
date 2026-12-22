@@ -1,7 +1,8 @@
 // Runs beside Angular in V8. It turns each frame into a list for `scene.rs`, and input into events for the page.
 // `native` and the calls on `host` are the whole border between the two languages.
 import { Stage, applications, boot, server } from 'desk';
-import { NOW, SCENES } from '../../score/scenes.mjs';
+import { NOW, scenes } from '../../score/scenes.mjs';
+import { tileFillFraction } from '../../../../src/lib/relief/core/functions';
 
 const { native } = globalThis;
 const LEFT = 0x110,
@@ -14,7 +15,7 @@ const FILL = 1,
   SURFACE = 3,
   VEIL = 4;
 /** Numbers per step. `scene.rs` reads the same places. */
-const STEP = 40;
+const STEP = 32;
 const LABEL = /[\d.]+/g;
 
 const stage = new Stage({ now: native.now });
@@ -77,6 +78,8 @@ stage.compositor.sink = {
   tiles(el, { tiles, lit, clip, x, y, lift, sink, strength, screen }) {
     const { bitmap, geo, colors, settled } = tiles;
     const [r, g, b, a = 1] = channels(colors.shadow);
+    // The shadow is thrown from the middle of a tile, which is not quite the middle of its cell.
+    const centre = Math.floor(geo.gap / 2) - geo.gap / 2;
     const tone = (spec) => channels(spec)[0] / 255;
     put(TILES, el, [
       ...clip,
@@ -87,16 +90,12 @@ stage.compositor.sink = {
       geo.gap,
       geo.radius,
       geo.shadowBlur / 2,
-      geo.shadowX,
-      geo.shadowY,
-      geo.castBlur / 2,
-      geo.castX,
-      geo.castY,
+      geo.shadowX + centre,
+      geo.shadowY + centre,
       r / 255,
       g / 255,
       b / 255,
-      settled ? a * strength : 0,
-      Math.min(1, colors.cast),
+      settled ? a * strength * tileFillFraction(geo) : 0,
       lift[0],
       lift[1],
       sink,
@@ -214,7 +213,7 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 async function play() {
   const { host } = globalThis;
   const click = (x, y) => (host.motion(x, y), host.button(LEFT, true), host.button(LEFT, false));
-  for (const { name, steps } of SCENES) {
+  for (const { name, steps } of scenes(native.scale).SCENES) {
     for (const [op, a, b, c, d] of steps) {
       if (op === 'click') click(a, b);
       else if (op === 'move') host.motion(a, b);

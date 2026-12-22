@@ -2,11 +2,11 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readPng, writePng } from '../score/png.mjs';
-import { SCENES } from '../score/scenes.mjs';
+import { scenes } from '../score/scenes.mjs';
 const [ref, dir] = process.argv.slice(2);
 let total = 0;
 const rows = [];
-for (const { name } of SCENES) {
+for (const { name } of scenes(1).SCENES) {
   if (!existsSync(join(dir, `${name}.png`))) continue;
   const a = readPng(join(ref, `${name}.png`)),
     b = readPng(join(dir, `${name}.png`));

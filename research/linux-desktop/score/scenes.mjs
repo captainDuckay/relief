@@ -1,6 +1,6 @@
-// What both engines are asked to do. Coordinates are CSS pixels in a 1280 by 800 window.
+// What both engines are asked to do. Coordinates are CSS pixels in a 1280 by 800 window, with tiles of 3.
 const on = (label) => ['on', `button[aria-label="${label}"]`];
-export const SCENES = [
+const SCENES = [
   { name: 'lock', steps: [] },
   { name: 'sign-in', steps: [['click', 358, 486]] },
   {
@@ -42,6 +42,16 @@ export const SCENES = [
     ],
   },
 ];
-on;
 export const NOW = new Date('2026-12-22T10:00:00').getTime();
-export const SIZE = { width: 1280, height: 800 };
+
+/** The scenes at a density. A tile has at least 4 device pixels, so at 1 the same desktop needs a larger window. */
+export function scenes(dpr) {
+  const k = Math.max(3 * dpr, 4) / (3 * dpr);
+  return {
+    SIZE: { width: Math.round(1280 * k), height: Math.round(800 * k) },
+    SCENES: SCENES.map(({ name, steps }) => ({
+      name,
+      steps: steps.map((step) => step.map((v) => (typeof v === 'number' ? v * k : v))),
+    })),
+  };
+}

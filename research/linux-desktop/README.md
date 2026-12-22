@@ -16,8 +16,8 @@ whole desktop: `relief-desk`, `foot` and a shell. No file in `src/` was changed.
 program on Smithay that runs these same Angular components, with the options measured against each other.
 What follows is the first round.
 
-**The pictures below are at normal density, where Relief draws its tiles without the space between
-them.** That is not how it should look; see [the space between the pixels](rust/README.md#the-space-between-the-pixels).
+**The pictures and scores below are from before the library kept the space between tiles at normal
+density.** That is not how it should look; see [the space between the pixels](rust/README.md#the-space-between-the-pixels).
 
 The goal is a desktop for daily use. For that, the [recommendation](#recommendation) is to let the
 River compositor do the display server's work and have Relief draw the desktop.

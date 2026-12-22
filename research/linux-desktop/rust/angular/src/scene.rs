@@ -16,7 +16,7 @@ use smithay::{
 };
 use std::collections::HashMap;
 
-pub const STEP: usize = 40;
+pub const STEP: usize = 32;
 const FILL: f64 = 1.0;
 const TILES: f64 = 2.0;
 const SURFACE: f64 = 3.0;
@@ -70,8 +70,7 @@ impl Scene {
             ("cells", _2f),
             ("device", _1f),
             ("tile", _3f),
-            ("near", _4f),
-            ("far", _4f),
+            ("shadow", _4f),
             ("shade", _3f),
             ("tones", _4f),
             ("edges", _4f),
@@ -219,7 +218,7 @@ impl Plane {
     fn tiles(&self, texture: &GlesTexture) -> Vec<Uniform<'static>> {
         let s = |i: usize| self.step[i] as f32;
         let (d, gap, size) = (s(9), s(10), texture.size());
-        let bevel = if s(33) > 0.0 {
+        let bevel = if s(29) > 0.0 {
             (d * 0.08).round().max(1.0) / d
         } else {
             0.0
@@ -228,14 +227,10 @@ impl Plane {
             Uniform::new("cells", [size.w as f32, size.h as f32]),
             Uniform::new("device", d),
             Uniform::new("tile", [(gap / 2.0).floor() / d, (d - gap) / d, s(11) / d]),
-            Uniform::new("near", [(s(13) + s(23)) / d, (s(14) + s(24)) / d, s(12) / d, s(21)]),
-            Uniform::new(
-                "far",
-                [(s(16) + s(23)) / d, (s(17) + s(24)) / d, s(15) / d, s(21) * s(22)],
-            ),
-            Uniform::new("shade", [s(18), s(19), s(20)]),
-            Uniform::new("tones", [s(27), s(28), s(26), s(25) / d]),
-            Uniform::new("edges", [s(29), s(30), s(31), s(32)]),
+            Uniform::new("shadow", [(s(13) + s(19)) / d, (s(14) + s(20)) / d, s(12) / d, s(18)]),
+            Uniform::new("shade", [s(15), s(16), s(17)]),
+            Uniform::new("tones", [s(23), s(24), s(22), s(21) / d]),
+            Uniform::new("edges", [s(25), s(26), s(27), s(28)]),
             Uniform::new("bevel", bevel),
         ]
     }
@@ -306,7 +301,7 @@ impl RenderElement<GlesRenderer> for Plane {
             Look::Kept(pixels) => (pixels, None, vec![]),
         };
         // Ink that darkens is multiplied with what is behind it.
-        if self.step[26] == 0.0 {
+        if self.step[22] == 0.0 {
             // SAFETY: only the blend function changes, and it is put back below.
             frame.with_context(|gl| unsafe { gl.BlendFunc(ffi::DST_COLOR, ffi::ZERO) })?;
         }

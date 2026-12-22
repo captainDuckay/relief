@@ -32,7 +32,6 @@ play angular-page relief-rust '-e DESK_SCALE=2 -e NO_PROGRAMS=1 -e GRAB=373,130'
 play browser-page relief-chromium '-e DENSITY=2 -e NO_PROGRAMS=1 -e GRAB=373,130 -e WARM=8' \
   chromium --ozone-platform=wayland --no-sandbox --no-first-run --kiosk --user-data-dir=/tmp/user \
   'http://localhost:8000/?page=os'
-# The size and density of the first round's measurements.
-play angular-small relief-rust '-e DESK_SCALE=1 -e MODE=1280x800' $angular
-play rewrite-small relief-rust '-e DESK_SCALE=1 -e MODE=1280x800' desk
-node rust/compare/table.mjs $out angular rewrite angular-page browser-page angular-small rewrite-small
+# The same desktop on a screen of normal density. A tile has 4 pixels there, so it needs a larger window.
+play angular-normal relief-rust '-e DESK_SCALE=1 -e MODE=1707x1067' $angular
+node rust/compare/table.mjs $out angular rewrite angular-page browser-page angular-normal

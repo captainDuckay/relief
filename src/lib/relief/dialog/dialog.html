@@ -17,10 +17,12 @@
     }
     @if (title()) {
       <h2>
-        <rl-text [text]="title()" [magnify]="fullscreen() ? 2 : 1" [fill]="fullscreen()" />
+        <rl-text [text]="title()" [magnify]="fullscreen() ? 2 : 1" fill />
       </h2>
     }
-    <div class="body"><ng-content /></div>
+    <rl-scroll-area class="scroller" fit [label]="title()">
+      <div class="body"><ng-content /></div>
+    </rl-scroll-area>
     <div class="actions"><ng-content select="[rl-dialog-actions]" /></div>
   </div>
 </rl-card>

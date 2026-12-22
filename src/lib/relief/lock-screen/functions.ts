@@ -1,7 +1,10 @@
 import { drawText, measureText } from '../core/font';
 import { FONT_METRICS, ICON_SIZE } from '../core/constants';
+import { PixelSize } from '../core/models';
 import { IconName, icon } from '../core/icons';
 import { Bitmap } from '../core/raster';
+import { LARGEST_CLOCK } from './constants';
+import { LockScreenLayout } from './models';
 import { PasswordCheck } from './types';
 
 /** An empty expected password accepts anything typed, as long as something is. */
@@ -17,6 +20,26 @@ const passwordErrors: Record<PasswordCheck, string> = {
 };
 
 export const passwordError = (check: PasswordCheck): string => passwordErrors[check];
+
+/** The largest clock that leaves `others`, the height of everything else, on the screen. */
+export function lockScreenLayout(
+  time: string,
+  pitch: number,
+  others: number,
+  room: PixelSize,
+): LockScreenLayout {
+  const width = measureText(time) * pitch;
+  const height = FONT_METRICS.glyphHeight * pitch;
+  for (let clock = LARGEST_CLOCK.clock; clock >= 1; clock--) {
+    if (others + height * clock <= room.height && width * clock <= room.width) {
+      return { clock, compact: false };
+    }
+  }
+  return { clock: 1, compact: others + height > room.height };
+}
+
+export const sameLayout = (a: LockScreenLayout, b: LockScreenLayout): boolean =>
+  a.clock === b.clock && a.compact === b.compact;
 
 const AVATAR = 40;
 const AVATAR_STROKE = 2;

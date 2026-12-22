@@ -1,4 +1,10 @@
-<div #viewport class="viewport" tabindex="0" [attr.aria-label]="label() || null" (scroll)="_sync()">
+<div
+  #viewport
+  class="viewport"
+  [attr.tabindex]="_scrolls() ? 0 : null"
+  [attr.aria-label]="_scrolls() ? label() || null : null"
+  (scroll)="_sync()"
+>
   <div #content class="content"><ng-content /></div>
 </div>
 <div

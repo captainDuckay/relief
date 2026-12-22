@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  afterNextRender,
   afterRenderEffect,
   computed,
   inject,
@@ -10,17 +11,19 @@ import {
   model,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { ReliefEnvironment } from '../core/environment';
 import { readPitch } from '../core/painter';
+import { ReliefScrollArea } from '../scroll-area/scroll-area';
 import { ReliefSurface } from '../surface/surface';
 import { ReliefText } from '../text/text';
+import { LARGEST_CLOCK } from './constants';
+import { lockScreenLayout, sameLayout } from './functions';
 import { ReliefLockSignIn } from './lock-sign-in/lock-sign-in';
 import { ReliefLockUsers } from './lock-users/lock-users';
-import { LockScreenUser } from './models';
+import { LockScreenLayout, LockScreenUser } from './models';
 
-/** The clock sits on a plane this many times closer than the lock screen's. */
-const clockMagnification = 4;
 const clockTickMs = 10_000;
 const singleUserId = 'user';
 
@@ -30,11 +33,12 @@ const singleUserId = 'user';
  * the password of the one chosen, with Switch User (or Escape) to go back.
  * With none it signs in the one `user`. A wrong password says so; the right
  * one (or any, when the password is empty) unlocks. It covers the whole
- * screen and holds focus until then.
+ * screen and holds focus until then. On a small screen the clock comes less
+ * close, then the avatar moves beside the name; what still does not fit scrolls.
  */
 @Component({
   selector: 'rl-lock-screen',
-  imports: [ReliefSurface, ReliefText, ReliefLockUsers, ReliefLockSignIn],
+  imports: [ReliefSurface, ReliefText, ReliefScrollArea, ReliefLockUsers, ReliefLockSignIn],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { role: 'dialog', 'aria-modal': 'true', '[attr.aria-label]': '_label()' },
   templateUrl: './lock-screen.html',
@@ -58,7 +62,11 @@ export class ReliefLockScreen {
   readonly #env = inject(ReliefEnvironment);
   readonly #now = signal(new Date());
 
+  private readonly center = viewChild.required<ElementRef<HTMLElement>>('center');
+  private readonly clock = viewChild.required('clock', { read: ElementRef<HTMLElement> });
+
   protected readonly _pitch = signal(3);
+  protected readonly _layout = signal<LockScreenLayout>(LARGEST_CLOCK, { equal: sameLayout });
   protected readonly _lastUser = signal('');
   protected readonly _people = computed<readonly LockScreenUser[]>(() =>
     this.users().length ? this.users() : [{ id: singleUserId, name: this.user() }],
@@ -80,7 +88,7 @@ export class ReliefLockScreen {
   protected readonly _date = computed(() =>
     this.#now().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }),
   );
-  protected readonly _clockPitch = computed(() => this._pitch() * clockMagnification);
+  protected readonly _clockPitch = computed(() => this._pitch() * this._layout().clock);
 
   readonly #ticking = (() => {
     const timer = setInterval(() => this.#now.set(new Date()), clockTickMs);
@@ -93,6 +101,30 @@ export class ReliefLockScreen {
     const parent = this.#host.parentElement;
     if (parent) this._pitch.set(readPitch(parent));
   });
+
+  readonly #fitting = (() => {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => this._layout.set(this.#measureLayout()));
+      observer.observe(this.#host);
+      observer.observe(this.center().nativeElement);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+    return true;
+  })();
+
+  /** Measured in the roomy layout, so that the layout chosen cannot change the answer. */
+  #measureLayout(): LockScreenLayout {
+    const center = this.center().nativeElement;
+    center.classList.remove('compact');
+    const others = center.offsetHeight - this.clock().nativeElement.offsetHeight;
+    center.classList.toggle('compact', this._layout().compact);
+    return lockScreenLayout(this._time(), this._pitch(), others, {
+      width: this.#host.clientWidth,
+      height: this.#host.clientHeight,
+    });
+  }
 
   protected _choose(person: LockScreenUser): void {
     this.chosenUser.set(person.id);

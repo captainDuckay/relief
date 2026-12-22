@@ -3,18 +3,22 @@
   border: 0;
   background: transparent;
   overflow: visible;
-  max-width: none;
+  max-width: round(down, 100%, var(--rl-u));
   max-height: none;
   color: inherit;
 }
 :host(:focus) {
   outline: none;
 }
+rl-card {
+  max-width: 100%;
+}
 :host(.full) {
   position: fixed;
   inset: 0;
   margin: 0;
   width: 100%;
+  max-width: none;
   height: 100%;
 }
 :host(.full) rl-card {
@@ -33,12 +37,14 @@
   align-items: center;
   column-gap: calc(var(--rl-u) * 4);
   row-gap: calc(var(--rl-u) * 6);
+  grid-template-rows: auto auto minmax(0, 1fr);
   max-width: calc(var(--rl-u) * 320);
   margin: 0 auto;
 }
-:host(.full) .body {
+:host(.full) .scroller {
   grid-column: 1 / -1;
   grid-row: 3;
+  align-self: stretch;
   min-width: 0;
 }
 :host(.full) h2 {
@@ -53,6 +59,9 @@
   display: flex;
   flex-direction: column;
   gap: calc(var(--rl-u) * 6);
+  max-height: calc(
+    round(down, 100dvh, var(--rl-u)) - var(--rl-u) * (var(--rl-card-top) + var(--rl-card-pad))
+  );
 }
 /* Content appears once the frame has assembled. Visibility, unlike
    opacity or clip-path, does not cut the tiles off from their plane. */
@@ -60,11 +69,14 @@
   animation: rl-dialog-content 260ms step-end both;
 }
 h2 {
+  flex: none;
   margin: 0;
   line-height: 0;
 }
 .actions {
   display: flex;
+  flex: none;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: calc(var(--rl-u) * 3);
 }

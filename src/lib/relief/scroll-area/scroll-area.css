@@ -18,6 +18,30 @@
   outline: var(--rl-u) dotted currentColor;
   outline-offset: calc(var(--rl-u) * -1);
 }
+.content.narrowest {
+  width: min-content;
+}
+:host(.fit) {
+  display: flex;
+  flex-direction: column;
+}
+:host(.fit) > .viewport {
+  position: static;
+  min-height: 0;
+  overflow: visible;
+}
+:host(.fit.scrolls) > .viewport {
+  position: relative;
+  inset: auto;
+  overflow: hidden auto;
+}
+:host(.wide.scrolls) > .viewport {
+  overflow-x: auto;
+}
+:host(.fit.tall) > .viewport:not(.barless) {
+  margin-right: calc(var(--rl-u) * var(--rl-scroll-bar-width));
+  padding-right: calc(var(--rl-u) * 4);
+}
 .bar {
   position: absolute;
   top: 0;

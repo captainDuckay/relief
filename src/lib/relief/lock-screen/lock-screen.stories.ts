@@ -1,5 +1,11 @@
 import { expect, fn, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
+import {
+  SMALL_SCREEN,
+  expectOnScreen,
+  expectReachable,
+  resizeScreen,
+} from '../../../stories/small-screen';
 import { ReliefLockScreen } from './lock-screen';
 
 const meta = preview.meta({
@@ -60,5 +66,50 @@ export const SwitchWithEscape = meta.story({
     await waitFor(() => expect(field).toHaveFocus());
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(canvas.getByRole('button', { name: 'Guest' })).toHaveFocus());
+  },
+});
+
+/** In a small window the clock comes less close; on a smaller one still, the screen scrolls. */
+export const SmallScreen = meta.story({
+  ...SMALL_SCREEN,
+  args: { users: people, chosenUser: 'ada' },
+  play: async ({ canvas, canvasElement, userEvent, step }) => {
+    const field = await canvas.findByLabelText('Password');
+    await waitFor(() => expect(field).toHaveFocus());
+    const clock = canvasElement.querySelector('.clock')!;
+    const unlock = canvas.getByRole('button', { name: 'Unlock' });
+    const switchUser = canvas.getByRole('button', { name: 'Switch user' });
+    const hint = canvas.getByText('The password is tiles.').parentElement!;
+
+    await step('All of it is on the screen', async () => {
+      await expectOnScreen(clock, field, unlock, hint, switchUser);
+    });
+
+    await step('A smaller screen scrolls to what has the focus', async () => {
+      if (!resizeScreen(560, 400)) return;
+      await waitFor(() => expect(field.closest('.viewport')).toHaveAttribute('tabindex', '0'));
+      await expectReachable(clock);
+      for (const control of [switchUser, unlock, field]) {
+        control.focus();
+        await expectOnScreen(control);
+      }
+    });
+
+    await step('With room again, the clock is as close as ever', async () => {
+      if (!resizeScreen(1100, 900)) return;
+      await waitFor(() =>
+        expect(getComputedStyle(clock).getPropertyValue('--rl-pitch')).toBe('16'),
+      );
+      await expectOnScreen(clock, field, unlock, hint, switchUser);
+    });
+
+    await step('The people to choose from fit as well', async () => {
+      resizeScreen(1100, 640);
+      await userEvent.click(switchUser);
+      for (const { name } of people) {
+        await expectOnScreen(await canvas.findByRole('button', { name }));
+      }
+      await expectOnScreen(clock);
+    });
   },
 });

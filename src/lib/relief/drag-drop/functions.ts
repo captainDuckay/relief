@@ -5,7 +5,7 @@ import { wrappedIndex } from '../core/functions';
 import { icon } from '../core/icons';
 import { Bitmap } from '../core/raster';
 import { GHOST_OFFSET_TILES, HIGHLIGHT_OUTSET_TILES } from './constants';
-import { DragBox, DragItem, DragPoint, TargetBox } from './models';
+import { DragBox, DragItem, DragPoint, DropTargetRegistration } from './models';
 
 const GHOST_PAD = 4;
 const GHOST_RADIUS = 4;
@@ -13,19 +13,18 @@ const LABEL_GAP = 3;
 const HIGHLIGHT_RADIUS = 5;
 const HIGHLIGHT_THICKNESS = 2;
 
-export const containsPoint = (box: DragBox, { x, y }: DragPoint): boolean =>
-  x >= box.left && x < box.left + box.width && y >= box.top && y < box.top + box.height;
-
-const area = ({ width, height }: DragBox): number => width * height;
-
 /**
- * The target under a point. Where targets nest, the innermost (smallest)
- * one wins, so a folder inside a window takes the drop before the window.
+ * The target holding the topmost element under the pointer, so one that is
+ * covered or scrolled out of view is never found. Where targets nest, the
+ * innermost wins, and a folder inside a window takes the drop before the window.
  */
-export function hitTest(point: DragPoint, targets: readonly TargetBox[]): string | null {
-  const under = targets.filter((t) => containsPoint(t.box, point));
+export function hitTest(
+  topmost: Element | null,
+  targets: readonly Pick<DropTargetRegistration, 'id' | 'element'>[],
+): string | null {
+  const under = targets.filter((t) => t.element.contains(topmost));
   if (!under.length) return null;
-  return under.reduce((best, t) => (area(t.box) < area(best.box) ? t : best)).id;
+  return under.reduce((best, t) => (best.element.contains(t.element) ? t : best)).id();
 }
 
 export const beyondThreshold = (from: DragPoint, to: DragPoint, threshold: number): boolean =>

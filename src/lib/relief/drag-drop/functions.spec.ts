@@ -1,17 +1,26 @@
 import { beyondThreshold, cycle, ghostBitmap, highlightBox, hitTest } from './functions';
 
 describe('drag and drop hit testing', () => {
-  const window = { id: 'window', box: { left: 0, top: 0, width: 300, height: 200 } };
-  const folder = { id: 'folder', box: { left: 20, top: 20, width: 40, height: 40 } };
+  const nest = (...elements: HTMLElement[]) =>
+    elements.reduceRight((inner, outer) => (outer.append(inner), outer));
+  const target = (id: string) => ({ id: () => id, element: document.createElement('div') });
 
-  it('finds the innermost target under a point', () => {
-    expect(hitTest({ x: 30, y: 30 }, [window, folder])).toBe('folder');
-    expect(hitTest({ x: 100, y: 100 }, [window, folder])).toBe('window');
-    expect(hitTest({ x: 400, y: 100 }, [window, folder])).toBeNull();
+  it('finds the innermost target holding the element under the pointer', () => {
+    const [window, folder] = [target('window'), target('folder')];
+    const label = document.createElement('span');
+    nest(window.element, folder.element, label);
+    expect(hitTest(label, [window, folder])).toBe('folder');
+    expect(hitTest(label, [folder, window])).toBe('folder');
+    expect(hitTest(folder.element, [window, folder])).toBe('folder');
+    expect(hitTest(window.element, [window, folder])).toBe('window');
   });
 
-  it('treats the right and bottom edges as outside', () => {
-    expect(hitTest({ x: 60, y: 30 }, [folder])).toBeNull();
+  it('finds nothing where the element under the pointer is in no target', () => {
+    const trash = target('trash');
+    const cover = document.createElement('div');
+    nest(document.createElement('div'), trash.element).append(cover);
+    expect(hitTest(cover, [trash])).toBeNull();
+    expect(hitTest(null, [trash])).toBeNull();
   });
 
   it('starts a drag only past the threshold', () => {

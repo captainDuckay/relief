@@ -553,6 +553,7 @@ function drawFilteredCastBlur(
   if (sx0 < mask.x0 || sy0 < mask.y0 || sx1 > mask.x0 + mask.w || sy1 > mask.y0 + mask.h) {
     return false;
   }
+  if (!mask.lit) return true;
 
   const cw = sw + 2 * pad;
   const ch = sh + 2 * pad;

@@ -195,7 +195,7 @@ describe('canvasStrips', () => {
   it('snaps ink and shadow rects to whole CSS pixels at integer DPR even when margin is odd', () => {
     const block = new Bitmap(32, 32);
     block.fillRect(0, 0, 32, 32);
-    const geo = tileGeometry(3, 2, 1.9);
+    const geo = tileGeometry(3, 2, 1);
     expect(geo.margin % 2).toBe(1);
     const { strips } = canvasStrips(block, geo);
     for (const { ink, shadow } of strips) {
@@ -219,8 +219,8 @@ describe('tileFillFraction and gaussianKernel', () => {
     expect(relief).toBeLessThan(1);
   });
 
-  it('builds a normalized kernel whose centre of mass matches the shift', () => {
-    const k = gaussianKernel(1.5, 0.4);
+  it('builds a normalized kernel centred on the tile', () => {
+    const k = gaussianKernel(1.5);
     let sum = 0;
     let moment = 0;
     for (let i = -k.radius; i <= k.radius; i++) {
@@ -229,6 +229,6 @@ describe('tileFillFraction and gaussianKernel', () => {
       moment += i * w;
     }
     expect(sum).toBeCloseTo(1, 6);
-    expect(moment).toBeCloseTo(0.4, 2);
+    expect(moment).toBeCloseTo(0, 6);
   });
 });

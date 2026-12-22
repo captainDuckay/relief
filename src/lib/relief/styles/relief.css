@@ -78,7 +78,7 @@ rl-surface,
   --rl-l-bottom: 0.45;
   --rl-ink-blend: multiply;
   --rl-shadow-blend: multiply;
-  --rl-shadow-color: rgba(18, 4, 46, 0.46);
+  --rl-shadow-color: rgba(18, 4, 46, 0.14);
   --rl-ink-tone: #808080;
   --rl-ink-highlight: #9a9a9a;
   --rl-ink-lowlight: #6c6c6c;
@@ -91,7 +91,7 @@ rl-surface,
   --rl-l-bottom: 0.87;
   --rl-ink-blend: multiply;
   --rl-shadow-blend: multiply;
-  --rl-shadow-color: rgba(30, 10, 60, 0.28);
+  --rl-shadow-color: rgba(30, 10, 60, 0.085);
   --rl-ink-tone: #5c5c5c;
   --rl-ink-highlight: #747474;
   --rl-ink-lowlight: #4c4c4c;
@@ -103,7 +103,7 @@ rl-surface,
   --rl-l-bottom: 0.21;
   --rl-ink-blend: screen;
   --rl-shadow-blend: multiply;
-  --rl-shadow-color: rgba(0, 0, 0, 0.62);
+  --rl-shadow-color: rgba(0, 0, 0, 0.19);
   --rl-ink-tone: #6a6a6a;
   --rl-ink-highlight: #828282;
   --rl-ink-lowlight: #565656;
@@ -153,7 +153,7 @@ rl-surface,
     --rl-ink-tone: #262626;
     --rl-ink-highlight: #3a3a3a;
     --rl-ink-lowlight: #1c1c1c;
-    --rl-shadow-color: rgba(30, 10, 60, 0.28);
+    --rl-shadow-color: rgba(30, 10, 60, 0.085);
   }
 }
 

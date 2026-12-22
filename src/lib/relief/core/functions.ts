@@ -108,33 +108,20 @@ const TIER_STYLES: Readonly<Record<Tier, TierStyle>> = {
   monument: { gapShare: 0.11, minGap: 2, radiusShare: 0.16 },
 };
 
-const CONTACT_SHADOW = {
-  blurShare: 0.55,
-  // A flat tier has no gaps, so its shadow behaves like a soft drop shadow
-  // under the whole shape. It needs a little more spread to read at all.
-  flatBlurShare: 0.9,
-  minBlurPx: 1.5,
-  offsetXShare: 0.1,
-  offsetYShare: 0.32,
-} as const;
-
-// Measured from the wallpaper: under a raised block the plane is about 5%
-// darker at the edge and back to itself one to one and a half tiles away,
-// the shadow thrown down and a little to the right.
-const CAST_SHADOW = {
-  blurShare: 1.1,
-  minBlurPx: 2,
-  offsetXShare: 0.15,
-  offsetYShare: 0.6,
+// Measured from the wallpaper: the plane is 6 to 11% darker right under a
+// raised block and back to itself about one tile below it, the shadow thrown
+// down and a little to the right. The gaps are no darker than that edge.
+const SHADOW = {
+  blurShare: 0.6,
+  offsetXShare: 0.08,
+  offsetYShare: 0.5,
 } as const;
 
 /** How far past its blur radius a canvas shadow still visibly reaches. */
 const SHADOW_REACH_PER_BLUR = 1.25;
 const SHADOW_MARGIN_SLACK_PX = 2;
-
-function shadowReach(blur: number, x: number, y: number): number {
-  return blur * SHADOW_REACH_PER_BLUR + Math.max(Math.abs(x), Math.abs(y));
-}
+/** The shadow is sampled once per tile and scaled up, which spreads it half a tile further. */
+const SHADOW_UPSCALE_REACH_TILES = 0.5;
 
 /**
  * The look of a tile at a pitch. A tile must land on whole device pixels or
@@ -148,16 +135,14 @@ export function tileGeometry(pitch: number, deviceScale: number, elevation = 1):
   const style = TIER_STYLES[tier];
   const gap = Math.max(style.minGap, Math.round(device * style.gapShare));
   const radius = device * style.radiusShare;
-  const blurShare = tier === 'flat' ? CONTACT_SHADOW.flatBlurShare : CONTACT_SHADOW.blurShare;
-  const shadowBlur = Math.max(CONTACT_SHADOW.minBlurPx, device * blurShare) * elevation;
-  const shadowX = device * CONTACT_SHADOW.offsetXShare * elevation;
-  const shadowY = device * CONTACT_SHADOW.offsetYShare * elevation;
-  const castBlur = Math.max(CAST_SHADOW.minBlurPx, device * CAST_SHADOW.blurShare) * elevation;
-  const castX = device * CAST_SHADOW.offsetXShare * elevation;
-  const castY = device * CAST_SHADOW.offsetYShare * elevation;
+  const shadowBlur = device * SHADOW.blurShare * elevation;
+  const shadowX = device * SHADOW.offsetXShare * elevation;
+  const shadowY = device * SHADOW.offsetYShare * elevation;
   const margin =
     Math.ceil(
-      Math.max(shadowReach(shadowBlur, shadowX, shadowY), shadowReach(castBlur, castX, castY)),
+      shadowBlur * SHADOW_REACH_PER_BLUR +
+        Math.max(shadowX, shadowY) +
+        device * SHADOW_UPSCALE_REACH_TILES,
     ) + SHADOW_MARGIN_SLACK_PX;
   return {
     device,
@@ -169,9 +154,6 @@ export function tileGeometry(pitch: number, deviceScale: number, elevation = 1):
     shadowBlur,
     shadowX,
     shadowY,
-    castBlur,
-    castX,
-    castY,
     margin,
   };
 }
@@ -643,15 +625,14 @@ export function tileFillFraction(geo: TileGeometry): number {
 const GAUSSIAN_SIGMA_REACH = 3;
 
 /** Normalised 1D Gaussian kernel shifted by `offset` samples. */
-export function gaussianKernel(sigma: number, offset: number): GaussianKernel {
-  const radius = Math.max(1, Math.ceil(sigma * GAUSSIAN_SIGMA_REACH + Math.abs(offset)));
+export function gaussianKernel(sigma: number): GaussianKernel {
+  const radius = Math.max(1, Math.ceil(sigma * GAUSSIAN_SIGMA_REACH));
   const length = 2 * radius + 1;
   const weights = new Float32Array(length);
   const invTwoSigmaSq = 0.5 / (sigma * sigma);
   let sum = 0;
   for (let i = -radius; i <= radius; i++) {
-    const x = i - offset;
-    const w = Math.exp(-x * x * invTwoSigmaSq);
+    const w = Math.exp(-i * i * invTwoSigmaSq);
     weights[i + radius] = w;
     sum += w;
   }

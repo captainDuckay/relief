@@ -41,14 +41,14 @@ A tile that is 3.5 device pixels wide makes the grid shimmer: some gaps are 1 pi
 
 How a tile looks depends on how many device pixels it gets. Those are the **resolution tiers**:
 
-| Tier         | Device px per tile | Gap  | Corners    | Bevel                            | Shadow                                   |
-| ------------ | ------------------ | ---- | ---------- | -------------------------------- | ---------------------------------------- |
-| **Flat**     | 1–4                | none | square     | none                             | a soft drop shadow under the whole shape |
-| **Grid**     | 5–9                | 1 px | square     | none                             | per tile, 0.55 tile blur                 |
-| **Relief**   | 10–17              | 12%  | 12% radius | none                             | per tile                                 |
-| **Monument** | 18+                | 11%  | 16% radius | light top edge, dark bottom edge | per tile                                 |
+| Tier         | Device px per tile | Gap  | Corners    | Bevel                            | Shadow                      |
+| ------------ | ------------------ | ---- | ---------- | -------------------------------- | --------------------------- |
+| **Flat**     | 1–4                | none | square     | none                             | soft, under the whole shape |
+| **Grid**     | 5–9                | 1 px | square     | none                             | soft, under the whole shape |
+| **Relief**   | 10–17              | 12%  | 12% radius | none                             | soft, under the whole shape |
+| **Monument** | 18+                | 11%  | 16% radius | light top edge, dark bottom edge | soft, under the whole shape |
 
-At small sizes a gap would eat the shape, so there is none. At large sizes a flat square looks cheap, so the tile picks up rounded corners and a bevel. The shadow always scales with the tile: blur about half a tile, offset a third of a tile down and a tenth to the right.
+At small sizes a gap would eat the shape, so there is none. At large sizes a flat square looks cheap, so the tile picks up rounded corners and a bevel. The shadow always scales with the tile: it falls half a tile down and is gone about a tile below the shape.
 
 <Canvas of={Specimens.Tiers} sourceState="none" />
 

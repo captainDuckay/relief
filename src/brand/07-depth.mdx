@@ -11,7 +11,7 @@ Relief is flat in colour and deep in light. Depth comes from three things only: 
 
 ## Elevation is shadow
 
-Every tile casts a shadow. Elevation scales the shadow's blur and offset, nothing else. Colour never changes with height.
+Every raised shape casts a shadow. Elevation scales the shadow's blur and offset, nothing else. At 0 there is none. Colour never changes with height.
 
 | Level    | Elevation | Used by                          |
 | -------- | --------- | -------------------------------- |
@@ -22,13 +22,15 @@ Every tile casts a shadow. Elevation scales the shadow's blur and offset, nothin
 
 <Canvas of={Specimens.Depth} sourceState="none" />
 
-## Two shadows: contact and cast
+## One shadow, on the plane
 
-Look closely at the wallpaper and every raised shape has two shadows. Each tile has a tight **contact shadow** that darkens the gaps between tiles. The whole layer also throws a broad, soft **cast shadow** down onto the plane: just under a solid block the plane is about 5% darker, and it fades back over one to one and a half tiles. The cast shadow is what makes a menu look lifted off the plane, and it shows inside every hole cut into a shape.
+Look closely at the wallpaper: every raised shape has **one** soft shadow, and it lies on the plane. Right under the shape the plane is 6 to 11% darker, and it is back to itself about one tile further down.
 
-Both scale with elevation, so a floating thing throws its cast shadow further. `--rl-cast-strength` sets how dark it is as a share of the contact shadow (0.5 by default, 0 turns it off).
+The gaps between tiles are windows onto that same plane. They show the shadow as softly as the plane beside the shape does, so they stay **bright** and every tile can be counted. Never give a tile a shadow of its own: it fills the gaps, and the tiles run together.
 
-<Canvas of={Specimens.CastShadow} sourceState="none" />
+`--rl-shadow-color` sets the hue of the shadow, and its alpha how dark it is.
+
+<Canvas of={Specimens.Shadow} sourceState="none" />
 
 ## Windows cast a hard shadow
 

@@ -2,7 +2,9 @@
 // `native` and the calls on `host` are the whole border between the two languages.
 import { Stage, applications, boot, server } from 'desk';
 import { NOW, scenes } from '../../score/scenes.mjs';
-import { tileFillFraction } from '../../../../src/lib/relief/core/functions';
+import { CURSOR_HOTSPOTS } from '../../../../src/lib/relief/core/constants';
+import { tileFillFraction, tileGeometry } from '../../../../src/lib/relief/core/functions';
+import { cursor } from '../../../../src/lib/relief/core/icons';
 
 const { native } = globalThis;
 const LEFT = 0x110,
@@ -131,6 +133,45 @@ stage.compositor.foreign = (el, x, y, w, h) => {
   return true;
 };
 
+// ------------------------------------------------------------ the mouse pointer, when nobody else draws it
+
+const CURSORS = { pointer: 'pointer', text: 'text' };
+let shape = '';
+/** The library's own pointer, with a light edge so that it shows on dark windows too. */
+function point(wanted) {
+  const name = CURSORS[wanted] ?? 'arrow';
+  if (!native.pointed || name === shape) return;
+  shape = name;
+  const { width, height, data } = cursor(name);
+  const geo = tileGeometry(3, native.scale);
+  const [w, h] = [width + 2, height + 2];
+  const ink = new Uint8Array(w * h);
+  const edge = new Uint8Array(w * h);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++)
+      if (data[y * width + x]) {
+        ink[(y + 1) * w + x + 1] = 1;
+        for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) edge[(y + j) * w + x + i] = 1;
+      }
+  const [hx, hy] = CURSOR_HOTSPOTS[name];
+  const layer = (bits, tone, lights) => {
+    const step = new Array(STEP).fill(0);
+    step[0] = TILES;
+    step[6] = ++lastBitmap;
+    native.bitmap(step[6], w, h, bits);
+    step[7] = -(hx + 1) * geo.device;
+    step[8] = -(hy + 1) * geo.device;
+    step[9] = geo.device;
+    step[10] = geo.gap;
+    step[11] = geo.radius;
+    step[12] = 1;
+    step[22] = lights;
+    step[23] = step[24] = tone;
+    return step;
+  };
+  native.pointer(Float64Array.from([...layer(ink, 0.13, 0), ...layer(edge, 1, 1)]));
+}
+
 // ------------------------------------------------------------ applications
 
 const change = (id, to) =>
@@ -176,7 +217,9 @@ globalThis.host = {
   /** The three below say which application the event is for, or 0 when the page has taken it. */
   motion(x, y) {
     Object.assign(mouse, { x, y });
-    const over = surfaceOf(stage.pointerMove(x, y));
+    const el = stage.pointerMove(x, y);
+    const over = surfaceOf(el);
+    if (native.pointed) point(over || !el ? '' : stage.computed(el).p['cursor']);
     return idOf(grabbed ?? over);
   },
   button(code, down) {
@@ -262,6 +305,7 @@ if (native.fixed) {
 stage.install(globalThis);
 if (native.scenes) globalThis.navigator.platform = 'MacIntel';
 stage.resize(native.width, native.height, native.scale);
+point('');
 boot(stage).then(
   () => native.scenes && wait(1500).then(play),
   (e) => console.log(`failed: ${e}\n${e?.stack}`),

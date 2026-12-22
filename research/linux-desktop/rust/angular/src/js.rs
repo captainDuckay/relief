@@ -4,8 +4,15 @@ use std::cell::RefCell;
 
 /// What the page wants from the display server.
 pub enum Ask {
-    Bitmap { id: u32, w: i32, h: i32, data: Vec<u8> },
+    Bitmap {
+        id: u32,
+        w: i32,
+        h: i32,
+        data: Vec<u8>,
+    },
     Scene(Vec<f64>),
+    /// The mouse pointer, as steps like those of a scene, with its tip at 0,0.
+    Pointer(Vec<f64>),
     Spawn(String),
     Close(u32),
     Focus(u32),
@@ -32,6 +39,8 @@ pub struct Setup {
     pub height: i32,
     pub scale: i32,
     pub scenes: bool,
+    /// Nobody else draws the mouse pointer.
+    pub pointer: bool,
 }
 
 pub struct Js {
@@ -122,6 +131,17 @@ impl Js {
             );
             function!(
                 native,
+                "pointer",
+                |_: &mut v8::PinScope, args: Args, _: v8::ReturnValue| {
+                    let view: v8::Local<v8::ArrayBufferView> = args.get(0).try_into().expect("a pointer");
+                    let mut bytes = vec![0; view.byte_length()];
+                    view.copy_contents(&mut bytes);
+                    let numbers = bytes.as_chunks().0.iter().map(|b| f64::from_ne_bytes(*b));
+                    ask(Ask::Pointer(numbers.collect()));
+                }
+            );
+            function!(
+                native,
                 "spawn",
                 |scope: &mut v8::PinScope, args: Args, _: v8::ReturnValue| {
                     ask(Ask::Spawn(text(scope, &args, 0)));
@@ -165,6 +185,7 @@ impl Js {
                 ("height", setup.height / setup.scale),
                 ("scale", setup.scale),
                 ("scenes", setup.scenes as i32),
+                ("pointed", setup.pointer as i32),
                 ("fixed", fixed),
             ];
             for (name, value) in facts {

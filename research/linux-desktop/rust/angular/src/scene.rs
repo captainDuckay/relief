@@ -55,6 +55,7 @@ pub struct Scene {
     bitmaps: HashMap<u32, GlesTexture>,
     kept: HashMap<(u32, u32, u32), Plane>,
     pub items: Vec<Item>,
+    pointer: Vec<Plane>,
     /// Whether to keep tiles as pixels. DESK_KEEP=0 runs the shader each time.
     keep: bool,
 }
@@ -82,6 +83,7 @@ impl Scene {
             bitmaps: HashMap::new(),
             kept: HashMap::new(),
             items: vec![],
+            pointer: vec![],
             keep: std::env::var("DESK_KEEP").as_deref() != Ok("0"),
         })
     }
@@ -95,6 +97,38 @@ impl Scene {
         }
         let texture = r.import_memory(&texels, Fourcc::Abgr8888, (cw, ch).into(), false);
         self.bitmaps.insert(id, texture.expect("a texture"));
+    }
+
+    /// Takes a new mouse pointer, top layer first.
+    pub fn point(&mut self, r: &mut GlesRenderer, numbers: &[f64]) {
+        self.pointer.clear();
+        for &step in numbers.as_chunks::<STEP>().0 {
+            let Some(bitmap) = self.bitmaps.remove(&(step[6] as u32)) else {
+                continue;
+            };
+            let (d, size) = (step[9] as i32, bitmap.size());
+            let at = (step[7] as i32 - MARGIN * d, step[8] as i32 - MARGIN * d);
+            let mut plane = Plane {
+                id: Id::new(),
+                commit: CommitCounter::default(),
+                step: Box::new(step),
+                rect: Rectangle::new(at.into(), (size.w * d, size.h * d).into()),
+                look: Look::Tiles(self.tiles.clone(), bitmap.clone()),
+            };
+            if let Ok(kept) = plane.pixels(r, &self.tiles, &bitmap) {
+                plane.look = Look::Kept(kept);
+            }
+            self.pointer.push(plane);
+        }
+    }
+
+    pub fn pointer(&self, (x, y): (i32, i32)) -> impl Iterator<Item = Plane> {
+        self.pointer.iter().cloned().map(move |mut plane| {
+            plane.step[7] += x as f64;
+            plane.step[8] += y as f64;
+            plane.rect.loc += (x, y).into();
+            plane
+        })
     }
 
     /// Takes a new frame. What looks as it did keeps its identity, so only the rest is drawn again.

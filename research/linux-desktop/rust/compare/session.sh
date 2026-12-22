@@ -5,7 +5,9 @@ name=$1 out=$2; shift 2
 mkdir -p "$XDG_RUNTIME_DIR" "$out"; chmod 700 "$XDG_RUNTIME_DIR"
 log="$out/$name.log" table="$out/$name.txt"
 : >"$log"; : >"$table"
-export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 DESK_STATS=1
+export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 DESK_STATS=1
+if [ -n "$GPU" ]; then export WLR_RENDERER=gles2 WLR_RENDER_DRM_DEVICE=/dev/dri/renderD128
+else export WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1; fi
 cage -s -- sleep 1000 2>/tmp/cage.log &
 for _ in $(seq 40); do [ -S "$XDG_RUNTIME_DIR/wayland-0" ] && break; sleep 0.1; done
 export WAYLAND_DISPLAY=wayland-0

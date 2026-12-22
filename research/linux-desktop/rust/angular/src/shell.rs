@@ -6,7 +6,7 @@ use smithay::{
     backend::{
         input::{
             AbsolutePositionEvent, Axis, ButtonState, Event, InputBackend, InputEvent, KeyState, KeyboardKeyEvent,
-            PointerAxisEvent, PointerButtonEvent,
+            PointerAxisEvent, PointerButtonEvent, PointerMotionEvent,
         },
         renderer::{
             element::{
@@ -41,6 +41,10 @@ smithay::backend::renderer::element::render_elements! {
     Plane=Plane,
     Surface=WaylandSurfaceRenderElement<GlesRenderer>,
 }
+
+/// The key for the first text console, with Ctrl and Alt down, and Backspace.
+const CONSOLE_1: u32 = 0x1008_fe01;
+const BACKSPACE: u32 = 0xff08;
 
 /// Device pixels per logical pixel.
 pub fn scale() -> i32 {
@@ -78,6 +82,10 @@ pub struct Desk {
     pub stopped: bool,
     /// Milliseconds the page took since the last frame.
     pub thought: f64,
+    /// The text console to go to, and the file to save the next frame in. Only a real screen does these.
+    pub console: Option<i32>,
+    pub shot: Option<String>,
+    real: bool,
     js: Js,
     scene: Scene,
     fresh: Vec<Ask>,
@@ -95,6 +103,7 @@ impl Desk {
         output: Output,
         r: &mut GlesRenderer,
         js: Js,
+        real: bool,
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let dh = display.handle();
         let (wayland, socket) = Wayland::new(events, display);
@@ -108,6 +117,9 @@ impl Desk {
             programs: vec![],
             stopped: false,
             thought: 0.0,
+            console: None,
+            shot: None,
+            real,
             js,
             scene: Scene::new(r)?,
             fresh: vec![],
@@ -169,7 +181,7 @@ impl Desk {
 
     fn answer(&mut self, ask: Ask) {
         match ask {
-            Ask::Bitmap { .. } | Ask::Scene(_) => {
+            Ask::Bitmap { .. } | Ask::Scene(_) | Ask::Pointer(_) => {
                 self.fresh.push(ask);
                 self.stale = true;
             }
@@ -209,6 +221,10 @@ impl Desk {
                     t.send_pending_configure();
                 }
             }
+            Ask::Shot(name) if self.real => {
+                self.shot = Some(format!("{}/{name}.ppm", self.out));
+                self.stale = true;
+            }
             Ask::Shot(name) => {
                 let mut grim = Command::new("grim");
                 grim.arg(format!("{}/{name}.png", self.out));
@@ -232,11 +248,13 @@ impl Desk {
             match ask {
                 Ask::Bitmap { id, w, h, data } => self.scene.bitmap(r, id, w, h, &data),
                 Ask::Scene(numbers) => self.scene.take(r, &numbers),
+                Ask::Pointer(numbers) => self.scene.point(r, &numbers),
                 _ => {}
             }
         }
         let s = scale() as f64;
-        let mut out: Vec<Layer> = vec![];
+        let at = (self.at.0 as i32, self.at.1 as i32);
+        let mut out: Vec<Layer> = self.scene.pointer(at).map(Layer::from).collect();
         for item in self.scene.items.iter().rev() {
             let (id, x, y) = match item {
                 Item::Plane(plane) => {
@@ -338,6 +356,20 @@ impl Desk {
         pointer.frame(self);
     }
 
+    fn moved(&mut self, x: f64, y: f64, time: u32) {
+        let (w, h) = self.screen();
+        self.at = (x.clamp(0.0, w as f64 - 1.0), y.clamp(0.0, h as f64 - 1.0));
+        self.stale |= self.real;
+        let mut under = self.popup();
+        if under.is_none() {
+            let at = self.logical();
+            let id = self.call("motion", &[Arg::Number(at.x), Arg::Number(at.y)]) as u32;
+            let kind = WindowSurfaceType::TOPLEVEL | WindowSurfaceType::SUBSURFACE;
+            under = self.program(id).and_then(|p| self.surface(p, kind));
+        }
+        self.send_motion(under, time);
+    }
+
     pub fn input<I: InputBackend>(&mut self, event: InputEvent<I>) {
         let serial = SERIAL_COUNTER.next_serial();
         let flag = |on: bool| Arg::Number(on as i32 as f64);
@@ -346,6 +378,15 @@ impl Desk {
                 let keyboard = self.wayland.seat.get_keyboard().expect("a keyboard");
                 let (code, state, time) = (event.key_code(), event.state(), event.time_msec());
                 keyboard.input::<(), _>(self, code, state, serial, time, |desk, mods, key| {
+                    let raw = key.modified_sym().raw();
+                    if state == KeyState::Pressed && (CONSOLE_1..CONSOLE_1 + 12).contains(&raw) {
+                        desk.console = Some((raw - CONSOLE_1) as i32 + 1);
+                        return FilterResult::Intercept(());
+                    }
+                    if mods.ctrl && mods.alt && raw == BACKSPACE {
+                        desk.stopped = true;
+                        return FilterResult::Intercept(());
+                    }
                     let sym = Arg::Number(key.modified_sym().raw() as f64);
                     let down = flag(state == KeyState::Pressed);
                     let args = [
@@ -365,15 +406,12 @@ impl Desk {
             }
             InputEvent::PointerMotionAbsolute { event } => {
                 let at = event.position_transformed(Point::<i32, Logical>::from(self.screen()).to_size());
-                self.at = (at.x, at.y);
-                let mut under = self.popup();
-                if under.is_none() {
-                    let at = self.logical();
-                    let id = self.call("motion", &[Arg::Number(at.x), Arg::Number(at.y)]) as u32;
-                    let kind = WindowSurfaceType::TOPLEVEL | WindowSurfaceType::SUBSURFACE;
-                    under = self.program(id).and_then(|p| self.surface(p, kind));
-                }
-                self.send_motion(under, event.time_msec());
+                self.moved(at.x, at.y, event.time_msec());
+            }
+            InputEvent::PointerMotion { event } => {
+                let s = scale() as f64;
+                let (x, y) = (self.at.0 + event.delta_x() * s, self.at.1 + event.delta_y() * s);
+                self.moved(x, y, event.time_msec());
             }
             InputEvent::PointerButton { event } => {
                 let (button, state, time) = (event.button_code(), event.state(), event.time_msec());

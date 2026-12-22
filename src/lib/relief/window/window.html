@@ -43,14 +43,14 @@
     ></button>
   }
   <div class="body" [hidden]="collapsed()"><ng-content /></div>
-  @if (_active() && resizable() && !collapsed()) {
-    <div
-      class="grip"
-      aria-hidden="true"
-      rlTileDrag
-      (pointerdown)="$event.stopPropagation()"
-      (tileDragStart)="_onResizeStart()"
-      (tileDragMove)="_onResize($event)"
-    ></div>
-  }
+  <div
+    class="grip"
+    data-rl-grip
+    aria-hidden="true"
+    rlTileDrag
+    [hidden]="!resizable() || collapsed()"
+    (pointerdown)="$event.stopPropagation()"
+    (tileDragStart)="_onResizeStart()"
+    (tileDragMove)="_onResize($event)"
+  ></div>
 </rl-surface>

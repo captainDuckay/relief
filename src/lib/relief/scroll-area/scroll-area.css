@@ -46,7 +46,7 @@
   position: absolute;
   top: 0;
   right: 0;
-  bottom: 0;
+  bottom: calc(var(--rl-u) * var(--rl-scroll-bar-room));
   width: calc(var(--rl-u) * var(--rl-scroll-bar-width));
   touch-action: none;
 }

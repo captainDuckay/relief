@@ -6,6 +6,14 @@ export interface ScrollThumb {
   readonly track: number;
 }
 
+/** The edges of a box, in CSS pixels. */
+export interface BoxEdges {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
 /** How far a viewport is scrolled, and how much of its content shows. */
 export interface ScrollExtent {
   readonly top: number;

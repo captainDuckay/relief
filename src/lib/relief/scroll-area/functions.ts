@@ -1,7 +1,8 @@
 import { Bitmap } from '../core/raster';
 import { PATTERNS } from '../core/constants';
-import { ARROW_BOX_TILES, BAR_WIDTH_TILES } from './constants';
-import { ScrollExtent, ScrollOverflow, ScrollThumb } from './models';
+import { GRIP_AREA_TILES } from '../window/constants';
+import { ARROW_BOX_TILES, BAR_WIDTH_TILES, GRIP_GAP_TILES } from './constants';
+import { BoxEdges, ScrollExtent, ScrollOverflow, ScrollThumb } from './models';
 import { ScrollBarPart } from './types';
 
 const MIN_TRACK_TILES = 8;
@@ -47,6 +48,21 @@ export function scrollBarPartAt(
 /** Content pixels per tile of thumb travel. */
 export const scrollPerTile = (scrollRange: number, thumb: ScrollThumb): number =>
   scrollRange / Math.max(1, thumb.track - thumb.length);
+
+/**
+ * How many tiles the bar of the scroll area at `area` gives up at its bottom to
+ * stay clear of a window's resize `grip`; 0 when the two do not meet.
+ */
+export function roomForGrip(area: BoxEdges, grip: BoxEdges): number {
+  const tile = (grip.bottom - grip.top) / GRIP_AREA_TILES;
+  const meets =
+    tile > 0 &&
+    area.right - BAR_WIDTH_TILES * tile < grip.right &&
+    area.right > grip.left &&
+    area.top < grip.bottom &&
+    area.bottom > grip.top;
+  return meets ? Math.round((area.bottom - grip.top) / tile) + GRIP_GAP_TILES : 0;
+}
 
 /** The bar: arrow boxes at both ends and, when there is somewhere to scroll, a dotted track and the thumb. */
 export function drawScrollBar(height: number, thumb: ScrollThumb | null): Bitmap | null {

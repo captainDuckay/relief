@@ -25,12 +25,16 @@ import {
 import {
   drawScrollBar,
   isLarger,
+  roomForGrip,
   sameOverflow,
   scrollBarPartAt,
   scrollPerTile,
   scrollThumb,
 } from './functions';
 import { ScrollExtent, ScrollOverflow } from './models';
+
+/** What an area can sit in; only a window has a grip, and a popup inside one is clear of it. */
+const FRAMES = 'rl-window, dialog, [popover]';
 
 interface ThumbDrag {
   readonly clientY: number;
@@ -41,7 +45,8 @@ interface ThumbDrag {
  * A scrolling region with a one-bit scroll bar: arrow boxes at both ends, a
  * dotted track and a white thumb. When everything fits, the track is
  * empty. Underneath it is ordinary native scrolling, so the wheel, touch and
- * the keyboard all work as usual.
+ * the keyboard all work as usual. In the corner of a resizable window, the bar
+ * stops above the grip.
  *
  * With `fit` it is only as tall as its content and stays out of the way:
  * the bar, and the scrolling, come when there is less room than that.
@@ -52,6 +57,7 @@ interface ThumbDrag {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[style.--rl-scroll-bar-width]': '_barWidth',
+    '[style.--rl-scroll-bar-room]': '_gripRoom()',
     '[class.fit]': 'fit()',
     '[class.scrolls]': '_scrolls()',
     '[class.tall]': '_overflow().tall',
@@ -76,18 +82,19 @@ export class ReliefScrollArea {
   );
 
   readonly #injector = inject(Injector);
-  readonly #space = measureInTiles(
-    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
-    inject(ReliefEnvironment),
-  );
+  readonly #host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  readonly #space = measureInTiles(this.#host, inject(ReliefEnvironment));
+  #grip: Element | undefined;
+  protected readonly _gripRoom = signal(0);
+  readonly #barHeight = computed(() => this.#space()[1] - this._gripRoom());
   readonly #extent = signal<ScrollExtent>({ top: 0, total: 1, visible: 1 });
-  readonly #thumb = computed(() => scrollThumb(this.#space()[1], this.#extent()));
+  readonly #thumb = computed(() => scrollThumb(this.#barHeight(), this.#extent()));
   #thumbDrag: ThumbDrag | null = null;
   #repeat?: ReturnType<typeof setInterval>;
   #measuring = false;
 
   protected readonly _bitmap = computed(() =>
-    this.fit() && !this._overflow().tall ? null : drawScrollBar(this.#space()[1], this.#thumb()),
+    this.fit() && !this._overflow().tall ? null : drawScrollBar(this.#barHeight(), this.#thumb()),
   );
 
   readonly #observing = (() => {
@@ -95,9 +102,17 @@ export class ReliefScrollArea {
     destroyRef.onDestroy(() => clearInterval(this.#repeat));
     afterNextRender(() => {
       if (typeof ResizeObserver === 'undefined') return;
+      const frame = this.#host.closest(FRAMES);
+      this.#grip = Array.from(frame?.querySelectorAll('[data-rl-grip]') ?? []).find(
+        (grip) => grip.closest(FRAMES) === frame,
+      );
       const observer = new ResizeObserver(() => this.#onResize());
       observer.observe(this._viewport().nativeElement);
       observer.observe(this._content().nativeElement);
+      if (frame && this.#grip) {
+        observer.observe(frame);
+        observer.observe(this.#grip);
+      }
       destroyRef.onDestroy(() => observer.disconnect());
       this._sync();
     });
@@ -113,6 +128,7 @@ export class ReliefScrollArea {
         mixedReadWrite: () => {
           this.#measuring = false;
           this.#measureOverflow();
+          this.#clearGrip();
         },
       },
       { injector: this.#injector },
@@ -146,6 +162,13 @@ export class ReliefScrollArea {
     return wide;
   }
 
+  #clearGrip(): void {
+    if (!this.#grip) return;
+    this._gripRoom.set(
+      roomForGrip(this.#host.getBoundingClientRect(), this.#grip.getBoundingClientRect()),
+    );
+  }
+
   protected _sync(): void {
     const viewport = this._viewport().nativeElement;
     this.#extent.set({
@@ -161,7 +184,7 @@ export class ReliefScrollArea {
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
     const viewport = this._viewport().nativeElement;
     const page = viewport.clientHeight * PAGE_SCROLL_FRACTION;
-    const part = scrollBarPartAt(tiles.pixelAt(event).y, this.#space()[1], this.#thumb());
+    const part = scrollBarPartAt(tiles.pixelAt(event).y, this.#barHeight(), this.#thumb());
     switch (part) {
       case 'up':
         return this.#repeatStep(viewport, -LINE_SCROLL_PX);

@@ -1,4 +1,4 @@
-import { isLarger, scrollBarPartAt, scrollThumb } from './functions';
+import { isLarger, roomForGrip, scrollBarPartAt, scrollThumb } from './functions';
 
 describe('scroll bar', () => {
   it('has no thumb when everything fits', () => {
@@ -31,5 +31,14 @@ describe('scroll bar', () => {
     expect(scrollBarPartAt(40, 100, thumb)).toBe('thumb');
     expect(scrollBarPartAt(60, 100, thumb)).toBe('track-after');
     expect(scrollBarPartAt(40, 100, null)).toBeNull();
+  });
+
+  it('makes room for a resize grip only where the two meet', () => {
+    const grip = { left: 400, top: 200, right: 442, bottom: 242 };
+    const hidden = { left: 0, top: 0, right: 0, bottom: 0 };
+    expect(roomForGrip({ left: 40, top: 60, right: 430, bottom: 230 }, grip)).toBe(11);
+    expect(roomForGrip({ left: 40, top: 60, right: 430, bottom: 200 }, grip)).toBe(0);
+    expect(roomForGrip({ left: 40, top: 60, right: 230, bottom: 230 }, grip)).toBe(0);
+    expect(roomForGrip({ left: -300, top: -60, right: 22, bottom: 110 }, hidden)).toBe(0);
   });
 });

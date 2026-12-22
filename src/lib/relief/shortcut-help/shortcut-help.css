@@ -4,6 +4,6 @@
 
 .groups {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(calc(var(--rl-u) * 130), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--rl-u) * 130)), 1fr));
   gap: calc(var(--rl-u) * 8) calc(var(--rl-u) * 12);
 }

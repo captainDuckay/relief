@@ -1,19 +1,21 @@
 :host {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: safe center;
   gap: calc(var(--rl-u) * 6);
 }
 
 .who {
   display: flex;
-  flex-direction: column;
+  flex-direction: var(--rl-lock-who-flow, column);
   align-items: center;
   gap: calc(var(--rl-u) * 3);
 }
 
 .row {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: flex-start;
   gap: calc(var(--rl-u) * 3);
 }

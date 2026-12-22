@@ -2,10 +2,17 @@
   display: contents;
 }
 
+/* The tiles the dialog needs for everything but the panes, so that on a short
+   screen the panes give up their height before the dialog has to scroll. */
 .form {
+  --rl-file-dialog-others: 88;
   display: flex;
   flex-direction: column;
   gap: calc(var(--rl-u) * 6);
+}
+
+.form.saving {
+  --rl-file-dialog-others: 122;
 }
 
 .where {
@@ -16,14 +23,30 @@
 }
 
 .panes {
-  display: grid;
-  grid-template-columns: calc(var(--rl-u) * 124) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: calc(var(--rl-u) * 4);
-  height: calc(var(--rl-u) * 112);
+}
+
+.pane {
+  height: clamp(
+    var(--rl-u) * 36,
+    round(down, 100dvh, var(--rl-u)) - var(--rl-u) * var(--rl-file-dialog-others),
+    var(--rl-u) * 112
+  );
+}
+
+.folders {
+  flex: 0 1 calc(var(--rl-u) * 124);
+}
+
+.files {
+  flex: 1 1 calc(var(--rl-u) * 114);
 }
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: calc(var(--rl-u) * 3);
 }

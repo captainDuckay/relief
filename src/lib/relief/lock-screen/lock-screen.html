@@ -1,26 +1,28 @@
-<div class="center">
-  <rl-surface class="clock" [pitch]="_clockPitch()">
-    <rl-text [text]="_time()" reveal="down" [revealDuration]="900" />
-  </rl-surface>
-  <rl-text [text]="_date()" />
-  <div class="signing-in">
-    @if (_chosen(); as person) {
-      <form
-        rl-lock-sign-in
-        [user]="person"
-        [password]="password()"
-        [hint]="hint()"
-        [canSwitch]="_canSwitch()"
-        (signedIn)="_onSignedIn($event)"
-        (switchUser)="_switchUser()"
-      ></form>
-    } @else {
-      <div
-        rl-lock-users
-        [users]="_people()"
-        [focusUser]="_lastUser()"
-        (chosen)="_choose($event)"
-      ></div>
-    }
+<rl-scroll-area fit [label]="_label()">
+  <div #center class="center" [class.compact]="_layout().compact">
+    <rl-surface #clock class="clock" [pitch]="_clockPitch()">
+      <rl-text [text]="_time()" reveal="down" [revealDuration]="900" />
+    </rl-surface>
+    <rl-text [text]="_date()" />
+    <div class="signing-in">
+      @if (_chosen(); as person) {
+        <form
+          rl-lock-sign-in
+          [user]="person"
+          [password]="password()"
+          [hint]="hint()"
+          [canSwitch]="_canSwitch()"
+          (signedIn)="_onSignedIn($event)"
+          (switchUser)="_switchUser()"
+        ></form>
+      } @else {
+        <div
+          rl-lock-users
+          [users]="_people()"
+          [focusUser]="_lastUser()"
+          (chosen)="_choose($event)"
+        ></div>
+      }
+    </div>
   </div>
-</div>
+</rl-scroll-area>

@@ -24,6 +24,8 @@ import { ancestorIds, findByName, isFolder, nodePath, pathLabel } from './functi
 import { FileDialogOpen, FileDialogSave } from './models';
 import { FileDialogMode } from './types';
 
+let nextFormId = 0;
+
 /**
  * The dialog for opening a file or saving one: folders in a tree on the
  * left, the chosen folder's files on the right, where it is above them,
@@ -72,6 +74,8 @@ export class ReliefFileDialog {
   private readonly nameField = viewChild(ReliefTextField);
   private readonly list = viewChild(ReliefFileList, { read: ElementRef });
 
+  /** The buttons are outside the form, where the dialog keeps its actions on the screen. */
+  protected readonly _formId = `rl-file-dialog-${nextFormId++}`;
   protected readonly _saving = computed(() => this.mode() === 'save');
   protected readonly _title = computed(() => this.title() || (this._saving() ? 'Save As' : 'Open'));
   protected readonly _confirmLabel = computed(

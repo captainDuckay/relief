@@ -1,6 +1,12 @@
 import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
+import {
+  SMALL_SCREEN,
+  expectOnScreen,
+  expectReachable,
+  resizeScreen,
+} from '../../../stories/small-screen';
 import { ReliefButton } from '../button/button';
 import { FileEntry } from '../file-list/models';
 import { TreeNode } from '../tree/models';
@@ -118,5 +124,50 @@ export const Cancel = meta.story({
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(onCancelled).toHaveBeenCalled());
     await expect(onOpened).not.toHaveBeenCalled();
+  },
+});
+
+/** In a small window the panes give up height first; the title, the name and the buttons stay. */
+export const SmallScreen = meta.story({
+  ...SMALL_SCREEN,
+  args: { mode: 'save' },
+  play: async ({ canvas, userEvent, step }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Save…' }));
+    const field = await canvas.findByLabelText('Save as');
+    await waitFor(() => expect(field).toHaveFocus());
+    const title = canvas.getByRole('heading', { name: 'Save As' });
+    const cancel = canvas.getByRole('button', { name: 'Cancel' });
+    const save = canvas.getByRole('button', { name: 'Save' });
+
+    await step('Everything but the files is on the screen', async () => {
+      await expectOnScreen(title, field, cancel, save);
+    });
+
+    await step('Tab goes from the files to the name and the buttons', async () => {
+      const file = canvas.getByRole('option', { name: /Budget/ });
+      file.focus();
+      await expectOnScreen(title, file, save);
+      await userEvent.tab();
+      await expect(field).toHaveFocus();
+      await userEvent.tab();
+      await expect(cancel).toHaveFocus();
+      await userEvent.tab();
+      await expect(save).toHaveFocus();
+    });
+
+    await step('On a narrower screen the panes stack', async () => {
+      if (!resizeScreen(600, 640)) return;
+      await expectOnScreen(title, cancel, save);
+      await expectReachable(canvas.getByRole('treeitem', { name: /Documents/ }));
+      await expectReachable(canvas.getByRole('option', { name: /Report/ }));
+      await expectReachable(field);
+      await expectOnScreen(title, cancel, save);
+    });
+
+    await step('Enter in the name field still saves', async () => {
+      await userEvent.clear(field);
+      await userEvent.type(field, 'Minutes{Enter}');
+      await expect(onSaved).toHaveBeenCalledWith('Relief HD / Documents / Minutes');
+    });
   },
 });

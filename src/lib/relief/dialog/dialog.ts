@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { ReliefCard } from '../card/card';
 import { ReliefIconButton } from '../icon-button/icon-button';
+import { ReliefScrollArea } from '../scroll-area/scroll-area';
 import { ReliefText } from '../text/text';
 
 const CENTRED_REVEAL = { direction: 'scatter', durationMs: 520 } as const;
@@ -25,7 +26,8 @@ const FULLSCREEN_REVEAL = { direction: 'down', durationMs: 420 } as const;
  * A modal dialog that is the native `<dialog>` element, so focus is trapped
  * and Escape closes it for free. The plane behind is dimmed with a dither,
  * and the frame assembles itself tile by tile; the content appears once it
- * has, and `arrived` says when it can take focus.
+ * has, and `arrived` says when it can take focus. It is never larger than
+ * the screen: the title and actions stay, and what is between them scrolls.
  *
  * As `fullscreen` it takes the whole screen, the way a phone shows a task
  * that needs room: a close box and the actions along the top, the title
@@ -33,7 +35,7 @@ const FULLSCREEN_REVEAL = { direction: 'down', durationMs: 420 } as const;
  */
 @Component({
   selector: 'dialog[rl-dialog]',
-  imports: [ReliefCard, ReliefText, ReliefIconButton],
+  imports: [ReliefCard, ReliefText, ReliefIconButton, ReliefScrollArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'rl-dialog',

@@ -2,8 +2,9 @@
   position: fixed;
   inset: 0;
   z-index: 2000;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   background: var(--rl-paper);
   background-attachment: fixed;
 }
@@ -11,7 +12,7 @@
 .center {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: safe center;
   gap: calc(var(--rl-u) * 6);
 }
 
@@ -20,5 +21,14 @@
 }
 
 .signing-in {
+  max-width: 100%;
   margin-top: calc(var(--rl-u) * 10);
+}
+
+.compact {
+  --rl-lock-who-flow: row;
+}
+
+.compact .signing-in {
+  margin-top: 0;
 }

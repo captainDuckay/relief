@@ -11,3 +11,11 @@ export interface LockScreenUser {
   /** Shown under their password field. */
   readonly hint?: string;
 }
+
+/** How the lock screen makes itself fit. */
+export interface LockScreenLayout {
+  /** How many times closer than the lock screen the clock's plane is. */
+  readonly clock: number;
+  /** Whether the space above the sign-in closes up and the avatar goes beside the name. */
+  readonly compact: boolean;
+}

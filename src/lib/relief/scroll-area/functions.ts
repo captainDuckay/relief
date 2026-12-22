@@ -1,7 +1,7 @@
 import { Bitmap } from '../core/raster';
 import { PATTERNS } from '../core/constants';
 import { ARROW_BOX_TILES, BAR_WIDTH_TILES } from './constants';
-import { ScrollExtent, ScrollThumb } from './models';
+import { ScrollExtent, ScrollOverflow, ScrollThumb } from './models';
 import { ScrollBarPart } from './types';
 
 const MIN_TRACK_TILES = 8;
@@ -11,6 +11,12 @@ const ARROW_INSET = 4;
 const UP_ARROW_ROWS = ['...#...', '..#.#..', '.#...#.', '###.###', '..#.#..', '..###..'];
 const UP_ARROW = Bitmap.fromRows(UP_ARROW_ROWS);
 const DOWN_ARROW = Bitmap.fromRows([...UP_ARROW_ROWS].reverse());
+
+/** Layout rounds, so a pixel over still fits. */
+export const isLarger = (content: number, room: number): boolean => content > room + 1;
+
+export const sameOverflow = (a: ScrollOverflow, b: ScrollOverflow): boolean =>
+  a.tall === b.tall && a.wide === b.wide;
 
 /** The thumb on a bar `height` tiles tall; null when everything fits. */
 export function scrollThumb(

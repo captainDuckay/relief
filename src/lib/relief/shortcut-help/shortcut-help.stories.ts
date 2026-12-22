@@ -2,6 +2,12 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
+import {
+  SMALL_SCREEN,
+  expectOnScreen,
+  expectReachable,
+  resizeScreen,
+} from '../../../stories/small-screen';
 import { ReliefButton } from '../button/button';
 import { ReliefShortcutScope } from '../shortcuts/shortcut-scope';
 import { ReliefShortcuts } from '../shortcuts/shortcuts';
@@ -100,5 +106,40 @@ export const Scoped = meta.story({
     const dialog = await canvas.findByRole('dialog', { name: 'Keyboard shortcuts' });
     await expect(dialog).toHaveTextContent('Move line up');
     await expect(dialog).toHaveTextContent('Control Option Up arrow');
+  },
+});
+
+/** A list longer than the screen scrolls between the title and Done. */
+export const SmallScreen = meta.story({
+  ...SMALL_SCREEN,
+  play: async ({ canvas, userEvent, step }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Show shortcuts' }));
+    const done = await canvas.findByRole('button', { name: 'Done' });
+    const title = canvas.getByRole('heading', { name: 'Keyboard shortcuts' });
+    const rows = canvas.getAllByRole('definition');
+
+    await step('The title and Done are on the screen', async () => {
+      await expectOnScreen(title, done);
+    });
+
+    await step('The keyboard scrolls to the last shortcut', async () => {
+      if (innerHeight > 640) return;
+      const list = await waitFor(() =>
+        canvas.getByLabelText('Keyboard shortcuts', { selector: '[tabindex="0"]' }),
+      );
+      done.focus();
+      await userEvent.tab({ shift: true });
+      await expect(list).toHaveFocus();
+      await expectReachable(rows[0]);
+      await expectReachable(rows.at(-1)!);
+      await expectOnScreen(title, done);
+    });
+
+    await step('A narrower screen while it is open', async () => {
+      if (!resizeScreen(480, 640)) return;
+      await expectOnScreen(title, done);
+      await expectReachable(rows[0]);
+      await expectReachable(rows.at(-1)!);
+    });
   },
 });

@@ -12,3 +12,9 @@ export interface ScrollExtent {
   readonly total: number;
   readonly visible: number;
 }
+
+/** Whether content is taller or wider than its viewport. */
+export interface ScrollOverflow {
+  readonly tall: boolean;
+  readonly wide: boolean;
+}

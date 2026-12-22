@@ -1,4 +1,4 @@
-import { scrollBarPartAt, scrollThumb } from './functions';
+import { isLarger, scrollBarPartAt, scrollThumb } from './functions';
 
 describe('scroll bar', () => {
   it('has no thumb when everything fits', () => {
@@ -16,6 +16,11 @@ describe('scroll bar', () => {
       length: 36,
       track: 72,
     });
+  });
+
+  it('forgives content a rounded pixel', () => {
+    expect(isLarger(201, 200)).toBe(false);
+    expect(isLarger(202, 200)).toBe(true);
   });
 
   it('names the part under a press', () => {

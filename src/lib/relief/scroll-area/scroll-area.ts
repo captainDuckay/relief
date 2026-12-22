@@ -84,6 +84,7 @@ export class ReliefScrollArea {
   readonly #thumb = computed(() => scrollThumb(this.#space()[1], this.#extent()));
   #thumbDrag: ThumbDrag | null = null;
   #repeat?: ReturnType<typeof setInterval>;
+  #measuring = false;
 
   protected readonly _bitmap = computed(() =>
     this.fit() && !this._overflow().tall ? null : drawScrollBar(this.#space()[1], this.#thumb()),
@@ -105,14 +106,23 @@ export class ReliefScrollArea {
 
   /** Text wraps to a new width a render later, and only then is it known what does not fit. */
   #onResize(): void {
-    this._sync();
-    afterNextRender({ read: () => this.#measureOverflow() }, { injector: this.#injector });
+    if (this.#measuring) return;
+    this.#measuring = true;
+    afterNextRender(
+      {
+        mixedReadWrite: () => {
+          this.#measuring = false;
+          this.#measureOverflow();
+        },
+      },
+      { injector: this.#injector },
+    );
   }
 
   #measureOverflow(): void {
     const viewport = this._viewport().nativeElement;
     const { scrollLeft, scrollTop } = viewport;
-    this._overflow.set({ tall: this.#isTall(), wide: this.#isWide() });
+    this._overflow.set({ tall: this.fit() && this.#isTall(), wide: this.#isWide() });
     viewport.scrollTo(scrollLeft, scrollTop);
     this._sync();
   }

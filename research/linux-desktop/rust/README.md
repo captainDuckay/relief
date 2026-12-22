@@ -101,9 +101,8 @@ window, move over the dock, use a menu. These are medians, at 2560 by 1600.
 - **Drawing is not a fair race.** Option 1 keeps tiles it has drawn and copies them; option 3 does not yet, but
   could. Without that, option 1 took 167 ms per frame while dragging,
   before the new shadow. A GPU changes all these numbers.
-- **The shell's work is the real difference.** Moving over the dock is the slowest thing found: 18 ms of
-  JavaScript is over the 16.7 ms that a frame has at 60 Hz, so it would drop frames on a GPU too.
-  Dragging is well inside.
+- **The shell's work was the real difference.** 18 ms of JavaScript on the dock is over the 16.7 ms that a frame has
+  at 60 Hz. That is [fixed since](#the-dock-and-the-menus); this table is from before.
 - **Two thirds of the CPU at rest comes from the library.** A drawing that is created but not yet on the page
   [asks for a new frame, 60 times a second](../../../src/lib/relief/tiles/tiles.ts), for as long as it takes.
   The lock screen has such drawings. It happens in browsers too. With that line off, an earlier 3.4% became 1.1%.
@@ -134,40 +133,63 @@ A small PC with an Intel Core Ultra 5 225H, its built-in GPU and Debian 13. Firs
 another compositor but drawn by the GPU, at 2560 by 1600. Medians of three runs, at low priority since the machine
 has other work:
 
-| Measure                              | 1. Angular  | 1, page only | Chromium, page only | 3. Two versions |
-| ------------------------------------ | ----------- | ------------ | ------------------- | --------------- |
-| Memory at the lock screen            | 185 MB      | 173 MB       | 539 MB              | 70 MB           |
-| CPU at rest                          | 3.2%        | 3.2%         | 7.5%                | 0%              |
-| CPU time, dragging                   | 0.98 s      | 0.72 s       | 2.24 s              | 0.07 s          |
-| CPU time, along the dock             | 0.58 s      | 0.59 s       | 1.26 s              | 0.07 s          |
-| CPU time, in a menu                  | 0.31 s      | 0.22 s       | 0.48 s              | 0.04 s          |
-| Dragging: the shell's work, drawing  | 3.7, 2.6 ms | 2.8, 2.4 ms  |                     | 0.05 ms, \*     |
-| Dock: the shell's work, drawing      | 25, 2.5 ms  | 17, 2.3 ms   |                     | 1.8 ms, \*      |
-| In a menu: the shell's work, drawing | 19, 3.2 ms  | 11, 3.2 ms   |                     | 1.1 ms, \*      |
+| Measure                              | 1. Angular   | 1, page only | Chromium, page only | 3. Two versions |
+| ------------------------------------ | ------------ | ------------ | ------------------- | --------------- |
+| Memory at the lock screen            | 145 MB       | 142 MB       | 539 MB              | 70 MB           |
+| CPU at rest                          | 3.0%         | 2.8%         | 7.5%                | 0%              |
+| CPU time, dragging                   | 0.71 s       | 0.73 s       | 2.24 s              | 0.07 s          |
+| CPU time, along the dock             | 0.23 s       | 0.31 s       | 1.26 s              | 0.07 s          |
+| CPU time, in a menu                  | 0.15 s       | 0.11 s       | 0.48 s              | 0.04 s          |
+| Dragging: the shell's work, drawing  | 3.2, 2.6 ms  | 3.3, 2.7 ms  |                     | 0.05 ms, \*     |
+| Dock: the shell's work, drawing      | 8.9, 2.8 ms  | 10.4, 2.7 ms |                     | 1.8 ms, \*      |
+| In a menu: the shell's work, drawing | 12.2, 3.5 ms | 11.9, 3.3 ms |                     | 1.1 ms, \*      |
 
 \* Option 3 does not wait for the GPU when it measures, so its drawing times cannot be compared. Chromium did not
-say whether it used the GPU.
+say whether it used the GPU. Option 1 is from after the dock and the menus were made faster, the other two from before.
+The shell's work counts everything since the last frame that was drawn, also what moved nothing.
 
 - **The GPU draws the same picture.** All 13 scenes are the same as with software rendering, by the rule above.
 - **Drawing is solved.** Without a GPU, Chromium needed less CPU than option 1. With one, option 1 needs less.
-- **What is left is JavaScript.** Entering a dock icon or a menu item costs more than the 16.7 ms of a frame.
 
 Then without another compositor: started from the text console, with the graphics card, the mouse and the keyboard
 to itself, at 60 Hz. The monitor was a description of one on an empty HDMI port, and the mouse and keyboard were
-made by the kernel's `uinput`, so everything but the glass and the hand was real. One run:
+made by the kernel's `uinput`, so everything but the glass and the hand was real. One run of about 120 frames for
+dragging and for the dock, and 80 for the menu. While the mouse keeps moving:
 
-| Movement       | Frames | A refresh or more late | The shell's work | Drawing |
-| -------------- | ------ | ---------------------- | ---------------- | ------- |
-| Dragging       | 122    | 3                      | 2.3 ms           | 2.4 ms  |
-| Along the dock | 112    | 9                      | 2.8 ms           | 1.6 ms  |
-| In a menu      | 80     | 3                      | 1.8 ms           | 1.8 ms  |
+| Movement       | JavaScript, median | Slowest 5% take at least | Slowest | Drawing, mean | Frames over 16.7 ms |
+| -------------- | ------------------ | ------------------------ | ------- | ------------- | ------------------- |
+| Dragging       | 1.9 ms             | 2.5 ms                   | 3.2 ms  | 2.3 ms        | 0                   |
+| Along the dock | 0.5 ms             | 5.3 ms                   | 10.1 ms | 1.9 ms        | 0                   |
+| In a menu      | 0.5 ms             | 3.6 ms                   | 5.1 ms  | 2.0 ms        | 0                   |
 
-The averages are lower than above because every step of the mouse is a frame here, also when nothing but the
-pointer moves. The slow ones are still there: the slowest 5% of all frames took 24 ms or more of JavaScript, and no
-frame took more than 6.5 ms to draw. The first frame came after 1.4 s, and memory was 197 MB at the lock screen.
+Four frames came a refresh or more late. All four are where the pretend hand waits 50 ms between two movements. The
+first frame after a rest of 1.8 s counted 27 to 33 ms, with all the work done during that rest in it. How much of it
+is the first movement itself was not measured. The first frame of all came after 0.8 s, and memory was 162 MB at the
+lock screen.
 
 The 13 scenes had 99.91% of their pixels like those of the nested runs. The mouse pointer, which only this version
 draws, is about as large as the difference.
+
+### The dock and the menus
+
+The first version was too slow in one place: whatever changed, Stage worked out all 836 styles again and placed every
+box. Now it asks the selectors which elements a change can reach, lays nothing out when only paint changed, and
+otherwise stays inside the nearest box that floats free, such as a window or the dock, if there is one. The same machine and screen,
+while the mouse keeps moving:
+
+| JavaScript in a frame            | Before    | Now      |
+| -------------------------------- | --------- | -------- |
+| Dock, slowest 5% take at least   | 16.3 ms   | 5.3 ms   |
+| Dock, slowest                    | 23.9 ms   | 10.1 ms  |
+| Dock, frames over 16.7 ms in all | 12 of 109 | 0 of 117 |
+| Menu, slowest 5% take at least   | 7.5 ms    | 3.6 ms   |
+| Menu, slowest                    | 11.7 ms   | 5.1 ms   |
+
+- **The picture is the same.** Against Chromium the scores did not move, and on the pretend monitor all 13 scenes are
+  the same to the last pixel. In another compositor one calculator button differs by 1 in 255, which nobody can see.
+- **Shortcuts like these go wrong quietly,** so [a test](../score/monkey.mjs) uses the desktop at random, or changes the
+  page at random, and compares every style and box with the long way. It has no differences left. It also found
+  that a right click on the desktop crashed the shell.
 
 ### What sharing the drawing code would give
 
@@ -316,7 +338,7 @@ Smithay compositor whose panel is a page in Servo. Worth watching, too early to 
 - **`angular/src/shell.rs`** gives input to the page, and does what the page asks: start a program, focus it,
   resize it, close it.
 
-It is about 2,220 lines of Rust, shaders and JavaScript, plus Stage (4,386 lines). Option 3 is
+It is about 2,220 lines of Rust, shaders and JavaScript, plus Stage (4,838 lines). Option 3 is
 2,304 lines, with 7 of the 40 drawing functions and hardly any behaviour. Option 1's code grows with the
 CSS that the library uses and with its painter, option 3's with every component.
 
@@ -392,12 +414,10 @@ Newest over oldest, concretely:
 
 Next steps, in order. Each one can stop the plan cheaply:
 
-1. **The dock and menus under 16 ms.** When the pointer enters an icon, Stage works out all styles and places
-   everything again. This is the only thing found that a user would feel.
-2. **A shell that survives.** Split it in two programs, compositor and shell, or decide that a crash
+1. **A shell that survives.** Split it in two programs, compositor and shell, or decide that a crash
    may end the session. This is hard to change later.
-3. **A monitor that is there,** with a mouse and a keyboard, and somebody to look at the gaps.
-4. **A week of real use** in place of the current desktop.
+2. **A monitor that is there,** with a mouse and a keyboard, and somebody to look at the gaps.
+3. **A week of real use** in place of the current desktop.
 
 ## What is missing
 

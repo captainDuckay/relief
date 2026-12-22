@@ -110,7 +110,7 @@ fn nested() -> Done {
         Some((0, 0).into()),
     );
 
-    let js = page(size.w, size.h, false)?;
+    let js = page(size.w, size.h, std::env::var_os("DESK_POINTER").is_some())?;
     let mut desk = Desk::new(&events, display, output.clone(), backend.renderer(), js, false)?;
     // SAFETY: V8's helper threads do not read the environment, and nothing else runs yet.
     unsafe { std::env::set_var("WAYLAND_DISPLAY", &desk.socket) };

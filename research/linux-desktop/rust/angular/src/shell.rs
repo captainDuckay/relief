@@ -45,6 +45,7 @@ smithay::backend::renderer::element::render_elements! {
 /// The key for the first text console, with Ctrl and Alt down, and Backspace.
 const CONSOLE_1: u32 = 0x1008_fe01;
 const BACKSPACE: u32 = 0xff08;
+const PRINT: u32 = 0xff61;
 
 /// Device pixels per logical pixel.
 pub fn scale() -> i32 {
@@ -86,6 +87,7 @@ pub struct Desk {
     pub console: Option<i32>,
     pub shot: Option<String>,
     real: bool,
+    shots: u32,
     js: Js,
     scene: Scene,
     fresh: Vec<Ask>,
@@ -120,6 +122,7 @@ impl Desk {
             console: None,
             shot: None,
             real,
+            shots: 0,
             js,
             scene: Scene::new(r)?,
             fresh: vec![],
@@ -127,7 +130,9 @@ impl Desk {
             outside: std::env::var_os("WAYLAND_DISPLAY"),
             at: (0.0, 0.0),
             opened: 0,
-            out: std::env::var("DESK_SCENES").unwrap_or_default(),
+            out: std::env::var("DESK_SCENES")
+                .or(std::env::var("DESK_SHOTS"))
+                .unwrap_or_default(),
         })
     }
 
@@ -381,6 +386,13 @@ impl Desk {
                     let raw = key.modified_sym().raw();
                     if state == KeyState::Pressed && (CONSOLE_1..CONSOLE_1 + 12).contains(&raw) {
                         desk.console = Some((raw - CONSOLE_1) as i32 + 1);
+                        return FilterResult::Intercept(());
+                    }
+                    if raw == PRINT && desk.real && !desk.out.is_empty() {
+                        if state == KeyState::Pressed {
+                            desk.shots += 1;
+                            desk.answer(Ask::Shot(format!("screen-{}", desk.shots)));
+                        }
                         return FilterResult::Intercept(());
                     }
                     if mods.ctrl && mods.alt && raw == BACKSPACE {

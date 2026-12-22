@@ -137,7 +137,7 @@ stage.compositor.foreign = (el, x, y, w, h) => {
 
 const CURSORS = { pointer: 'pointer', text: 'text' };
 let shape = '';
-/** The library's own pointer, with a light edge so that it shows on dark windows too. */
+/** The library's own pointer. It lies on paper of its own, so its tiles keep their gaps over dark windows and text. */
 function point(wanted) {
   const name = CURSORS[wanted] ?? 'arrow';
   if (!native.pointed || name === shape) return;
@@ -154,7 +154,7 @@ function point(wanted) {
         for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) edge[(y + j) * w + x + i] = 1;
       }
   const [hx, hy] = CURSOR_HOTSPOTS[name];
-  const layer = (bits, tone, lights) => {
+  const layer = (bits, tone, lights, gap = geo.gap) => {
     const step = new Array(STEP).fill(0);
     step[0] = TILES;
     step[6] = ++lastBitmap;
@@ -162,14 +162,15 @@ function point(wanted) {
     step[7] = -(hx + 1) * geo.device;
     step[8] = -(hy + 1) * geo.device;
     step[9] = geo.device;
-    step[10] = geo.gap;
-    step[11] = geo.radius;
+    step[10] = gap;
+    step[11] = gap && geo.radius;
     step[12] = 1;
     step[22] = lights;
     step[23] = step[24] = tone;
     return step;
   };
-  native.pointer(Float64Array.from([...layer(ink, 0.13, 0), ...layer(edge, 1, 1)]));
+  const layers = [layer(ink, 0.13, 0), layer(edge, 1, 1), layer(edge, 0.8, 1, 0)];
+  native.pointer(Float64Array.from(layers.flat()));
 }
 
 // ------------------------------------------------------------ applications

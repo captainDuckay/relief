@@ -1,7 +1,7 @@
 import { moduleMetadata } from '@storybook/angular-vite';
 import preview from '../../.storybook/preview';
 import {
-  CastShadowDemo,
+  ShadowDemo,
   DepthDemo,
   DoDont,
   IconGallery,
@@ -18,7 +18,7 @@ const meta = preview.meta({
   decorators: [
     moduleMetadata({
       imports: [
-        CastShadowDemo,
+        ShadowDemo,
         TierLadder,
         Palette,
         ToneGrid,
@@ -40,7 +40,7 @@ export const Type = meta.story({ render: () => ({ template: `<brand-type-specime
 export const Icons = meta.story({ render: () => ({ template: `<brand-icon-gallery />` }) });
 export const Motion = meta.story({ render: () => ({ template: `<brand-motion />` }) });
 export const Depth = meta.story({ render: () => ({ template: `<brand-depth />` }) });
-export const CastShadow = meta.story({ render: () => ({ template: `<brand-cast-shadow />` }) });
+export const Shadow = meta.story({ render: () => ({ template: `<brand-shadow />` }) });
 export const DoAndDont = meta.story({
   render: () => ({ template: `<brand-do-dont />` }),
   // The "don't" examples are wrong on purpose: the faded button fails contrast by design.

@@ -87,17 +87,13 @@ export interface TileGeometry {
   readonly gap: number;
   /** Corner radius of a tile, in device pixels. */
   readonly radius: number;
-  /** The contact shadow: tight, under each tile. */
+  /**
+   * The shadow: soft, thrown by the whole layer onto the plane below it. It is
+   * what makes a layer look lifted off the plane.
+   */
   readonly shadowBlur: number;
   readonly shadowX: number;
   readonly shadowY: number;
-  /**
-   * The cast shadow: broad and soft, thrown by the whole layer onto the
-   * plane below it. It is what makes a layer look lifted off the plane.
-   */
-  readonly castBlur: number;
-  readonly castX: number;
-  readonly castY: number;
   /** Device pixels of canvas around the bitmap, so shadows are not cut off. */
   readonly margin: number;
 }
@@ -114,8 +110,6 @@ export interface TileColors {
   readonly quietHighlight: string;
   readonly quietLowlight: string;
   readonly shadow: string;
-  /** How dark the cast shadow is, as a share of the contact shadow; 0 turns it off. */
-  readonly cast: number;
 }
 
 export interface RevealState {

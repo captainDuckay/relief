@@ -1,0 +1,17 @@
+[package]
+name = "engines"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+v8 = "158.1.0"
+boa_engine = "0.22.0"
+rquickjs = "0.15.0"
+
+[profile.release]
+debug = 0
+lto = "thin"
+codegen-units = 1
+
+[workspace]

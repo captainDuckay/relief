@@ -1,0 +1,23 @@
+[package]
+name = "desk"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+relief = { path = "../relief" }
+jiff = "0.2"
+
+[dependencies.smithay]
+version = "0.7.1"
+default-features = false
+features = ["backend_winit", "wayland_frontend", "desktop"]
+
+[profile.release]
+debug = 0
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

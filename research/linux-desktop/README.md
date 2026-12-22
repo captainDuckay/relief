@@ -12,6 +12,12 @@ is a working Wayland compositor. Real Linux programs run in Relief windows.
 This is a real screenshot, taken over Wayland by `grim`. The process list in the terminal is the
 whole desktop: `relief-desk`, `foot` and a shell. No file in `src/` was changed.
 
+**A [second round](rust/README.md) the same day looked at Rust, and recommends another way:** one Rust
+program on Smithay that draws Relief itself, without Angular. What follows is the first round.
+
+**The pictures below are at normal density, where Relief draws its tiles without the space between
+them.** That is not how it should look; see [the space between the pixels](rust/README.md#the-space-between-the-pixels).
+
 The goal is a desktop for daily use. For that, the [recommendation](#recommendation) is to let the
 River compositor do the display server's work and have Relief draw the desktop.
 

@@ -17,8 +17,6 @@
 .dock {
   position: absolute;
   z-index: 900;
-  background: var(--rl-paper);
-  background-attachment: fixed;
 }
 
 .notes {

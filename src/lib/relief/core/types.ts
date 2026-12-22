@@ -14,11 +14,12 @@ export type Ink = PixelInk | 'xor';
 /**
  * How a source bitmap lands on another:
  * - `or` lights the source's lit pixels
+ * - `quiet` lights them in quiet ink
  * - `clear` clears them (knock-out)
  * - `xor` flips them
  * - `copy` writes lit and unlit alike
  */
-export type BlitMode = 'or' | 'clear' | 'xor' | 'copy';
+export type BlitMode = 'or' | 'quiet' | 'clear' | 'xor' | 'copy';
 
 /** How a rounded shape is drawn: filled, as a one-pixel outline, or knocked out. */
 export type ShapeMode = 'fill' | 'frame' | 'clear';

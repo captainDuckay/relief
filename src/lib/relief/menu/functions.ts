@@ -1,4 +1,4 @@
-import { contentWidth, dither, drawContent, focusRing } from '../core/draw';
+import { contentInk, contentWidth, dither, drawContent, focusRing, inkBlit } from '../core/draw';
 import { FOCUS_MARGIN, FONT_METRICS, ICON_SIZE } from '../core/constants';
 import { drawText, measureText } from '../core/font';
 import { wrappedIndex } from '../core/functions';
@@ -98,7 +98,7 @@ export function menuRows(items: readonly MenuItem[], { height, tops }: MenuLayou
 
 /**
  * A menu panel: a framed list with a hard drop shadow one pixel right and
- * below, the active row inverted.
+ * below, the active row inverted. Disabled rows are in quiet ink and never invert.
  */
 export function drawMenuPanel(
   items: readonly MenuItem[],
@@ -117,13 +117,12 @@ export function drawMenuPanel(
     }
     const on = i === active && !item.disabled;
     if (on) b.fillRect(1, y, width - 2, ROW_H);
-    const ink = on ? 0 : 1;
+    const ink = on ? 0 : contentInk(!!item.disabled);
     const capTop = y + Math.floor((ROW_H - FONT_METRICS.ascent) / 2);
-    if (item.checked) b.blit(TICK, PAD_X - 1, capTop + 2, on ? 'clear' : 'or');
+    if (item.checked) inkBlit(b, TICK, PAD_X - 1, capTop + 2, ink);
     drawContent(b, { label: item.label ?? '', icon: item.icon, x: GUTTER, capTop, ink });
     if (item.shortcut)
       drawText(b, item.shortcut, width - PAD_X - measureText(item.shortcut), capTop, { ink });
-    if (item.disabled) dither(b, 1, y, width - 2, ROW_H);
   });
   return b;
 }
@@ -134,19 +133,20 @@ function drawBarTrigger({
   open,
   pressed,
   focusVisible,
+  disabled,
 }: MenuTrigger): Bitmap {
   const m = FOCUS_MARGIN;
   const w = contentWidth(label, iconName) + 2 * BAR_TRIGGER_PAD_X;
   const h = BAR_TRIGGER_H;
   const b = new Bitmap(w + 2 * m, h + 2 * m);
-  const on = open || pressed;
+  const on = !disabled && (open || pressed);
   if (on) b.fillRect(m, m, w, h);
   drawContent(b, {
     label,
     icon: iconName,
     x: m + BAR_TRIGGER_PAD_X,
     capTop: m + 4,
-    ink: on ? 0 : 1,
+    ink: on ? 0 : contentInk(disabled),
   });
   if (focusVisible) b.frameRect(m - 2, m - 2, w + 4, h + 4, 1);
   return b;
@@ -160,23 +160,19 @@ function drawButtonTrigger(trigger: MenuTrigger): Bitmap {
   const h = BUTTON_TRIGGER_H;
   const r = BUTTON_TRIGGER_RADIUS;
   const b = new Bitmap(w + 2 * m, h + 2 * m);
-  const on = open || pressed;
+  const on = !disabled && (open || pressed);
+  const ink = on ? 0 : contentInk(disabled);
   if (on) b.fillRound(m, m, w, h, r);
   else b.frameRound(m, m, w, h, r, 1);
+  if (disabled) dither(b, 0, 0, b.width, b.height);
   drawContent(b, {
     label,
     icon: iconName,
     x: m + BUTTON_TRIGGER_PAD_LEFT,
     capTop: m + 6,
-    ink: on ? 0 : 1,
+    ink,
   });
-  b.blit(
-    icon('chevron-down'),
-    m + BUTTON_TRIGGER_PAD_LEFT + cw + CHEVRON_GAP,
-    m + 4,
-    on ? 'clear' : 'or',
-  );
-  if (disabled) dither(b, 0, 0, b.width, b.height);
+  inkBlit(b, icon('chevron-down'), m + BUTTON_TRIGGER_PAD_LEFT + cw + CHEVRON_GAP, m + 4, ink);
   if (focusVisible) focusRing(b, m, m, w, h, r);
   return b;
 }

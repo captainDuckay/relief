@@ -1,6 +1,6 @@
 import type { IconName } from './icons';
 import type { Bitmap } from './raster';
-import type { Ink, RevealDirection, Tier } from './types';
+import type { Ink, PixelInk, RevealDirection, Tier } from './types';
 
 /** A position in viewport CSS pixels. Pointer and mouse events fit it. */
 export interface ClientPoint {
@@ -143,7 +143,7 @@ export interface ContentOptions {
   /** Top of the content box; icons are centred on the cap height. */
   capTop: number;
   x: number;
-  ink: 0 | 1;
+  ink: PixelInk;
   halo?: boolean;
   gap?: number;
 }

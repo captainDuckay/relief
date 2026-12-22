@@ -1,12 +1,28 @@
-import { FOCUS_MARGIN, FONT_METRICS, ICON_SIZE, PATTERNS } from './constants';
+import { FOCUS_MARGIN, FONT_METRICS, ICON_SIZE, PATTERNS, QUIET_INK } from './constants';
 import { drawText, measureText } from './font';
 import { IconName, icon } from './icons';
 import { ContentOptions } from './models';
 import { Bitmap } from './raster';
-import { Pattern, ShapeMode } from './types';
+import { BlitMode, Pattern, PixelInk, ShapeMode } from './types';
 
 /** Pixels between an icon and its label. */
 const CONTENT_GAP = 4;
+
+const INK_BLIT: Readonly<Record<PixelInk, BlitMode>> = {
+  0: 'clear',
+  1: 'or',
+  [QUIET_INK]: 'quiet',
+};
+
+/** The ink of text and icons on the plane: quiet when disabled, so letters stay whole. */
+export function contentInk(disabled: boolean): PixelInk {
+  return disabled ? QUIET_INK : 1;
+}
+
+/** Stamps an icon or mark in an ink. */
+export function inkBlit(b: Bitmap, source: Bitmap, x: number, y: number, ink: PixelInk): void {
+  b.blit(source, x, y, INK_BLIT[ink]);
+}
 
 /** A one-pixel ring with a pixel of space around a shape: keyboard focus. */
 export function focusRing(b: Bitmap, x: number, y: number, w: number, h: number, r: number): void {
@@ -33,21 +49,21 @@ export function dither(
 }
 
 /** Stamps a bitmap with a one-pixel clear halo, so it stays legible on top of a pattern. */
-function haloBlit(b: Bitmap, source: Bitmap, x: number, y: number): void {
+function haloBlit(b: Bitmap, source: Bitmap, x: number, y: number, ink: PixelInk = 1): void {
   b.blit(source.dilate(1), x - 1, y - 1, 'clear');
-  b.blit(source, x, y, 'or');
+  inkBlit(b, source, x, y, ink);
 }
 
 /** Draws text with a one-pixel clear halo around every glyph. */
-export function haloText(b: Bitmap, text: string, x: number, y: number): void {
+export function haloText(b: Bitmap, text: string, x: number, y: number, ink: PixelInk = 1): void {
   const t = new Bitmap(measureText(text), FONT_METRICS.glyphHeight);
   drawText(t, text, 0, 0);
-  haloBlit(b, t, x, y);
+  haloBlit(b, t, x, y, ink);
 }
 
 /** Draws an icon with a one-pixel clear halo around it. */
-export function haloIcon(b: Bitmap, name: IconName, x: number, y: number): void {
-  haloBlit(b, icon(name), x, y);
+export function haloIcon(b: Bitmap, name: IconName, x: number, y: number, ink: PixelInk = 1): void {
+  haloBlit(b, icon(name), x, y, ink);
 }
 
 /** Lays out an optional icon followed by a label; returns the content width. */
@@ -61,15 +77,15 @@ export function contentWidth(label: string, iconName?: IconName | null, gap = CO
 export function drawContent(b: Bitmap, o: ContentOptions): void {
   let x = o.x;
   const gap = o.gap ?? CONTENT_GAP;
-  const haloed = o.halo && o.ink === 1;
+  const haloed = o.halo && o.ink !== 0;
   if (o.icon) {
     const iy = o.capTop + Math.floor((FONT_METRICS.ascent - ICON_SIZE) / 2);
-    if (haloed) haloIcon(b, o.icon, x, iy);
-    else b.blit(icon(o.icon), x, iy, o.ink === 1 ? 'or' : 'clear');
+    if (haloed) haloIcon(b, o.icon, x, iy, o.ink);
+    else inkBlit(b, icon(o.icon), x, iy, o.ink);
     x += ICON_SIZE + (o.label ? gap : 0);
   }
   if (o.label) {
-    if (haloed) haloText(b, o.label, x, o.capTop);
+    if (haloed) haloText(b, o.label, x, o.capTop, o.ink);
     else drawText(b, o.label, x, o.capTop, { ink: o.ink });
   }
 }

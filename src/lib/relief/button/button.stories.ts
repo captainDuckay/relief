@@ -52,6 +52,14 @@ export const Disabled = meta.story({
   },
 });
 
+/** The outline is dithered; the label keeps every tile, in quiet ink. */
+export const DisabledOutlined = meta.story({
+  args: { variant: 'outlined', label: 'Select All', icon: 'check', disabled: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Select All' })).toBeDisabled();
+  },
+});
+
 /** Every variant at every size, side by side. */
 export const Matrix = meta.story({
   render: () => ({

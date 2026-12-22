@@ -37,6 +37,29 @@ export const Bar = meta.story({
     ],
   },
 });
+/** Disabled items stay readable in quiet ink, and never invert, not even under the pointer. */
+export const DisabledItems = meta.story({
+  args: {
+    items: [
+      { value: 'open', label: 'Open', shortcut: '⌘O' },
+      { value: 'info', label: 'Get Info', shortcut: '⌘I', disabled: true },
+      { value: 'select-all', label: 'Select All', shortcut: '⌘A', disabled: true },
+      { divider: true },
+      { value: 'grid', label: 'Show grid', checked: true, disabled: true },
+      { value: 'trash', label: 'Move to Trash', icon: 'trash', disabled: true },
+    ],
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit' }));
+    const selectAll = canvas.getByRole('menuitem', { name: 'Select All' });
+    await expect(selectAll).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(selectAll);
+    await expect(args.selected).not.toHaveBeenCalled();
+    await expect(canvas.getByRole('menu')).toBeVisible();
+  },
+});
+export const DisabledTrigger = meta.story({ args: { disabled: true } });
+export const DisabledBarTrigger = meta.story({ args: { variant: 'bar', disabled: true } });
 export const Open = meta.story({
   play: async ({ canvas, userEvent }) => {
     canvas.getByRole('button', { name: 'Edit' }).focus();

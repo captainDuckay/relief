@@ -1,5 +1,5 @@
 import { FOCUS_MARGIN, FONT_METRICS } from '../core/constants';
-import { contentWidth, dither, drawContent, focusRing } from '../core/draw';
+import { contentInk, contentWidth, dither, drawContent, focusRing } from '../core/draw';
 import { IconName } from '../core/icons';
 import { Bitmap } from '../core/raster';
 import { ChipDrawing } from './models';
@@ -20,15 +20,15 @@ export function drawChip(chip: ChipDrawing): Bitmap {
   const solid = chip.selected !== chip.pressed;
   if (solid) b.fillRound(m, m, w, HEIGHT, RADIUS);
   else b.frameRound(m, m, w, HEIGHT, RADIUS, 1);
+  if (chip.disabled) dither(b, 0, 0, b.width, b.height);
   drawContent(b, {
     label: chip.label,
     icon: iconName,
     x: m + PAD - (iconName ? ICON_PULL : 0),
     capTop: m + Math.floor((HEIGHT - FONT_METRICS.ascent) / 2),
-    ink: solid ? 0 : 1,
+    ink: solid ? 0 : contentInk(chip.disabled),
     gap: ICON_GAP,
   });
-  if (chip.disabled) dither(b, 0, 0, b.width, b.height);
   if (chip.focusVisible) focusRing(b, m, m, w, HEIGHT, RADIUS);
   return b;
 }

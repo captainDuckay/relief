@@ -273,6 +273,7 @@ function patternCovers(pattern: Pattern, x: number, y: number): boolean {
 
 const BLIT_INK: Readonly<Record<Exclude<BlitMode, 'copy'>, Ink>> = {
   or: 1,
+  quiet: QUIET_INK,
   clear: 0,
   xor: 'xor',
 };

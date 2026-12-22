@@ -72,16 +72,13 @@ export class ReliefDragDrop {
     this.announce(pickedUpMessage(item, this.accepting(item).length));
   }
 
-  /** Follows the pointer and finds the target under it. */
+  /** Follows the pointer and finds the target seen under it. */
   move(point: DragPoint): void {
     const drag = this.#drag();
     if (!drag) return;
     this.#drag.set({ ...drag, point });
-    const boxes = this.accepting(drag.item).map((t) => ({
-      id: t.id(),
-      box: t.element.getBoundingClientRect(),
-    }));
-    this.#setOver(hitTest(point, boxes));
+    const topmost = this.#document.elementFromPoint(point.x, point.y);
+    this.#setOver(hitTest(topmost, this.accepting(drag.item)));
   }
 
   /** Moves to the next (or previous) target that takes the item, and returns it. */

@@ -38,11 +38,6 @@ export interface DragBox {
   readonly height: number;
 }
 
-export interface TargetBox {
-  readonly id: string;
-  readonly box: DragBox;
-}
-
 export interface ActiveDrag {
   readonly item: DragItem;
   readonly mode: DragMode;

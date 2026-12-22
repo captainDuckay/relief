@@ -1,5 +1,5 @@
 :host {
   position: relative;
   display: block;
-  overflow: hidden;
+  overflow: clip;
 }

@@ -3,6 +3,7 @@ import { expect, fn, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
 import { readPitch } from '../core/painter';
 import { tileGeometry } from '../core/functions';
+import { ReliefButton } from '../button/button';
 import { ReliefDesktop } from '../desktop/desktop';
 import { ReliefText } from '../text/text';
 import { ReliefWindow } from './window';
@@ -15,7 +16,9 @@ const meta = preview.meta({
   },
   title: 'Window',
   component: ReliefWindow,
-  decorators: [moduleMetadata({ imports: [ReliefWindow, ReliefDesktop, ReliefText] })],
+  decorators: [
+    moduleMetadata({ imports: [ReliefWindow, ReliefDesktop, ReliefText, ReliefButton] }),
+  ],
   parameters: { reliefBare: true },
   render: () => ({
     props: { onClosed },
@@ -80,5 +83,39 @@ export const Keyboard = meta.story({
     await waitFor(() => expect(tiles.style.left).not.toBe(before));
     await userEvent.click(canvas.getByRole('button', { name: 'Close Tiles' }));
     await expect(onClosed).toHaveBeenCalled();
+  },
+});
+
+export const FocusPastEdge = meta.story({
+  render: () => ({
+    template: `
+      <rl-desktop style="height: 100vh; width: calc(var(--rl-u) * 200)">
+        <rl-window title="Draft" [x]="120" [y]="10" [width]="200" [height]="60">
+          <div class="rl-row">
+            <button rl-button label="Save"></button>
+            <button rl-button label="Send"></button>
+            <button rl-button label="Print"></button>
+          </div>
+        </rl-window>
+      </rl-desktop>`,
+  }),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const desktop = canvasElement.querySelector('rl-desktop')!;
+    const draft = canvas.getByRole('dialog', { name: 'Draft' });
+    const hidden = canvas.getByRole('button', { name: 'Print' });
+    const edge = desktop.getBoundingClientRect().right;
+    await waitFor(() => expect(hidden.getBoundingClientRect().left).toBeGreaterThan(edge));
+    const before = draft.getBoundingClientRect();
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
+    await userEvent.tab();
+    await userEvent.tab();
+
+    await expect(hidden).toHaveFocus();
+    await expect(desktop.scrollLeft).toBe(0);
+    await expect(desktop.scrollTop).toBe(0);
+    const after = draft.getBoundingClientRect();
+    await expect(after.left).toBe(before.left);
+    await expect(after.top).toBe(before.top);
   },
 });

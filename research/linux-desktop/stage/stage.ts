@@ -1,9 +1,20 @@
 /* oxlint-disable */
 /** The window around the DOM: frame loop, observers, focus and input. Its host only pumps it. */
-import { Sheets, length, matchesText, mediaMatches, preferences, state, viewport } from './css.ts';
+import {
+  Sheets,
+  handsDown,
+  hasOneOf,
+  length,
+  matchesText,
+  mediaMatches,
+  preferences,
+  state,
+  viewport,
+} from './css.ts';
 import type { Computed } from './css.ts';
 import {
   Engine,
+  MARK,
   StageCanvas,
   StageComment,
   StageDialog,
@@ -17,8 +28,9 @@ import {
   StageTarget,
   StageText,
   dirty,
+  mark,
 } from './dom.ts';
-import { Box, layoutTree, move } from './layout.ts';
+import { Box, layoutTree, relayout } from './layout.ts';
 import { Compositor, clipOf } from './paint.ts';
 
 export interface Host {
@@ -62,7 +74,11 @@ export class Stage extends StageTarget implements Engine {
   #nextId = 1;
   #raf = new Map<number, (now: number) => void>();
   #sheetsDirty = true;
-  #laidOut = false;
+  /** Whether every box has to be laid out again. */
+  #allMoved = true;
+  /** Elements with another style, and ones with something else in them, since the last layout. */
+  #restyled = new Set<StageElement>();
+  #refilled = new Set<StageElement>();
   #resizes = new Set<Observer>();
   #intersections = new Set<Observer>();
   #mutations = new Set<{ el: StageElement; filter?: string[]; fn: (r: unknown[]) => void }>();
@@ -175,6 +191,8 @@ export class Stage extends StageTarget implements Engine {
         if (!(k in this)) (this as Record<string, unknown>)[k] = v;
       }
     };
+    for (const k of ['innerWidth', 'innerHeight', 'devicePixelRatio'] as const)
+      Object.defineProperty(globals, k, { get: () => this[k], configurable: true });
     put({
       window: this,
       self: globals,
@@ -258,7 +276,12 @@ export class Stage extends StageTarget implements Engine {
       return 0;
     }
     const wants =
-      this.#raf.size > 0 || dirty.style || dirty.moved.size > 0 || dirty.paint || this.needsFrame;
+      this.#raf.size > 0 ||
+      dirty.style ||
+      dirty.marks.size > 0 ||
+      dirty.gone.length > 0 ||
+      dirty.paint ||
+      this.needsFrame;
     const due = this.#lastFrame + FRAME_MS;
     if (wants && now >= due) {
       this.#lastFrame = now;
@@ -337,7 +360,7 @@ export class Stage extends StageTarget implements Engine {
 
   sheetsChanged(): void {
     this.#sheetsDirty = true;
-    dirty.style = true;
+    this.needsFrame = true;
   }
   scrolled(el: StageElement): void {
     this.#scrolled.add(el);
@@ -347,70 +370,178 @@ export class Stage extends StageTarget implements Engine {
   /** False takes the long way for every change, for a test to compare with. */
   shortcuts = true;
 
-  #move(): boolean {
-    if (!this.shortcuts || dirty.style || !this.#laidOut || this.#sheetsDirty) return false;
-    for (const el of dirty.moved) {
-      const parent = el.parentElement;
-      const box = el.box as Box | null;
-      if (
-        !box ||
-        !parent?.computed ||
-        !move(box, this.sheets.compute(el, parent.computed as Computed))
-      )
-        return false;
-    }
-    return true;
+  flush(): void {
+    this.#style();
+    if (!this.#allMoved && !this.#restyled.size && !this.#refilled.size && !dirty.gone.length)
+      return;
+    const t = this.host.now();
+    if (this.#allMoved || !relayout(this.root, dirty.gone, this.#restyled, this.#refilled))
+      this.root = layoutTree(this.document.documentElement);
+    this.#allMoved = false;
+    dirty.gone.length = 0;
+    this.#restyled.clear();
+    this.#refilled.clear();
+    this.spent.layout = this.host.now() - t;
+    dirty.paint = true;
   }
 
-  flush(): void {
-    if (dirty.moved.size) {
-      const t = this.host.now();
-      const done = this.#move();
-      dirty.moved.clear();
-      if (done) {
-        dirty.paint = true;
-        this.spent.style = 0;
-        this.spent.layout = this.host.now() - t;
-        return;
-      }
-      dirty.style = true;
-    }
-    if (!dirty.style && this.#laidOut) return;
-    dirty.style = false;
-    this.#laidOut = true;
-    const t0 = this.host.now();
+  #style(): void {
+    if (!dirty.style && !dirty.marks.size && !this.#sheetsDirty) return;
+    const t = this.host.now();
+    const marks = [...dirty.marks];
+    dirty.marks.clear();
+    const html = this.document.documentElement;
+    let ruled: Set<string> | null = new Set();
     if (this.#sheetsDirty) {
       this.#sheetsDirty = false;
       const texts = this.document.head.children
         .filter((e) => e.localName === 'style')
         .map((e) => e.textContent);
-      this.sheets.load(texts);
+      ruled = this.sheets.load(texts);
     }
-    const walk = (el: StageElement, parent: Computed | null) => {
-      const cs = this.sheets.compute(el, parent);
-      el.computed = cs;
-      if (cs.p['display'] === 'none') {
-        el.box = null;
-        for (const c of el.childNodes) if (c instanceof StageElement) this.#drop(c);
-        return;
+    if (dirty.style || !ruled || !this.shortcuts) {
+      dirty.style = false;
+      this.#allMoved = true;
+      this.#drop(html);
+      this.#visit(html, null, true, true, null);
+    } else {
+      this.#restyle(marks);
+      if (ruled.size) this.#visit(html, null, false, hasOneOf(html, ruled), ruled);
+    }
+    if (this.#allMoved || this.#restyled.size || this.#refilled.size) this.needsFrame = true;
+    this.spent.style = this.host.now() - t;
+  }
+
+  /** Works out the styles that `marks` can have changed, from the outside in. */
+  #restyle(marks: [StageElement, Set<string>][]): void {
+    interface Job {
+      depth: number;
+      rules: boolean;
+      own: boolean;
+      placed: boolean;
+      under: Set<string>;
+    }
+    const jobs = new Map<StageElement, Job>();
+    const job = (el: StageElement): Job => {
+      let j = jobs.get(el);
+      if (!j) {
+        let depth = 0;
+        let top: StageNode = el;
+        for (; top.parentNode; top = top.parentNode) depth++;
+        j = { depth, rules: false, own: false, placed: false, under: new Set() };
+        // What is not in the page, or not shown, gets its style once it is.
+        if (top !== this.document || (el.parentElement && !this.#shows(el.parentElement)))
+          j.depth = -1;
+        jobs.set(el, j);
       }
-      for (const c of el.childNodes) if (c instanceof StageElement) walk(c, cs);
+      return j;
     };
-    walk(this.document.documentElement, null);
-    const t1 = this.host.now();
-    this.root = layoutTree(this.document.documentElement);
-    this.spent.style = t1 - t0;
-    this.spent.layout = this.host.now() - t1;
-    dirty.paint = true;
+    const ask = (el: StageElement, what: string) => {
+      const r = this.sheets.reach(what);
+      if (!r) return;
+      const j = job(el);
+      if (r.self) j.rules = true;
+      for (const k of r.under) j.under.add(k);
+      if (r.later.size)
+        for (let n = el.nextElementSibling; n; n = n.nextElementSibling) {
+          const later = job(n);
+          later.rules = true;
+          for (const k of r.later) later.under.add(k);
+        }
+    };
+    for (const [el, what] of marks)
+      for (const w of what)
+        if (w === MARK.placed) {
+          const j = job(el);
+          j.placed = true;
+          if (j.depth < 0) this.#drop(el);
+        } else if (w === MARK.own) job(el).own = true;
+        else if (w === MARK.inside) this.#refilled.add(el);
+        else if (w === MARK.children) for (const c of el.children) ask(c, ':place');
+        else ask(el, w);
+    const order = [...jobs].filter(([, j]) => j.depth >= 0).sort((a, b) => a[1].depth - b[1].depth);
+    for (const [el, j] of order) {
+      const parent = el.parentElement;
+      // One before it can have hidden or shown what this is in.
+      if (parent && !this.#shows(parent)) continue;
+      // From elsewhere on the page: its boxes are still there.
+      if (j.placed && el.laid) {
+        lift(el);
+        this.#restyled.add(el);
+      }
+      const under = j.under.size ? j.under : null;
+      if (j.placed || j.rules || j.own || under)
+        this.#visit(el, parent?.computed ?? null, j.own, j.rules || j.placed, under, j.placed);
+    }
+  }
+  #shows(el: StageElement): boolean {
+    return !!el.computed && el.computed.p['display'] !== 'none';
+  }
+
+  /**
+   * Works out the style of an element, and of what is in it as far as that can differ.
+   * `own` does it with the rules it had, `rules` looks for those again, and `all` does so
+   * for everything in it. `under` are keys of what else in it needs its rules looked for.
+   */
+  #visit(
+    el: StageElement,
+    parent: Computed | null,
+    own: boolean,
+    rules: boolean,
+    under: Set<string> | null,
+    all = false,
+  ): void {
+    const was = el.computed as Computed | null;
+    all ||= !was;
+    let cs = was;
+    if (all || own || rules) cs = this.sheets.compute(el, parent, was, all || rules);
+    const changed = cs !== was;
+    if (changed) {
+      el.computed = cs;
+      this.#restyled.add(el);
+    }
+    if (cs!.p['display'] === 'none') {
+      if (was && was.p['display'] !== 'none') {
+        for (const c of el.childNodes) if (c instanceof StageElement) this.#drop(c);
+        // Should it be back before the next layout, then what is in it is new.
+        this.#refilled.add(el);
+      }
+      return;
+    }
+    const handed = changed && !!was && handsDown(was, cs!);
+    if (!all && !changed && !under) return;
+    for (const c of el.childNodes) {
+      if (!(c instanceof StageElement)) continue;
+      const mine = handed || (changed && !!(c.computed as Computed | null)?.leans);
+      const look = !!under && hasOneOf(c, under);
+      if (all || mine || look || under || !c.computed) this.#visit(c, cs, mine, look, under, all);
+    }
   }
   #drop(el: StageElement): void {
     if (!el.computed && !el.box) return;
-    el.computed = el.box = null;
+    el.computed = el.box = el.laid = null;
     for (const c of el.childNodes) if (c instanceof StageElement) this.#drop(c);
   }
 
-  computed(el: StageElement): Computed {
+  /** Works everything out from nothing as well, and tells what is not the same. For a test. */
+  differences(): string[] {
     this.flush();
+    const html = this.document.documentElement;
+    const { root } = this;
+    const all = [html, ...html.querySelectorAll('*')];
+    const kept = all.map((el) => [el.computed, el.box, el.laid] as const);
+    this.#drop(html);
+    this.#visit(html, null, true, true, null);
+    const out: string[] = [];
+    all.forEach((el, i) => unlike(el.computed, kept[i][0], `style of ${name(el)}`, out));
+    unlikeBox(layoutTree(html), root, 'root', out);
+    all.forEach((el, i) => ([el.computed, el.box, el.laid] = kept[i]));
+    this.#restyled.clear();
+    return out;
+  }
+
+  computed(el: StageElement): Computed {
+    this.#style();
     if (el.computed) return el.computed as Computed;
     const parent = el.parentElement;
     return this.sheets.compute(el, parent ? this.computed(parent) : null);
@@ -519,7 +650,8 @@ export class Stage extends StageTarget implements Engine {
     const entered = [...now].filter((e) => !was.has(e)).reverse();
     if (left.length || entered.length) {
       state.hover = now;
-      dirty.style = true;
+      for (const e of left) mark(e, ':hover');
+      for (const e of entered) mark(e, ':hover');
       for (const e of left)
         for (const t of ['pointerleave', 'mouseleave']) this.#mouse(t, e, false);
       for (const e of entered)
@@ -531,13 +663,17 @@ export class Stage extends StageTarget implements Engine {
     return over;
   }
 
+  #press(now: Set<StageElement>): void {
+    for (const e of [...state.active, ...now]) mark(e, ':active');
+    state.active = now;
+  }
+
   pointerDown(x: number, y: number, button = 0): void {
     this.document.keyboardMode = false;
     const target = this.pointerMove(x, y);
     this.#buttons = button === 2 ? 2 : 1;
     this.#down = target;
-    state.active = this.#chain(target);
-    dirty.style = true;
+    this.#press(this.#chain(target));
     this.#mouse('pointerdown', target, true, { button });
     if (this.#mouse('mousedown', target, true, { button })) {
       let f: StageElement | null = target;
@@ -553,8 +689,7 @@ export class Stage extends StageTarget implements Engine {
     const captured = this.document.pointerCapture;
     const over = captured ?? this.hitTest(x, y) ?? this.document.body;
     this.#buttons = 0;
-    state.active = new Set();
-    dirty.style = true;
+    this.#press(new Set());
     this.#mouse('pointerup', over, true, { button });
     this.#mouse('mouseup', over, true, { button });
     this.document.pointerCapture = null;
@@ -732,6 +867,44 @@ export class Stage extends StageTarget implements Engine {
     const at = stops.indexOf(this.document.activeElement!);
     stops[(at + by + stops.length) % stops.length].focus({ focusVisible: true });
   }
+}
+
+/** Forgets where an element was laid out, and all that is in it. */
+function lift(el: StageElement): void {
+  el.box = el.laid = null;
+  for (const c of el.childNodes) if (c instanceof StageElement) lift(c);
+}
+
+const name = (el: StageElement) => `${el.localName}.${el.className}`;
+function unlike(want: Computed | null, got: Computed | null, at: string, out: string[]): void {
+  if (!want || !got) {
+    if (want !== got) out.push(`${at}: ${want ? 'missing' : 'left behind'}`);
+    return;
+  }
+  for (const part of ['p', 'vars'] as const) {
+    const names = new Set<string>();
+    for (const n in want[part]) names.add(n);
+    for (const n in got[part]) names.add(n);
+    for (const n of names)
+      if (want[part][n] !== got[part][n])
+        out.push(`${at}: ${n} is ${got[part][n]}, not ${want[part][n]}`);
+  }
+  unlike(want.before, got.before, `${at}::before`, out);
+}
+const NUMBERS = ['ax', 'ay', 'w', 'h', 'contentW', 'contentH'] as const;
+function unlikeBox(want: Box, got: Box, at: string, out: string[]): void {
+  for (const n of NUMBERS)
+    if (Math.abs(want[n] - got[n]) > 1e-6) out.push(`${at}: ${n} is ${got[n]}, not ${want[n]}`);
+  for (const n of ['el', 'inner', 'outer', 'text', 'scrolls', 'clipX', 'clipY'] as const)
+    if (want[n] !== got[n]) out.push(`${at}: ${n} is ${String(got[n])}, not ${String(want[n])}`);
+  if (`${want.pad}${want.bor}${want.mar}` !== `${got.pad}${got.bor}${got.mar}`)
+    out.push(`${at}: other edges`);
+  if (at !== 'root') unlike(want.cs, got.cs, `${at} box`, out);
+  if (want.all.length !== got.all.length) {
+    out.push(`${at}: ${got.all.length} boxes in it, not ${want.all.length}`);
+    return;
+  }
+  want.all.forEach((k, i) => unlikeBox(k, got.all[i], k.el ? name(k.el) : `${at} ${k.inner}`, out));
 }
 
 export { preferences };

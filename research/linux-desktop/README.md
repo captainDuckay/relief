@@ -252,6 +252,15 @@ node score/chromium.mjs dist/ng-dist/browser dist/ref
 ./climb.sh               # CHECK=1 also compares each frame with a full repaint
 ```
 
+Stage only works out again what a change can reach. These test that, on the bundle that `node build.mjs dist/plain`
+makes:
+
+```sh
+node score/speed.mjs dist/plain/desk.js            # what each movement of the mouse costs; FULL=1 without shortcuts
+LOCKED=1 node score/monkey.mjs dist/plain/desk.js  # uses the desktop at random, and compares with the long way
+EDIT=1 node score/monkey.mjs dist/plain/desk.js    # changes the page at random instead
+```
+
 | Folder     | What it is                                                                 |
 | ---------- | -------------------------------------------------------------------------- |
 | `stage/`   | The mini browser. `painter.ts` takes the place of the library's own        |

@@ -16,8 +16,8 @@ type Inner = 'flow' | 'flex' | 'grid' | 'inline' | 'text';
 
 export class Box {
   readonly el: StageElement | null;
-  readonly cs: Computed;
-  readonly p: Props;
+  cs: Computed;
+  p: Props;
   outer: Outer = 'block';
   inner: Inner = 'flow';
   parent: Box | null = null;
@@ -42,6 +42,13 @@ export class Box {
   autoMar = [false, false, false, false];
   contentW = 0;
   contentH = 0;
+  /** `contentH` by what is in flow alone, and the boxes out of flow that can add to it. */
+  flowH = 0;
+  held: Set<Box> | null = null;
+  /** For a box out of flow: where it ends in the box that holds it, or nothing if that does not count. */
+  low = -Infinity;
+  /** The nearest box around it that boxes out of flow are placed in. */
+  holder: Box | null = null;
   baseline: number | null = null;
   scrolls = false;
   clipX = false;
@@ -63,14 +70,23 @@ export class Box {
   get outOfFlow(): boolean {
     return this.position === 'absolute' || this.position === 'fixed';
   }
+  /** Set once the edges are known and take no share of the width around. */
+  #edged = false;
   edges(cw: number): void {
+    if (this.#edged) return;
+    this.#edged = true;
     const p = this.p;
+    const share = (v: string | undefined) => {
+      const l = length(v);
+      if (l?.pct) this.#edged = false;
+      return l ? l.at(cw) : 0;
+    };
     for (let i = 0; i < 4; i++) {
       const s = SIDES[i];
-      this.pad[i] = px(p[`padding-${s}`], cw);
+      this.pad[i] = share(p[`padding-${s}`]);
       const m = p[`margin-${s}`];
       this.autoMar[i] = m === 'auto';
-      this.mar[i] = m === undefined || m === 'auto' ? 0 : px(m, cw);
+      this.mar[i] = share(m);
       this.bor[i] =
         p['border'] && p['border'] !== '0' && p['border'] !== 'none'
           ? px(split(p['border'], ' ')[0])
@@ -238,6 +254,7 @@ export class Box {
       contentH + this.extraH - this.bor[T] - this.bor[B],
       this.h - this.bor[T] - this.bor[B],
     );
+    this.flowH = this.contentH;
     this.contentW = this.w - this.bor[L] - this.bor[R];
     for (const k of this.kids) this.contentW = Math.max(this.contentW, k.x + k.w - this.bor[L]);
   }
@@ -771,7 +788,12 @@ function buildKids(el: StageElement, into: Box): void {
   }
 }
 
-function addBox(b: Box, parent: Box): boolean {
+function addBox(b: Box, parent: Box): void {
+  shape(b, parent);
+  parent.all.push(b);
+  (b.outOfFlow ? parent.abs : parent.kids).push(b);
+}
+function shape(b: Box, parent: Box): void {
   const d = b.p['display'] ?? 'inline';
   [b.outer, b.inner] = DISPLAY[d] ?? DISPLAY['block'];
   if (b.outOfFlow || parent.inner === 'flex' || parent.inner === 'grid') {
@@ -780,13 +802,11 @@ function addBox(b: Box, parent: Box): boolean {
   }
   if (b.inner === 'inline') b.inner = 'flow';
   b.parent = parent;
-  parent.all.push(b);
-  (b.outOfFlow ? parent.abs : parent.kids).push(b);
-  return true;
 }
 
 function buildBox(el: StageElement, parent: Box): void {
   el.box = null;
+  el.laid = el.computed;
   if (!el.computed) return;
   const d = el.computed.p['display'];
   if (d === 'none') return;
@@ -808,41 +828,308 @@ export function layoutTree(html: StageElement): Box {
   });
   buildBox(html, root);
   root.layout(viewport.width, viewport.height, { w: viewport.width, h: viewport.height });
-  scrollable.length = 0;
+  scrollable.set(root, new Set());
   settle(root, 0, 0, root, root);
-  for (const b of scrollable) reach(b);
+  for (const b of scrollable.get(root)!) reach(b);
   return root;
 }
 
-/**
- * Moves an absolutely placed box that only got another `left` or `top`, with all
- * that is in it. False when that could change more than where it is.
- */
-export function move(b: Box, to: Computed): boolean {
-  if (b.position !== 'absolute' || b.size('width', 0, b.extraW) === null) return false;
-  for (let a = b.parent; a; a = a.parent) if (a.scrolls) return false;
-  const by = [0, 0];
-  for (const [i, side, other] of [
-    [0, 'left', 'right'],
-    [1, 'top', 'bottom'],
-  ] as const) {
-    const was = length(b.p[side]);
-    const is = length(to.p[side]);
-    if (!was || !is || was.pct || is.pct || (b.p[other] ?? 'auto') !== 'auto') return false;
-    by[i] = is.at(0) - was.at(0);
-    b.p[side] = to.p[side];
+/** What paints differently, but never takes another place. */
+const PAINT = new Set([
+  'color',
+  'background',
+  'background-attachment',
+  'background-clip',
+  'background-color',
+  'background-image',
+  'background-position',
+  'background-size',
+  'border-radius',
+  'box-shadow',
+  'clip-path',
+  'cursor',
+  'filter',
+  'image-rendering',
+  'mix-blend-mode',
+  'opacity',
+  'outline',
+  'outline-offset',
+  'pointer-events',
+  'touch-action',
+  'transform',
+  'transform-origin',
+  'transition',
+  'user-select',
+  'visibility',
+  'will-change',
+  'z-index',
+]);
+const PLACE = new Set(['left', 'top', 'translate']);
+/** The most that a change of style can do: nothing to the layout, move a box, or anything. */
+function effect(was: Computed, is: Computed): 'paint' | 'place' | 'layout' {
+  if (!was.before !== !is.before) return 'layout';
+  if (was.before && is.before && was.before !== is.before)
+    if (effect(was.before, is.before) !== 'paint') return 'layout';
+  let most: 'paint' | 'place' = 'paint';
+  if (was.p === is.p) return most;
+  for (const names of [was.p, is.p])
+    for (const n in names) {
+      if (was.p[n] === is.p[n] || PAINT.has(n)) continue;
+      if (!PLACE.has(n)) return 'layout';
+      most = 'place';
+    }
+  return most;
+}
+
+/** Hands a box a style that takes no other place. */
+function dress(el: StageElement): void {
+  const was = el.laid as Computed;
+  const is = el.computed as Computed;
+  el.laid = is;
+  const own = el.box as Box | null;
+  if (own) {
+    own.cs = is;
+    own.p = is.p;
+  }
+  let into = own;
+  for (let e = el.parentElement; !into && e; e = e.parentElement) into = e.box as Box | null;
+  for (const k of into?.all ?? []) {
+    if (k.el) continue;
+    if (was.before && k.cs === was.before) {
+      k.cs = is.before!;
+      k.p = k.cs.p;
+    } else if (own && k.inner === 'text') {
+      k.cs = { vars: is.vars, p: { color: is.p['color'] }, before: null };
+      k.p = k.cs.p;
+    }
+  }
+}
+
+const relative = (p: Props, b: Box): [number, number] => {
+  const l = length(p['left']);
+  const r = length(p['right']);
+  const t = length(p['top']);
+  const bo = length(p['bottom']);
+  return [l ? l.at(b.w) : r ? -r.at(b.w) : 0, t ? t.at(b.h) : bo ? -bo.at(b.h) : 0];
+};
+const translated = (p: Props, b: Box): [number, number] => {
+  if (!p['translate'] || p['translate'] === 'none') return [0, 0];
+  const [x, y] = split(p['translate'], ' ');
+  return [px(x, b.w), px(y, b.h)];
+};
+
+/** Whether a fixed box in it stands where it would have in flow, on one axis or both. */
+function loose(b: Box): boolean {
+  const auto = (k: Box, n: string) => !length(k.p[n]);
+  return (
+    b.abs.some(
+      (k) =>
+        k.position === 'fixed' &&
+        ((auto(k, 'left') && auto(k, 'right')) || (auto(k, 'top') && auto(k, 'bottom'))),
+    ) || b.all.some(loose)
+  );
+}
+
+/** Moves a box with all that is in it. False when that could change more than where it is. */
+function move(b: Box, was: Props, is: Props, root: Box): boolean {
+  if (b.position === 'static' || loose(b)) return false;
+  const from = translated(was, b);
+  const to = translated(is, b);
+  let x = to[0] - from[0];
+  let y = to[1] - from[1];
+  if (b.position === 'relative') {
+    const [x0, y0] = relative(was, b.parent!);
+    const [x1, y1] = relative(is, b.parent!);
+    x += x1 - x0;
+    y += y1 - y0;
+  } else if (b.outOfFlow) {
+    const by = [0, 0];
+    for (const [i, side, other] of [
+      [0, 'left', 'right'],
+      [1, 'top', 'bottom'],
+    ] as const) {
+      if (was[side] === is[side]) continue;
+      const l0 = length(was[side]);
+      const l1 = length(is[side]);
+      if (!l0 || !l1 || l0.pct || l1.pct || length(is[other])) return false;
+      by[i] = l1.at(0) - l0.at(0);
+    }
+    if (by[0] && b.size('width', 0, b.extraW) === null) return false;
+    x += by[0];
+    y += by[1];
+    if (by[1] && b.low > -Infinity) {
+      b.low += by[1];
+      hold(b.position === 'fixed' ? root : b.holder!);
+    }
   }
   const shift = (k: Box) => {
-    k.ax += by[0];
-    k.ay += by[1];
+    k.ax += x;
+    k.ay += y;
     for (const c of k.kids) shift(c);
     for (const c of k.abs) if (c.position !== 'fixed') shift(c);
   };
-  shift(b);
+  if (x || y) shift(b);
   return true;
 }
 
-const scrollable: Box[] = [];
+function hold(c: Box): void {
+  c.contentH = c.flowH;
+  for (const k of c.held ?? []) c.contentH = Math.max(c.contentH, k.low);
+}
+
+/** Lays out a box out of flow again, and all that is in it. Nothing around it can notice. */
+function redo(old: Box, root: Box): void {
+  const parent = old.parent!;
+  const at = parent.all.indexOf(old);
+  const { sx, sy } = old;
+  detach(old, root);
+  insert(old.el!, parent, at, sx, sy, root);
+}
+
+/** Takes a box out of flow away, with all that is in it. */
+function detach(b: Box, root: Box): void {
+  const scrolls = scrollable.get(root)!;
+  const forget = (k: Box) => {
+    scrolls.delete(k);
+    root.held?.delete(k);
+    for (const c of k.all) forget(c);
+  };
+  forget(b);
+  for (const list of [b.parent!.all, b.parent!.abs]) {
+    const i = list.indexOf(b);
+    if (i >= 0) list.splice(i, 1);
+  }
+  b.holder!.held?.delete(b);
+  hold(root);
+  if (b.holder !== root) hold(b.holder!);
+}
+
+/** Lays out a box out of flow, and all that is in it, as number `at` of what is in `parent`. */
+function insert(el: StageElement, parent: Box, at: number, x: number, y: number, root: Box): void {
+  const b = new Box(el, el.computed);
+  shape(b, parent);
+  b.sx = x;
+  b.sy = y;
+  parent.abs.splice(parent.all.slice(0, at).filter((k) => k.outOfFlow).length, 0, b);
+  parent.all.splice(at, 0, b);
+  el.box = b;
+  el.laid = el.computed;
+  buildKids(el, b);
+  const holds = parent.position !== 'static' || parent === root;
+  place(b, parent, holds ? parent : parent.holder!, root);
+}
+
+/** Whether there are lines in a box, which a box out of flow would break in two. */
+const lined = (b: Box): boolean => b.inner === 'flow' && b.kids.some((k) => k.outer === 'inline');
+const isNew = (el: StageElement): boolean => !el.laid || el.laid.p['display'] === 'none';
+
+/** Puts an element that was not shown in the tree. False when what is around it can notice. */
+function attach(el: StageElement, root: Box): boolean {
+  const { position, display } = el.computed.p;
+  if (display === 'none') {
+    el.box = null;
+    el.laid = el.computed;
+    return true;
+  }
+  if (display === 'contents' || (position !== 'absolute' && position !== 'fixed')) return false;
+  const parent = el.parentElement?.box as Box | null;
+  if (!parent || lined(parent)) return false;
+  let at = parent.all[0] && parent.all[0].cs === el.parentElement!.laid.before ? 1 : 0;
+  for (let n = el.previousSibling; n; n = n.previousSibling) {
+    if (n instanceof StageText && n.data.trim()) return false;
+    if (!(n instanceof StageElement)) continue;
+    if (n.computed?.p['display'] === 'contents' || n.laid?.p['display'] === 'contents')
+      return false;
+    const i = n.box ? parent.all.indexOf(n.box) : -1;
+    if (i < 0) continue;
+    at = i + 1;
+    break;
+  }
+  let y = parent.top;
+  if (parent.inner === 'flow')
+    for (let i = at - 1; i >= 0; i--) {
+      const k = parent.all[i];
+      if (k.outOfFlow) continue;
+      y = k.y + k.h + k.mar[B];
+      break;
+    }
+  insert(el, parent, at, parent.left, y, root);
+  return true;
+}
+
+/**
+ * Brings a tree up to date with the styles of `changed`, with what came and went in `inside`,
+ * and without the boxes that are `gone`. False when only a new tree will do.
+ */
+export function relayout(
+  root: Box,
+  gone: Box[],
+  changed: Set<StageElement>,
+  inside: Set<StageElement>,
+): boolean {
+  const again = new Set<Box>();
+  for (const b of gone) {
+    if (lined(b.parent!)) inside.add(b.parent!.el!);
+    detach(b, root);
+  }
+  /** Finds the nearest box out of flow around an element, which keeps the change to itself. */
+  const within = (el: StageElement | null): boolean => {
+    for (let e = el; e; e = e.parentElement) {
+      const b = e.box as Box | null;
+      if (!b?.outOfFlow) continue;
+      // It has to have a box of its own still, that is out of flow in the same way.
+      const { position, display } = e.computed.p;
+      if (position !== b.position || display === 'contents' || display === 'none') continue;
+      again.add(b);
+      return true;
+    }
+    return false;
+  };
+  const rest: StageElement[] = [];
+  for (const el of inside) {
+    if (!el.isConnected || !el.computed || el.computed.p['display'] === 'none') continue;
+    if (!within(el)) return false;
+  }
+  for (const el of changed) {
+    if (el.laid === el.computed || !el.isConnected) continue;
+    if (!el.computed) continue;
+    if (isNew(el)) {
+      // With what it is in, or else into that.
+      const { parentElement } = el;
+      if (parentElement && isNew(parentElement)) continue;
+      if (!attach(el, root) && !within(parentElement)) return false;
+    } else if (el.computed.p['display'] === 'none') {
+      const b = el.box as Box | null;
+      if (b?.outOfFlow && !lined(b.parent!)) {
+        detach(b, root);
+        el.box = null;
+        el.laid = el.computed;
+      } else if (!within(el.parentElement)) return false;
+    } else if (effect(el.laid, el.computed) === 'layout') {
+      if (!within(el)) return false;
+    } else rest.push(el);
+  }
+  for (const b of again) {
+    let inner = false;
+    for (let a = b.parent; a && !inner; a = a.parent) inner = again.has(a);
+    if (!inner) redo(b, root);
+  }
+  for (const el of rest) {
+    if (el.laid === el.computed) continue;
+    const b = el.box as Box | null;
+    const was = el.laid as Computed;
+    if (b && effect(was, el.computed) === 'place' && !move(b, was.p, el.computed.p, root))
+      return false;
+    dress(el);
+  }
+  const scrolls = scrollable.get(root)!;
+  for (const b of scrolls) hold(b);
+  for (const b of scrolls) reach(b);
+  return true;
+}
+
+/** The boxes that can scroll, by the root of their tree. */
+const scrollable = new WeakMap<Box, Set<Box>>();
 const litBottom = new WeakMap<object, number>();
 /** What a scrolling box can scroll to: its descendants, and the shadows their tiles throw. */
 function reach(b: Box): void {
@@ -872,66 +1159,63 @@ function settle(b: Box, ax: number, ay: number, holder: Box, root: Box): void {
   b.ax = ax;
   b.ay = ay;
   const p = b.p;
-  if (p['translate'] && p['translate'] !== 'none') {
-    const [tx, ty] = split(p['translate'], ' ');
-    b.ax += px(tx, b.w);
-    b.ay += px(ty, b.h);
-  }
+  const by = translated(p, b);
+  b.ax += by[0];
+  b.ay += by[1];
   const holds = b.position !== 'static' || b === root;
   const cb = holds ? b : holder;
-  if (b.el && b.scrolls) scrollable.push(b);
+  b.holder = holder;
+  if (b.el && b.scrolls) scrollable.get(root)!.add(b);
   const sx = b.el && b.scrolls ? b.el.scrollX : 0;
   const sy = b.el && b.scrolls ? b.el.scrollY : 0;
   for (const k of b.kids) {
-    let dx = 0;
-    let dy = 0;
-    if (k.position === 'relative') {
-      const l = length(k.p['left']);
-      const r = length(k.p['right']);
-      const t = length(k.p['top']);
-      const bo = length(k.p['bottom']);
-      dx = l ? l.at(b.w) : r ? -r.at(b.w) : 0;
-      dy = t ? t.at(b.h) : bo ? -bo.at(b.h) : 0;
-    }
+    const [dx, dy] = k.position === 'relative' ? relative(k.p, b) : [0, 0];
     settle(k, b.ax + k.x + dx - sx, b.ay + k.y + dy - sy, cb, root);
   }
-  for (const k of b.abs) {
-    const c = k.position === 'fixed' ? root : cb;
-    const cw = c.w - c.bor[L] - c.bor[R];
-    const ch = c.h - c.bor[T] - c.bor[B];
-    k.edges(cw);
-    const at = (n: string, base: number) => length(k.p[n])?.at(base) ?? null;
-    const l = at('left', cw),
-      r = at('right', cw),
-      t = at('top', ch),
-      bo = at('bottom', ch);
-    const o: { w?: number; h?: number } = {};
-    const cssW = k.size('width', cw, k.extraW);
-    const cssH = k.size('height', ch, k.extraH);
-    if (cssW === null && l !== null && r !== null && k.p['width'] === undefined)
-      o.w = k.clampW(cw - l - r - k.mar[L] - k.mar[R], cw);
-    if (cssH === null && t !== null && bo !== null && k.p['height'] === undefined)
-      o.h = k.clampH(ch - t - bo - k.mar[T] - k.mar[B], ch);
-    k.layout(cw - (l ?? 0) - (r ?? 0), ch, o);
-    if (cssW !== null) {
-      // Percentages count from the containing block, not from what the insets leave.
-      k.layout(cw, ch, { ...o, w: k.clampW(cssW, cw) });
-    }
-    const scrollX = c.el && c.scrolls && c !== root ? c.el.scrollX : 0;
-    const scrollY = c.el && c.scrolls && c !== root ? c.el.scrollY : 0;
-    let x: number;
-    let y: number;
-    if (l !== null && r !== null && k.autoMar[L] && k.autoMar[R])
-      x = l + Math.max(0, (cw - l - r - k.w) / 2);
-    else if (l !== null) x = l + k.mar[L];
-    else if (r !== null) x = cw - r - k.w - k.mar[R];
-    else x = b.ax + k.sx - sx + scrollX - c.ax - c.bor[L] + k.mar[L];
-    if (t !== null && bo !== null && k.autoMar[T] && k.autoMar[B])
-      y = t + Math.max(0, (ch - t - bo - k.h) / 2);
-    else if (t !== null) y = t + k.mar[T];
-    else if (bo !== null) y = ch - bo - k.h - k.mar[B];
-    else y = b.ay + k.sy - sy + scrollY - c.ay - c.bor[T] + k.mar[T];
-    settle(k, c.ax + c.bor[L] + x - scrollX, c.ay + c.bor[T] + y - scrollY, cb, root);
-    if (c === b || c.kids.length) c.contentH = Math.max(c.contentH, y + k.h);
+  for (const k of b.abs) place(k, b, cb, root);
+}
+
+/** Sizes and places a box out of flow. `b` is what it stands in, `cb` what an absolute box is placed in. */
+function place(k: Box, b: Box, cb: Box, root: Box): void {
+  const sx = b.el && b.scrolls ? b.el.scrollX : 0;
+  const sy = b.el && b.scrolls ? b.el.scrollY : 0;
+  const c = k.position === 'fixed' ? root : cb;
+  const cw = c.w - c.bor[L] - c.bor[R];
+  const ch = c.h - c.bor[T] - c.bor[B];
+  k.edges(cw);
+  const at = (n: string, base: number) => length(k.p[n])?.at(base) ?? null;
+  const l = at('left', cw),
+    r = at('right', cw),
+    t = at('top', ch),
+    bo = at('bottom', ch);
+  const o: { w?: number; h?: number } = {};
+  const cssW = k.size('width', cw, k.extraW);
+  const cssH = k.size('height', ch, k.extraH);
+  if (cssW === null && l !== null && r !== null && k.p['width'] === undefined)
+    o.w = k.clampW(cw - l - r - k.mar[L] - k.mar[R], cw);
+  if (cssH === null && t !== null && bo !== null && k.p['height'] === undefined)
+    o.h = k.clampH(ch - t - bo - k.mar[T] - k.mar[B], ch);
+  k.layout(cw - (l ?? 0) - (r ?? 0), ch, o);
+  if (cssW !== null) {
+    // Percentages count from the containing block, not from what the insets leave.
+    k.layout(cw, ch, { ...o, w: k.clampW(cssW, cw) });
   }
+  const scrollX = c.el && c.scrolls && c !== root ? c.el.scrollX : 0;
+  const scrollY = c.el && c.scrolls && c !== root ? c.el.scrollY : 0;
+  let x: number;
+  let y: number;
+  if (l !== null && r !== null && k.autoMar[L] && k.autoMar[R])
+    x = l + Math.max(0, (cw - l - r - k.w) / 2);
+  else if (l !== null) x = l + k.mar[L];
+  else if (r !== null) x = cw - r - k.w - k.mar[R];
+  else x = b.ax + k.sx - sx + scrollX - c.ax - c.bor[L] + k.mar[L];
+  if (t !== null && bo !== null && k.autoMar[T] && k.autoMar[B])
+    y = t + Math.max(0, (ch - t - bo - k.h) / 2);
+  else if (t !== null) y = t + k.mar[T];
+  else if (bo !== null) y = ch - bo - k.h - k.mar[B];
+  else y = b.ay + k.sy - sy + scrollY - c.ay - c.bor[T] + k.mar[T];
+  settle(k, c.ax + c.bor[L] + x - scrollX, c.ay + c.bor[T] + y - scrollY, cb, root);
+  k.low = c === b || c.kids.length ? y + k.h : -Infinity;
+  (c.held ??= new Set()).add(k);
+  c.contentH = Math.max(c.contentH, k.low);
 }

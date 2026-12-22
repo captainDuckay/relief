@@ -2,12 +2,32 @@
 /** The part of the DOM that Angular's renderer and the Relief components touch, and no more. */
 
 export const dirty = {
+  /** Every style has to be worked out again. */
   style: true,
   paint: true,
-  /** Elements that only got another `left` or `top` since the last frame. */
-  moved: new Set<StageElement>(),
+  /** What else happened to which element, in the words of `Sheets.reach` or one of `MARK`. */
+  marks: new Map<StageElement, Set<string>>(),
+  /** Boxes out of flow of elements that were taken away. */
+  gone: [] as any[],
 };
-const MOVES = new Set(['left', 'top']);
+export const MARK = {
+  /** It is new here, with all that is in it. */
+  placed: '+',
+  /** Something its style depends on changed that no selector asks for. */
+  own: '!',
+  /** Its style is the same, but what is in it has to be laid out again. */
+  inside: '#',
+  /** Its children have other neighbours. */
+  children: ':children',
+};
+export function mark(el: StageNode | null, ...what: string[]): void {
+  if (!(el instanceof StageElement)) return;
+  // What has no style yet gets all of it at once, when its parent comes to it.
+  if (!el.computed && what[0] !== MARK.placed) return;
+  let marks = dirty.marks.get(el);
+  if (!marks) dirty.marks.set(el, (marks = new Set()));
+  for (const w of what) marks.add(w);
+}
 
 export type Listener = ((e: StageEvent) => unknown) | { handleEvent(e: StageEvent): unknown };
 
@@ -128,7 +148,7 @@ export class StageNode extends StageTarget {
   get isConnected(): boolean {
     let n: StageNode | null = this;
     while (n.parentNode) n = n.parentNode;
-    return n === this.ownerDocument || n === (this as StageNode as StageDocument);
+    return n.nodeType === 9;
   }
   getRootNode(): StageNode {
     let n: StageNode = this;
@@ -147,6 +167,7 @@ export class StageNode extends StageTarget {
       for (const c of [...child.childNodes]) this.insertBefore(c, ref);
       return child;
     }
+    if (ref === child) ref = child.nextSibling;
     child.remove();
     const at = ref ? this.childNodes.indexOf(ref) : this.childNodes.length;
     const prev = this.childNodes[at - 1] ?? null;
@@ -156,7 +177,10 @@ export class StageNode extends StageTarget {
     child.nextSibling = ref;
     if (prev) prev.nextSibling = child;
     if (ref) ref.previousSibling = child;
-    dirty.style = true;
+    if (child instanceof StageElement) {
+      mark(child, MARK.placed);
+      mark(this, MARK.children, ':empty');
+    } else if (child instanceof StageText) mark(this, MARK.inside, ':empty');
     this.childrenChanged();
     return child;
   }
@@ -167,11 +191,15 @@ export class StageNode extends StageTarget {
     if (child.previousSibling) child.previousSibling.nextSibling = child.nextSibling;
     if (child.nextSibling) child.nextSibling.previousSibling = child.previousSibling;
     child.parentNode = child.previousSibling = child.nextSibling = null;
-    dirty.style = true;
+    if (child instanceof StageElement) {
+      mark(this, MARK.children, ':empty');
+      if (child.box?.outOfFlow) dirty.gone.push(child.box);
+      else if (child.computed) mark(this, MARK.inside);
+    } else if (child instanceof StageText) mark(this, MARK.inside, ':empty');
     this.childrenChanged();
     const doc = this.ownerDocument;
     if (doc?.activeElement && doc.activeElement !== doc.body && child.contains(doc.activeElement))
-      doc.dropFocus();
+      doc.dropFocus(this);
     return child;
   }
   replaceChild(next: StageNode, old: StageNode): StageNode {
@@ -212,7 +240,9 @@ export class StageText extends StageNode {
     return this.#data;
   }
   set data(v: string) {
+    if (this.#data === String(v)) return;
     this.#data = String(v);
+    mark(this.parentNode, MARK.inside, ':empty');
     (this.parentNode as StageElement | null)?.childrenChanged();
   }
   get nodeValue(): string {
@@ -252,6 +282,8 @@ const camel = (s: string) => s.replace(/-([a-z])/g, (_, c: string) => c.toUpperC
 
 export class InlineStyle {
   readonly props = new Map<string, string>();
+  /** Counts the changes. */
+  version = 0;
   readonly el: StageElement;
   constructor(el: StageElement) {
     this.el = el;
@@ -261,13 +293,15 @@ export class InlineStyle {
       return void this.removeProperty(name);
     const text = String(value);
     if (this.props.get(name) === text) return;
-    const moves = MOVES.has(name) && this.props.has(name) && this.el.box;
     this.props.set(name, text);
-    if (moves) dirty.moved.add(this.el);
-    else dirty.style = true;
+    this.#changed();
   }
   removeProperty(name: string): void {
-    if (this.props.delete(name)) dirty.style = true;
+    if (this.props.delete(name)) this.#changed();
+  }
+  #changed(): void {
+    this.version++;
+    mark(this.el, MARK.own);
   }
   getPropertyValue(name: string): string {
     return this.props.get(name) ?? '';
@@ -278,7 +312,7 @@ export class InlineStyle {
       const i = d.indexOf(':');
       if (i > 0) this.props.set(d.slice(0, i).trim(), d.slice(i + 1).trim());
     }
-    dirty.style = true;
+    this.#changed();
   }
 }
 
@@ -308,11 +342,11 @@ export class ClassList {
     for (const n of names) {
       if (this.set.has(n)) continue;
       this.set.add(n);
-      dirty.style = true;
+      mark(this.el, `.${n}`, '[class');
     }
   }
   remove(...names: string[]): void {
-    for (const n of names) if (this.set.delete(n)) dirty.style = true;
+    for (const n of names) if (this.set.delete(n)) mark(this.el, `.${n}`, '[class');
   }
   contains(n: string): boolean {
     return this.set.has(n);
@@ -345,6 +379,8 @@ export class StageElement extends StageNode {
   /** Filled in by the style and layout passes. */
   computed: any = null;
   box: any = null;
+  /** The style that `box` was laid out and is painted with. */
+  laid: any = null;
   scrollX = 0;
   scrollY = 0;
   tiles: any = null;
@@ -388,11 +424,15 @@ export class StageElement extends StageNode {
     if (name === 'style') return void (this.inline.cssText = text);
     if (this.attrs.get(name) === text) return;
     this.attrs.set(name, text);
-    dirty.style = true;
+    this.#marked(name);
     if (this.ownerDocument) this.ownerDocument.attributeChanged(this, name);
   }
   removeAttribute(name: string): void {
-    if (this.attrs.delete(name)) dirty.style = true;
+    if (this.attrs.delete(name)) this.#marked(name);
+  }
+  #marked(name: string): void {
+    mark(this, `[${name}`);
+    if (name === 'hidden' || name === 'open') mark(this, MARK.own);
   }
   toggleAttribute(name: string, on = !this.hasAttribute(name)): void {
     if (on) this.setAttribute(name, '');
@@ -402,9 +442,10 @@ export class StageElement extends StageNode {
     return [...this.classList.set].join(' ');
   }
   set className(v: string) {
-    this.classList.set.clear();
-    for (const c of String(v).split(/\s+/)) if (c) this.classList.set.add(c);
-    dirty.style = true;
+    const { set } = this.classList;
+    const next = new Set(String(v).split(/\s+/).filter(Boolean));
+    this.classList.remove(...[...set].filter((c) => !next.has(c)));
+    this.classList.add(...next);
   }
   get hidden(): boolean {
     return this.hasAttribute('hidden');
@@ -545,7 +586,7 @@ export class StageElement extends StageNode {
     if (nx === this.scrollX && ny === this.scrollY) return;
     this.scrollX = nx;
     this.scrollY = ny;
-    dirty.style = true;
+    mark(this, MARK.inside);
     this.ownerDocument.engine.scrolled(this);
   }
   scrollBy(by: { left?: number; top?: number }): void {
@@ -617,7 +658,9 @@ export class StageInput extends StageElement {
     return this.#checked;
   }
   set checked(v: boolean) {
+    if (this.#checked === !!v) return;
     this.#checked = !!v;
+    mark(this, ':checked');
   }
   setSelectionRange(start: number, end: number, direction = 'none'): void {
     const n = this.#value.length;
@@ -760,9 +803,15 @@ export class StageDocument extends StageNode {
   attributeChanged(el: StageElement, name: string): void {
     for (const fn of this.attributeObservers) fn(el, name);
   }
-  dropFocus(): void {
+  /** `from` is where the focus was in. */
+  dropFocus(from: StageNode): void {
     this.activeElement = this.body;
-    dirty.style = true;
+    this.#focusMoved(from);
+    this.#focusMoved(this.body);
+  }
+  #focusMoved(el: StageNode | null): void {
+    mark(el, ':focus', ':focus-visible');
+    for (let e = el; e; e = e.parentNode) mark(e, ':focus-within');
   }
   focusFirstIn(root: StageElement): void {
     const first = root
@@ -777,7 +826,8 @@ export class StageDocument extends StageNode {
       return;
     this.activeElement = next;
     this.focusVisible = visible ?? (this.keyboardMode || next instanceof StageInput);
-    dirty.style = true;
+    this.#focusMoved(prev);
+    this.#focusMoved(next);
     if (prev && prev !== this.body) {
       prev.dispatchEvent(new StageEvent('blur', { relatedTarget: el }));
       prev.dispatchEvent(new StageEvent('focusout', { bubbles: true, relatedTarget: el }));

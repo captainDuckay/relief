@@ -8,6 +8,17 @@ export interface Computed {
   vars: Props;
   p: Props;
   before: Computed | null;
+  /** Takes something from its parent that is not handed down by itself. */
+  leans?: boolean;
+  from?: From;
+}
+/** What a style was worked out from. */
+interface From {
+  rules: Rule[];
+  before: Rule[];
+  parent: Computed | null;
+  inline: number;
+  flags: string;
 }
 
 // ---------------------------------------------------------------- values
@@ -262,6 +273,9 @@ export function colour(s: string | undefined, current?: string): Colour | null {
 type Test = (el: StageElement) => boolean;
 interface Compound {
   tests: Test[];
+  /** What the tests look at, in the words of `Sheets.reach`. */
+  asks: string[];
+  inner: Selector[];
   key: string;
   weight: number;
 }
@@ -280,6 +294,15 @@ function sibling(el: StageElement, dir: 'previousSibling' | 'nextSibling', sameT
   return null;
 }
 
+/** Pseudo-classes that ask for something under another name. `:place` is where it is among its siblings. */
+const ASKS: Record<string, string> = {
+  disabled: '[disabled',
+  root: '',
+  'first-child': ':place',
+  'last-child': ':place',
+  'first-of-type': ':place',
+  'last-of-type': ':place',
+};
 const PSEUDO: Record<string, Test> = {
   hover: (e) => state.hover.has(e),
   active: (e) => state.active.has(e),
@@ -315,7 +338,8 @@ function attributeTest(body: string): Test {
 function parseSelector(text: string): Selector | null {
   const parts: Compound[] = [];
   const joins: string[] = [];
-  let cur: Compound = { tests: [], key: '*', weight: 0 };
+  const fresh = (): Compound => ({ tests: [], asks: [], inner: [], key: '*', weight: 0 });
+  let cur = fresh();
   let pseudo = '';
   let i = 0;
   const s = text.trim();
@@ -342,7 +366,7 @@ function parseSelector(text: string): Selector | null {
     if ((m = /^\s*([>+~])\s*|^\s+/.exec(rest))) {
       parts.push(cur);
       joins.push(m[1] ?? ' ');
-      cur = { tests: [], key: '*', weight: 0 };
+      cur = fresh();
       i += m[0].length;
     } else if ((m = /^\*/.exec(rest))) i++;
     else if ((m = /^[a-z][\w-]*/i.exec(rest))) {
@@ -352,15 +376,19 @@ function parseSelector(text: string): Selector | null {
     } else if ((m = /^\.([\w-]+)/.exec(rest))) {
       const c = m[1];
       add((e) => e.classList.set.has(c), 100, `.${c}`);
+      cur.asks.push(`.${c}`);
       i += m[0].length;
     } else if ((m = /^#([\w-]+)/.exec(rest))) {
       const id = m[1];
       add((e) => e.attrs.get('id') === id, 10000, `#${id}`);
+      cur.asks.push('[id');
       i += m[0].length;
     } else if (rest[0] === '[') {
       const end = rest.indexOf(']');
       const body = rest.slice(1, end);
-      add(attributeTest(body), 100, `[${/^[\w-]+/.exec(body)![0]}`);
+      const key = `[${/^[\w-]+/.exec(body)![0]}`;
+      add(attributeTest(body), 100, key);
+      cur.asks.push(key);
       i += end + 1;
     } else if ((m = /^::([\w-]+)/.exec(rest))) {
       pseudo = m[1];
@@ -375,11 +403,13 @@ function parseSelector(text: string): Selector | null {
         m[1] === 'not' ? (e) => !any(e) : any,
         m[1] === 'where' ? 0 : Math.max(...inner.map((x) => x!.weight)),
       );
+      cur.inner.push(...(inner as Selector[]));
       i += end + 1;
     } else if ((m = /^:([\w-]+)/.exec(rest))) {
       const t = PSEUDO[m[1]];
       if (!t) return null;
       add(t, 100);
+      cur.asks.push(ASKS[m[1]] ?? `:${m[1]}`);
       i += m[0].length;
     } else return null;
   }
@@ -434,6 +464,11 @@ interface Rule {
   decls: [name: string, value: string, important: boolean][];
   order: number;
   media: string | null;
+}
+
+interface Sheet {
+  rules: Rule[];
+  initial: Props;
 }
 
 const SIDES = ['top', 'right', 'bottom', 'left'];
@@ -509,23 +544,71 @@ function expand(name: string, v: string): [string, string][] {
   }
 }
 
+/** Whose style can be another one when something about an element changes. */
+export interface Reach {
+  self: boolean;
+  /** Keys of what is in it, and of its later siblings and what is in those. */
+  under: Set<string>;
+  later: Set<string>;
+}
+
+function hasKey(el: StageElement, key: string): boolean {
+  if (key === '*') return true;
+  if (key[0] === '.') return el.classList.set.has(key.slice(1));
+  if (key[0] === '#') return el.attrs.get('id') === key.slice(1);
+  if (key[0] === '[') return el.hasAttribute(key.slice(1));
+  return el.localName === key;
+}
+export function hasOneOf(el: StageElement, keys: Set<string>): boolean {
+  for (const k of keys) if (hasKey(el, k)) return true;
+  return false;
+}
+
 export class Sheets {
   #rules: Rule[] = [];
+  #reach = new Map<string, Reach>();
   #index = new Map<string, Rule[]>();
   #texts: string[] = [];
+  #parsed = new Map<string, Sheet>();
   readonly initial: Props = {};
 
-  load(texts: string[]): void {
+  /**
+   * Reads the sheets of the page. Gives the keys of the elements that rules came or went
+   * for, or null when that can be any element.
+   */
+  load(texts: string[]): Set<string> | null {
+    // Of two of the same, the last one is what counts.
+    const lasting = (list: string[]) => new Set([...new Set([...list].reverse())].reverse());
+    const was = lasting(this.#texts);
     this.#texts = texts;
-    this.#rules = [];
-    for (const t of texts) this.#parse(t.replace(/\/\*[\s\S]*?\*\//g, ''), null);
+    let all = was.size === 0;
+    const keys = new Set<string>();
+    const note = (text: string) => {
+      const { rules, initial } = this.#parsed.get(text)!;
+      for (const r of rules) keys.add(r.sel.parts[r.sel.parts.length - 1].key);
+      if (Object.keys(initial).length) all = true;
+    };
+    for (const t of texts) {
+      if (this.#parsed.has(t)) continue;
+      const sheet: Sheet = { rules: [], initial: {} };
+      this.#parse(t.replace(/\/\*[\s\S]*?\*\//g, ''), null, sheet);
+      this.#parsed.set(t, sheet);
+      Object.assign(this.initial, sheet.initial);
+    }
+    const is = lasting(texts);
+    for (const t of is) if (!was.has(t)) note(t);
+    for (const t of was) if (!is.has(t)) note(t);
+    // The order decides between equals.
+    const kept = [...is].filter((t) => was.has(t));
+    if ([...was].filter((t) => is.has(t)).some((t, i) => t !== kept[i])) all = true;
+    if (!keys.size && !all) return keys;
+    this.#rules = [...is].flatMap((t) => this.#parsed.get(t)!.rules);
+    this.#rules.forEach((r, i) => (r.order = i));
     this.reindex();
-  }
-  reload(): void {
-    this.load(this.#texts);
+    return all ? null : keys;
   }
 
-  #parse(css: string, media: string | null): void {
+  #parse(css: string, media: string | null, into: Sheet): void {
     let i = 0;
     while (i < css.length) {
       const open = css.indexOf('{', i);
@@ -545,15 +628,15 @@ export class Sheets {
       const head = css.slice(i, open).trim();
       const body = css.slice(open + 1, end - 1);
       i = end;
-      if (head.startsWith('@media')) this.#parse(body, head.slice(6).trim());
+      if (head.startsWith('@media')) this.#parse(body, head.slice(6).trim(), into);
       else if (head.startsWith('@property')) {
         const init = /initial-value:\s*([^;]+)/.exec(body)?.[1].trim();
-        if (init && init !== 'none') this.initial[head.slice(9).trim()] = init;
-      } else if (!head.startsWith('@')) this.#rule(head, body, media);
+        if (init && init !== 'none') into.initial[head.slice(9).trim()] = init;
+      } else if (!head.startsWith('@')) this.#rule(head, body, media, into);
     }
   }
 
-  #rule(head: string, body: string, media: string | null): void {
+  #rule(head: string, body: string, media: string | null, into: Sheet): void {
     const decls: Rule['decls'] = [];
     let depth = 0;
     let from = 0;
@@ -581,7 +664,7 @@ export class Sheets {
     push(body.slice(from));
     for (const text of split(head, ',')) {
       const sel = parseSelector(text);
-      if (sel) this.#rules.push({ sel, decls, order: this.#rules.length, media });
+      if (sel) into.rules.push({ sel, decls, order: 0, media });
     }
   }
 
@@ -594,6 +677,33 @@ export class Sheets {
       if (list) list.push(r);
       else this.#index.set(key, [r]);
     }
+    this.#reach.clear();
+    for (const list of this.#index.values())
+      for (const r of list) this.#asks(r.sel, r.sel.parts[r.sel.parts.length - 1].key, 'self');
+  }
+
+  /** Notes what a selector looks at. `from` is where the elements it is about are, seen from this match. */
+  #asks(sel: Selector, key: string, from: keyof Reach): void {
+    const { parts, joins } = sel;
+    parts.forEach((part, i) => {
+      const next = joins[i] as string | undefined;
+      const where =
+        next === undefined ? from : next === '+' || next === '~' ? 'later' : ('under' as const);
+      const note = (what: string) => {
+        if (!what) return;
+        let r = this.#reach.get(what);
+        if (!r)
+          this.#reach.set(what, (r = { self: false, under: new Set<string>(), later: new Set() }));
+        if (where === 'self') r.self = true;
+        else r[where].add(key);
+      };
+      for (const a of part.asks) note(a);
+      if (joins[i - 1] === '+' || joins[i - 1] === '~') note(':place');
+      for (const s of part.inner) this.#asks(s, key, where);
+    });
+  }
+  reach(what: string): Reach | undefined {
+    return this.#reach.get(what);
   }
 
   #collect(el: StageElement, pseudo: string): Rule[] {
@@ -611,21 +721,51 @@ export class Sheets {
     return out.sort((a, b) => a.sel.weight - b.sel.weight || a.order - b.order);
   }
 
-  compute(el: StageElement, parent: Computed | null): Computed {
-    const own = this.#cascade(el, parent, '');
-    const before = this.#collect(el, 'before');
-    if (before.length) {
-      own.before = this.#resolve(before, null, own, 'span');
-      if (!own.before.p['content'] || own.before.p['content'] === 'none') own.before = null;
+  /**
+   * The style of an element. With the style it had, gives that same object back when
+   * nothing in it changed; `rules` false says that the same rules still apply.
+   */
+  compute(
+    el: StageElement,
+    parent: Computed | null,
+    was: Computed | null = null,
+    rules = true,
+  ): Computed {
+    const old = was?.from;
+    const from: From = {
+      rules: old && !rules ? old.rules : this.#collect(el, ''),
+      before: old && !rules ? old.before : this.#collect(el, 'before'),
+      parent,
+      inline: el.inline.version,
+      flags: `${el.attrs.has('hidden')}${el.attrs.has('open')}`,
+    };
+    const same =
+      old &&
+      old.inline === from.inline &&
+      old.flags === from.flags &&
+      old.parent === parent &&
+      sameRules(old.rules, from.rules);
+    if (same && sameRules(old.before, from.before)) return was;
+    let own = same
+      ? { ...was, before: null }
+      : this.#resolve(from.rules, el, parent, el.localName, was);
+    if (from.before.length) {
+      const before = this.#resolve(from.before, null, own, 'span', was?.before ?? null);
+      if (before.p['content'] && before.p['content'] !== 'none')
+        own.before = was?.before && sameStyle(was.before, before) ? was.before : before;
     }
+    if (was && own.before === was.before && sameStyle(was, own)) own = was;
+    own.from = from;
     return own;
   }
 
-  #cascade(el: StageElement, parent: Computed | null, pseudo: string): Computed {
-    return this.#resolve(this.#collect(el, pseudo), el, parent, el.localName);
-  }
-
-  #resolve(rules: Rule[], el: StageElement | null, parent: Computed | null, tag: string): Computed {
+  #resolve(
+    rules: Rule[],
+    el: StageElement | null,
+    parent: Computed | null,
+    tag: string,
+    was: Computed | null,
+  ): Computed {
     let raw: Props = { ...UA[tag] };
     if (el?.attrs.has('hidden')) raw['display'] = 'none';
     if (tag === 'dialog' && !el!.attrs.has('open')) raw['display'] = 'none';
@@ -668,10 +808,14 @@ export class Sheets {
         return v;
       };
       for (const n in custom) get(n);
-      vars = mine;
+      vars =
+        was && Object.getPrototypeOf(was.vars) === inherited && sameProps(was.vars, mine)
+          ? was.vars
+          : mine;
     }
 
     const p: Props = {};
+    let leans = false;
     if (parent) for (const n of INHERITED) if (parent.p[n] !== undefined) p[n] = parent.p[n];
     for (const n in raw) {
       let v: string | undefined = raw[n];
@@ -680,11 +824,35 @@ export class Sheets {
         if (v === 'initial') delete p[n];
         continue;
       }
-      if (v === 'inherit') v = parent?.p[n];
+      if (v === 'inherit') {
+        v = parent?.p[n];
+        leans = true;
+      }
       if (v !== undefined) p[n] = v;
     }
-    return { vars, p, before: null };
+    return { vars, p, before: null, leans };
   }
+}
+
+function sameRules(a: Rule[], b: Rule[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+function sameProps(a: Props, b: Props): boolean {
+  const names = Object.keys(b);
+  if (Object.keys(a).length !== names.length) return false;
+  for (const n of names) if (!Object.hasOwn(a, n) || a[n] !== b[n]) return false;
+  return true;
+}
+const sameStyle = (a: Computed, b: Computed): boolean =>
+  a.vars === b.vars && a.leans === b.leans && sameProps(a.p, b.p);
+
+/** Whether what is in an element takes something else from it than before. */
+export function handsDown(was: Computed, is: Computed): boolean {
+  if (was.vars !== is.vars) return true;
+  for (const n of INHERITED) if (was.p[n] !== is.p[n]) return true;
+  return false;
 }
 
 const INHERITED = [

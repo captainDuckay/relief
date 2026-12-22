@@ -78,7 +78,9 @@ export class ReliefFabMenu {
   protected _toggle(): void {
     if (this.open()) return this.#close();
     this.open.set(true);
-    requestAnimationFrame(() => this.#focus(this.items().length - 1));
+    requestAnimationFrame(() => {
+      if (this.open()) this.#focus(this.items().length - 1);
+    });
   }
 
   protected _choose(item: FabMenuItem): void {

@@ -1,5 +1,5 @@
 import { FONT_METRICS, ICON_SIZE } from '../core/constants';
-import { drawText, measureText } from '../core/font';
+import { drawText, measureText, truncateText } from '../core/font';
 import { icon } from '../core/icons';
 import { Bitmap } from '../core/raster';
 import { ReliefNotification } from './models';
@@ -18,21 +18,21 @@ const TIME_GAP = 6;
 const TITLE_GAP = 4;
 const VERTICAL_PADDING = 14;
 
-/** Breaks text into at most `maxLines` lines that fit `width`; the last one is cut. */
+/** Breaks text into at most `maxLines` lines that fit `width`; what is cut ends in "…". */
 export function wrapLines(text: string, width: number, maxLines = MAX_BODY_LINES): string[] {
   const lines: string[] = [];
   let line = '';
-  for (const word of text.split(' ')) {
+  for (const word of text.trimEnd().split(' ')) {
     const next = line ? `${line} ${word}` : word;
-    if (measureText(next) <= width || !line) line = next;
+    const onLastLine = lines.length === maxLines - 1;
+    if (measureText(next) <= width || !line || onLastLine) line = next;
     else {
       lines.push(line);
       line = word;
-      if (lines.length === maxLines) break;
     }
   }
-  if (lines.length < maxLines && line) lines.push(line);
-  return lines.slice(0, maxLines);
+  if (line) lines.push(line);
+  return lines.map((cut) => truncateText(cut, width));
 }
 
 /** The ids in `timers` that are no longer among `ids`. */
@@ -53,16 +53,11 @@ export function drawNotificationCard(note: ReliefNotification, width: number): B
   if (note.icon) bitmap.blit(icon(note.icon), PADDING, CONTENT_TOP);
   const closeX = width - CLOSE_BOX_RIGHT;
   const timeWidth = note.time ? measureText(note.time) : 0;
-  drawText(bitmap, note.title, textX, CONTENT_TOP, {
-    clipRight: closeX - (note.time ? timeWidth + TIME_GAP + TITLE_GAP : TITLE_GAP),
-  });
+  const titleRight = closeX - (note.time ? timeWidth + TIME_GAP + TITLE_GAP : TITLE_GAP);
+  drawText(bitmap, truncateText(note.title, titleRight - textX), textX, CONTENT_TOP);
   if (note.time) drawText(bitmap, note.time, closeX - TIME_GAP - timeWidth, CONTENT_TOP);
   drawCloseBox(bitmap, closeX);
-  body.forEach((line, i) =>
-    drawText(bitmap, line, textX, CONTENT_TOP + LINE_HEIGHT * (i + 1), {
-      clipRight: width - PADDING,
-    }),
-  );
+  body.forEach((line, i) => drawText(bitmap, line, textX, CONTENT_TOP + LINE_HEIGHT * (i + 1)));
   return bitmap;
 }
 

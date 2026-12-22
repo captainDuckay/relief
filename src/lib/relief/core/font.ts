@@ -231,6 +231,8 @@ const FALLBACK: readonly string[] = [
   '######',
 ];
 
+const ELLIPSIS = '…';
+
 const cache = new Map<string, Glyph>();
 
 export function glyph(char: string): Glyph {
@@ -291,6 +293,25 @@ export function textBitmap(text: string): Bitmap {
   const bitmap = new Bitmap(Math.max(1, measureText(text)), FONT_METRICS.glyphHeight);
   drawText(bitmap, text, 0, 0);
   return bitmap;
+}
+
+/**
+ * Text no wider than `maxWidth` pixels: as it is when it fits, otherwise cut
+ * after the last whole letter that leaves room for "…". Empty when not even
+ * the ellipsis fits.
+ */
+export function truncateText(text: string, maxWidth: number): string {
+  if (measureText(text) <= maxWidth) return text;
+  const room = maxWidth - measureText(ELLIPSIS);
+  if (room < 0) return '';
+  let width = 0;
+  let kept = '';
+  for (const char of text) {
+    width += glyph(char).width + FONT_METRICS.tracking;
+    if (width > room) break;
+    kept += char;
+  }
+  return kept.trimEnd() + ELLIPSIS;
 }
 
 /** Breaks text into lines no wider than `maxWidth` pixels, at spaces where possible. */

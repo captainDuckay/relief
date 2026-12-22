@@ -57,3 +57,35 @@ export const PaperFollowsOutline = meta.story({
     await waitFor(() => expect(paperMismatches(card)).toEqual([]));
   },
 });
+
+/** Text beyond the second line is cut with an ellipsis, and still announced in full. */
+export const LongText = meta.story({
+  render: () => ({
+    props: {
+      items: [
+        {
+          id: 'a',
+          title: 'Saved',
+          body: 'Minutes of the meeting in May is in Documents, next to the budget for 2026.',
+          icon: 'document',
+        },
+        {
+          id: 'b',
+          title: 'Photographs from the coast are ready',
+          body: 'All 86 of them.',
+          icon: 'folder',
+          time: '2m',
+        },
+      ],
+    },
+    template: `
+      <div style="padding: calc(var(--rl-u) * 10); display: flex; justify-content: flex-end">
+        <section rl-notifications [items]="items" [timeout]="0"></section>
+      </div>`,
+  }),
+  play: async ({ canvas }) => {
+    const status = canvas.getByRole('status');
+    await expect(status).toHaveTextContent('next to the budget for 2026.');
+    await expect(status).toHaveTextContent('Photographs from the coast are ready');
+  },
+});

@@ -1,4 +1,4 @@
-import { drawText, measureText } from '../core/font';
+import { drawText, measureText, truncateText } from '../core/font';
 import { FONT_METRICS } from '../core/constants';
 import { Bitmap } from '../core/raster';
 
@@ -35,9 +35,8 @@ export function shortcutRowBitmap(
   const b = new Bitmap(width, ROW_H);
   const capsW = keycapsWidth(keycaps);
   const capsX = width - capsW - 1;
-  drawText(b, label, 0, Math.floor((ROW_H - FONT_METRICS.ascent) / 2) - 1, {
-    clipRight: capsX - LABEL_GAP,
-  });
+  const capTop = Math.floor((ROW_H - FONT_METRICS.ascent) / 2) - 1;
+  drawText(b, truncateText(label, capsX - LABEL_GAP), 0, capTop);
   let x = capsX;
   for (const cap of keycaps) {
     drawKeycap(b, cap, x, 0);

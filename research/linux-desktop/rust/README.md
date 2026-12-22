@@ -14,8 +14,9 @@ library paints a tile has to be [followed by hand](#following-the-library-measur
 This is a real screenshot of a screen at double density. The terminal is the ordinary Linux program
 `foot`, in an `<rl-window>`.
 
-It ran nested in another compositor, in a container, with software rendering. **No real screen, GPU or
-input device has been tried on Linux.**
+That one ran in a container, with software rendering. Option 1 has since also run
+[on a real Linux machine](#on-a-real-machine), as its only desktop and on its GPU. **What nobody has seen yet is
+the picture on a real monitor:** none could be reached there, so Linux was told that one was plugged in.
 
 ## Three options, measured
 
@@ -120,11 +121,53 @@ Compared with the browser, with the same page and no terminal, since a page cann
 | CPU time, in a menu       | 3.3 s      | 0.6 s              |
 
 Chromium is better at drawing without a GPU. The shader is made for a GPU, and here it runs on the CPU.
+[With a GPU](#on-a-real-machine) it is the other way round.
 
 On a screen of normal density (1707 by 1067, the same desktop with tiles of 4 pixels) option 1 used 273 MB at the
 lock screen, and 1.7 ms of work and 6.8 ms of drawing per frame while dragging. Before the update, at the first
 round's 1280 by 800, it used 252 MB and option 3 134 MB. The first round's compiled Angular shell used 102 MB
 there, painting on the CPU without OpenGL.
+
+### On a real machine
+
+A small PC with an Intel Core Ultra 5 225H, its built-in GPU and Debian 13. First the session from above, still in
+another compositor but drawn by the GPU, at 2560 by 1600. Medians of three runs, at low priority since the machine
+has other work:
+
+| Measure                              | 1. Angular  | 1, page only | Chromium, page only | 3. Two versions |
+| ------------------------------------ | ----------- | ------------ | ------------------- | --------------- |
+| Memory at the lock screen            | 185 MB      | 173 MB       | 539 MB              | 70 MB           |
+| CPU at rest                          | 3.2%        | 3.2%         | 7.5%                | 0%              |
+| CPU time, dragging                   | 0.98 s      | 0.72 s       | 2.24 s              | 0.07 s          |
+| CPU time, along the dock             | 0.58 s      | 0.59 s       | 1.26 s              | 0.07 s          |
+| CPU time, in a menu                  | 0.31 s      | 0.22 s       | 0.48 s              | 0.04 s          |
+| Dragging: the shell's work, drawing  | 3.7, 2.6 ms | 2.8, 2.4 ms  |                     | 0.05 ms, \*     |
+| Dock: the shell's work, drawing      | 25, 2.5 ms  | 17, 2.3 ms   |                     | 1.8 ms, \*      |
+| In a menu: the shell's work, drawing | 19, 3.2 ms  | 11, 3.2 ms   |                     | 1.1 ms, \*      |
+
+\* Option 3 does not wait for the GPU when it measures, so its drawing times cannot be compared. Chromium did not
+say whether it used the GPU.
+
+- **The GPU draws the same picture.** All 13 scenes are the same as with software rendering, by the rule above.
+- **Drawing is solved.** Without a GPU, Chromium needed less CPU than option 1. With one, option 1 needs less.
+- **What is left is JavaScript.** Entering a dock icon or a menu item costs more than the 16.7 ms of a frame.
+
+Then without another compositor: started from the text console, with the graphics card, the mouse and the keyboard
+to itself, at 60 Hz. The monitor was a description of one on an empty HDMI port, and the mouse and keyboard were
+made by the kernel's `uinput`, so everything but the glass and the hand was real. One run:
+
+| Movement       | Frames | A refresh or more late | The shell's work | Drawing |
+| -------------- | ------ | ---------------------- | ---------------- | ------- |
+| Dragging       | 122    | 3                      | 2.3 ms           | 2.4 ms  |
+| Along the dock | 112    | 9                      | 2.8 ms           | 1.6 ms  |
+| In a menu      | 80     | 3                      | 1.8 ms           | 1.8 ms  |
+
+The averages are lower than above because every step of the mouse is a frame here, also when nothing but the
+pointer moves. The slow ones are still there: the slowest 5% of all frames took 24 ms or more of JavaScript, and no
+frame took more than 6.5 ms to draw. The first frame came after 1.4 s, and memory was 197 MB at the lock screen.
+
+The 13 scenes had 99.91% of their pixels like those of the nested runs. The mouse pointer, which only this version
+draws, is about as large as the difference.
 
 ### What sharing the drawing code would give
 
@@ -267,10 +310,13 @@ Smithay compositor whose panel is a page in Servo. Worth watching, too early to 
   tiles there, that application's window at this depth. `angular/host.mjs` turns that into numbers.
 - **`angular/src/scene.rs`** draws the list with a shader. What did not change keeps its identity, so only
   the rest is drawn again.
+- **`angular/src/screen.rs`** takes the screen when no other desktop runs: Smithay's DRM, libinput and libseat
+  backends. It draws the library's own mouse pointer, on paper of its own, so that its tiles keep their gaps over
+  anything.
 - **`angular/src/shell.rs`** gives input to the page, and does what the page asks: start a program, focus it,
   resize it, close it.
 
-It is about 1,730 lines of Rust, shaders and JavaScript, plus Stage (4,386 lines). Option 3 is
+It is about 2,220 lines of Rust, shaders and JavaScript, plus Stage (4,386 lines). Option 3 is
 2,304 lines, with 7 of the 40 drawing functions and hardly any behaviour. Option 1's code grows with the
 CSS that the library uses and with its painter, option 3's with every component.
 
@@ -331,7 +377,7 @@ Take option 1: Smithay, with the Angular library in V8, in place of River and th
 | If the shell crashes          | The programs lose their screen       | River keeps the session                  |
 | Screens, GPUs, sleep, sharing | Ours, with Smithay's help            | River's                                  |
 | Experimental parts            | Smithay is before version 1.0; Stage | Porffor, or 277 MB with Node; Stage      |
-| State                         | Built, nested                        | Not built                                |
+| State                         | Built, ran on a real GPU             | Not built                                |
 
 Choose option 3 only if 150 MB of memory and a second at start matter more than one Relief. The two can also be mixed:
 option 3's port is a way to make a slow part fast later, and `parity.sh` tells when it draws other tiles.
@@ -346,18 +392,17 @@ Newest over oldest, concretely:
 
 Next steps, in order. Each one can stop the plan cheaply:
 
-1. **Real hardware.** Swap the nested backend for Smithay's
-   [DRM backend](https://docs.rs/smithay/latest/smithay/backend/drm/index.html), and start it from a
-   text console on a Linux machine. Run `compare/session.sh` there. This is the largest risk.
+1. **The dock and menus under 16 ms.** When the pointer enters an icon, Stage works out all styles and places
+   everything again. This is the only thing found that a user would feel.
 2. **A shell that survives.** Split it in two programs, compositor and shell, or decide that a crash
    may end the session. This is hard to change later.
-3. **The dock under 16 ms.** When the pointer enters an icon, Stage works out all styles and places
-   everything again.
+3. **A monitor that is there,** with a mouse and a keyboard, and somebody to look at the gaps.
 4. **A week of real use** in place of the current desktop.
 
 ## What is missing
 
-- **Screens:** one, in a window of another compositor. Scales between 1 and 2 are not tried.
+- **Screens:** one, and none that somebody has looked at. Scales between 1 and 2, a second screen, unplugging, and
+  sleep are not tried. Only an Intel GPU was.
 - **Shell:** in option 1, the demo's files, mail and calculator are still demos. In option 3, only the clock, dock, File
   menu, windows and lock screen do anything, and there is no password.
 - **Stage:** no 3D transforms, and nothing for screen readers.
@@ -377,6 +422,10 @@ From this folder. The first four need Docker and Node; `<page>` is what `ng buil
                           # with ../score/pictures.mjs
 ./run.sh                  # option 3: builds it and plays a session; pictures land in dist/
 DESK_SCALE=1 MODE=1920x1080 ./run.sh   # the same on an ordinary screen
+./compare/machine.sh      # on Linux: measures with the GPU, without a screen. Needs only Docker
+sudo env PRETEND=HDMI-A-1 ./angular/screen.sh ../dist out   # on Linux: takes the screen for some minutes, plays the
+                          # session, and gives it back. Without PRETEND it wants a real monitor.
+                          # Read its first lines before you use it
 ./parity.sh               # draws 372 things in TypeScript and Rust, and compares them (needs Rust)
 node gpu.mjs              # times option 3's shader on this machine's GPU
 ```

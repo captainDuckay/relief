@@ -1,4 +1,4 @@
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
 import { tileGeometry } from '../core/functions';
 import { TileGeometry } from '../core/models';
@@ -108,7 +108,7 @@ export const NoStrayShadow = meta.story({
     const dot = new Bitmap(side, side).fillRect(14, 14, 1, 1);
     const reachTiles = 2;
 
-    for (const device of [3, ...SHADOW_DEVICE_PX]) {
+    for (const device of [4, ...SHADOW_DEVICE_PX]) {
       const geo = tileGeometry(device, 1);
       const earlier = canvasPair();
       paintTiles(
@@ -142,5 +142,66 @@ export const NoStrayShadow = meta.story({
         await expect(stray).toBe(0);
       }
     }
+  },
+});
+
+const PITCHES = [2, 3, 4, 6];
+const DENSITIES = [1, 1.25, 1.5, 2];
+const SUPERSAMPLES = [1, 2];
+
+const isSpace = (canvas: HTMLCanvasElement, x: number, y: number, w: number, h: number) =>
+  canvas
+    .getContext('2d')!
+    .getImageData(x, y, w, h)
+    .data.every((channel, i) => i % 4 !== 3 || channel === 0);
+
+/** Every tile keeps its space at every pitch, on this screen and at every other density. */
+export const SpaceBetweenTiles = meta.story({
+  render: () => ({
+    props: { bitmap: neighbour(), pitches: PITCHES },
+    template: `
+      <div class="rl-row">
+        @for (pitch of pitches; track pitch) {
+          <rl-tiles [bitmap]="bitmap" [style.--rl-pitch]="pitch" />
+        }
+      </div>`,
+  }),
+  play: async ({ canvasElement, step }) => {
+    const plane = canvasElement.querySelector('.rl-row')!;
+
+    await step('The tiles on this screen', async () => {
+      const tiles = [...canvasElement.querySelectorAll('rl-tiles')];
+      await expect(tiles).toHaveLength(PITCHES.length);
+      for (const el of tiles) {
+        const ink = el.querySelector<HTMLCanvasElement>('canvas.ink')!;
+        const { pitch } = readPaintStyle(el);
+        const { device } = tileGeometry(pitch, devicePixelRatio);
+        await waitFor(() => expect(ink.width).toBe(side * device));
+        for (let end = device; end <= ink.width; end += device) {
+          await expect(isSpace(ink, end - 1, 0, 1, ink.height)).toBe(true);
+          await expect(isSpace(ink, 0, end - 1, ink.width, 1)).toBe(true);
+        }
+      }
+    });
+
+    await step('Layout in tiles lands on the tiles at every density', async () => {
+      const probe = document.createElement('div');
+      probe.className = 'rl-plane';
+      probe.style.width = 'calc(var(--rl-u) * 100)';
+      plane.append(probe);
+      for (const pitch of [...PITCHES, 3.25]) {
+        for (const density of [0.5, ...DENSITIES]) {
+          for (const supersample of SUPERSAMPLES) {
+            probe.style.setProperty('--rl-pitch', `${pitch}`);
+            probe.style.setProperty('--rl-dpr', `${density}`);
+            probe.style.setProperty('--rl-supersample', `${supersample}`);
+            const { cssTile } = tileGeometry(pitch, density, 1, supersample);
+            const width = Number.parseFloat(getComputedStyle(probe).width);
+            await expect(width).toBeCloseTo(cssTile * 100, 1);
+          }
+        }
+      }
+      probe.remove();
+    });
   },
 });

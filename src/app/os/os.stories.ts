@@ -31,7 +31,18 @@ function paintedAround(floating: Element): Element[] {
   return painted;
 }
 
+/** Room for every window beside the dock, also on a screen with one device pixel per CSS pixel. */
+const ROOMY_SCREEN = {
+  globals: { viewport: { value: 'roomy' } },
+  parameters: {
+    viewport: {
+      options: { roomy: { name: 'Roomy', styles: { width: '1600px', height: '1200px' } } },
+    },
+  },
+};
+
 export const Desktop = meta.story({
+  ...ROOMY_SCREEN,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     await step('Sign in as Ada', async () => {
       await userEvent.click(await canvas.findByRole('button', { name: 'Ada Lovelace' }));

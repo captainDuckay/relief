@@ -6,6 +6,9 @@ import {
   expectReachable,
   resizeScreen,
 } from '../../../stories/small-screen';
+import { tileGeometry } from '../core/functions';
+import { readPitch } from '../core/painter';
+import { LARGEST_CLOCK } from './constants';
 import { ReliefLockScreen } from './lock-screen';
 
 const meta = preview.meta({
@@ -111,5 +114,18 @@ export const SmallScreen = meta.story({
       }
       await expectOnScreen(clock);
     });
+  },
+});
+
+/** On a dense plane the clock is as much closer as anywhere, measured from the tiles as drawn. */
+export const Dense = meta.story({
+  parameters: { reliefPitch: 2 },
+  play: async ({ canvas, canvasElement }) => {
+    const clock = canvasElement.querySelector('.clock')!;
+    const tileOf = (element: Element) => tileGeometry(readPitch(element), devicePixelRatio).cssTile;
+    await waitFor(() =>
+      expect(tileOf(clock)).toBe(tileOf(clock.parentElement!) * LARGEST_CLOCK.clock),
+    );
+    await expectOnScreen(clock, await canvas.findByLabelText('Password'));
   },
 });

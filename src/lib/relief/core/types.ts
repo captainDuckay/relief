@@ -25,7 +25,7 @@ export type BlitMode = 'or' | 'quiet' | 'clear' | 'xor' | 'copy';
 export type ShapeMode = 'fill' | 'frame' | 'clear';
 
 /** The look a tile gets from the device pixels it covers: the resolution tiers of the brand guide. */
-export type Tier = 'flat' | 'grid' | 'relief' | 'monument';
+export type Tier = 'grid' | 'relief' | 'monument';
 
 export type RevealDirection = 'none' | 'right' | 'left' | 'down' | 'up' | 'diagonal' | 'scatter';
 

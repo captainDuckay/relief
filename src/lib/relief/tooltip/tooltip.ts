@@ -9,6 +9,8 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { ReliefEnvironment } from '../core/environment';
+import { tileGeometry } from '../core/functions';
 import { readPitch } from '../core/painter';
 import { ReliefTiles } from '../tiles/tiles';
 import { drawTooltip } from './functions';
@@ -53,10 +55,12 @@ export class ReliefTooltip {
   readonly #anchorWidth = signal(DEFAULT_ANCHOR_WIDTH);
   #timer: ReturnType<typeof setTimeout> | undefined;
   readonly #host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  readonly #env = inject(ReliefEnvironment);
 
   readonly #describeContent = afterNextRender(() => {
     this.#host.querySelector(FOCUSABLE)?.setAttribute('aria-describedby', this._id);
-    this.#anchorWidth.set(Math.round(this.#host.offsetWidth / readPitch(this.#host)));
+    const tile = tileGeometry(readPitch(this.#host), this.#env.devicePixelRatio()).cssTile;
+    this.#anchorWidth.set(Math.round(this.#host.offsetWidth / tile));
   });
   readonly #clearTimer = inject(DestroyRef).onDestroy(() => clearTimeout(this.#timer));
 

@@ -3,10 +3,12 @@ import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
 import { paperMismatches } from '../../../stories/paper';
+import { hitAt } from '../../../stories/pointer';
 import { readPitch } from '../core/painter';
 import { tileGeometry } from '../core/functions';
 import { ReliefButton } from '../button/button';
 import { ReliefDesktop } from '../desktop/desktop';
+import { ReliefScrollArea } from '../scroll-area/scroll-area';
 import { ReliefSurface } from '../surface/surface';
 import { ReliefText } from '../text/text';
 import { KEPT_ON_DESKTOP_TILES, TITLE_BAR_HEIGHT_TILES, ZOOM_MARGIN_TILES } from './constants';
@@ -51,6 +53,19 @@ const expectWithinReach = (moved: Element, desktop: Element) =>
     expect(outer.bottom - inner.top).toBeGreaterThanOrEqual(TITLE_BAR_HEIGHT_TILES * tile);
   });
 
+const scrolledText = Array(8).fill('A window whose content scrolls.').join(' ');
+
+const boxOf = (root: Element, selector: string): DOMRect =>
+  root.querySelector(selector)!.getBoundingClientRect();
+
+const overlaps = (a: DOMRect, b: DOMRect): boolean =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+const centreOf = (box: DOMRect) => ({
+  clientX: box.left + box.width / 2,
+  clientY: box.top + box.height / 2,
+});
+
 const meta = preview.meta({
   beforeEach: () => {
     onClosed.mockClear();
@@ -58,7 +73,9 @@ const meta = preview.meta({
   title: 'Window',
   component: ReliefWindow,
   decorators: [
-    moduleMetadata({ imports: [ReliefWindow, ReliefDesktop, ReliefText, ReliefButton] }),
+    moduleMetadata({
+      imports: [ReliefWindow, ReliefDesktop, ReliefScrollArea, ReliefText, ReliefButton],
+    }),
   ],
   parameters: { reliefBare: true },
   render: () => ({
@@ -269,5 +286,103 @@ export const PaperFollowsOutlineRolledUp = meta.story({
   play: async ({ canvas }) => {
     const notes = canvas.getByRole('dialog', { name: 'Notes' });
     await waitFor(() => expect(paperMismatches(notes)).toEqual([]));
+  },
+});
+
+export const WithScrollArea = meta.story({
+  render: () => ({
+    props: { scrolledText },
+    template: `
+      <rl-desktop style="height: 100vh">
+        <rl-window title="Notes" [x]="12" [y]="10" [width]="150" [height]="90">
+          <rl-scroll-area label="Notes text" style="height: 100%">
+            <rl-text [text]="scrolledText" fill />
+          </rl-scroll-area>
+        </rl-window>
+      </rl-desktop>`,
+  }),
+  play: async ({ canvas, userEvent }) => {
+    const notes = canvas.getByRole('dialog', { name: 'Notes' });
+    const text = canvas.getByLabelText('Notes text');
+    const expectClearOfGrip = () =>
+      waitFor(() => {
+        const bar = boxOf(notes, '.bar rl-tiles');
+        const area = boxOf(notes, 'rl-scroll-area');
+        expect(overlaps(bar, boxOf(notes, '.grip'))).toBe(false);
+        expect(bar.height).toBeGreaterThan(area.height * 0.7);
+      });
+    await expectClearOfGrip();
+
+    const bar = boxOf(notes, '.bar rl-tiles');
+    const downArrow = centreOf(new DOMRect(bar.left, bar.bottom - bar.width, bar.width, bar.width));
+    const before = boxOf(notes, '.grip');
+    await userEvent.pointer([
+      { keys: '[MouseLeft>]', target: hitAt(downArrow), coords: downArrow },
+      { keys: '[/MouseLeft]', target: hitAt(downArrow), coords: downArrow },
+    ]);
+    await waitFor(() => expect(text.scrollTop).toBeGreaterThan(0));
+    await expect(boxOf(notes, '.grip')).toEqual(before);
+
+    const grip = centreOf(before);
+    const pulled = { clientX: grip.clientX + 60, clientY: grip.clientY + 45 };
+    await userEvent.pointer([
+      { keys: '[MouseLeft>]', target: hitAt(grip), coords: grip },
+      { target: hitAt(grip), coords: pulled },
+      { keys: '[/MouseLeft]', target: hitAt(grip), coords: pulled },
+    ]);
+    await waitFor(() => expect(boxOf(notes, '.grip').top).toBeGreaterThan(before.top));
+    await expectClearOfGrip();
+  },
+});
+
+export const PanesBesideGrip = meta.story({
+  render: () => ({
+    props: { scrolledText },
+    template: `
+      <rl-desktop style="height: 100vh">
+        <rl-window title="Panes" [x]="12" [y]="10" [width]="220" [height]="90">
+          <div style="display: flex; height: 100%; gap: calc(var(--rl-u) * 3)">
+            <rl-scroll-area label="Left" style="flex: 1">
+              <rl-text [text]="scrolledText" fill />
+            </rl-scroll-area>
+            <rl-scroll-area label="Right" style="flex: 1">
+              <rl-text [text]="scrolledText" fill />
+            </rl-scroll-area>
+          </div>
+        </rl-window>
+      </rl-desktop>`,
+  }),
+  play: async ({ canvas }) => {
+    const panes = canvas.getByRole('dialog', { name: 'Panes' });
+    await waitFor(() => {
+      const [left, right] = Array.from(panes.querySelectorAll('.bar rl-tiles'), (bar) =>
+        bar.getBoundingClientRect(),
+      );
+      expect(left.bottom).toBeCloseTo(boxOf(panes, 'rl-scroll-area').bottom, 0);
+      expect(overlaps(right, boxOf(panes, '.grip'))).toBe(false);
+    });
+  },
+});
+
+export const FixedSizeWithScrollArea = meta.story({
+  render: () => ({
+    props: { scrolledText },
+    template: `
+      <rl-desktop style="height: 100vh">
+        <rl-window title="Fixed" [x]="12" [y]="10" [width]="150" [height]="90" [resizable]="false">
+          <rl-scroll-area label="Fixed text" style="height: 100%">
+            <rl-text [text]="scrolledText" fill />
+          </rl-scroll-area>
+        </rl-window>
+      </rl-desktop>`,
+  }),
+  play: async ({ canvas }) => {
+    const fixed = canvas.getByRole('dialog', { name: 'Fixed' });
+    await waitFor(() =>
+      expect(boxOf(fixed, '.bar rl-tiles').bottom).toBeCloseTo(
+        boxOf(fixed, 'rl-scroll-area').bottom,
+        0,
+      ),
+    );
   },
 });

@@ -70,3 +70,7 @@
   cursor: nwse-resize;
   touch-action: none;
 }
+/* An inactive window draws no grip but keeps its room, so nothing moves when it comes forward. */
+:host(:not(.active)) .grip {
+  pointer-events: none;
+}

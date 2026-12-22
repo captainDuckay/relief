@@ -6,6 +6,9 @@ export const BAR_WIDTH_TILES = 14;
 /** Height of the arrow box at each end of the bar. */
 export const ARROW_BOX_TILES = 14;
 
+/** Tiles left open between the bar and a window's resize grip below it. */
+export const GRIP_GAP_TILES = 1;
+
 /** How far an arrow box scrolls per step. */
 export const LINE_SCROLL_PX = 40;
 

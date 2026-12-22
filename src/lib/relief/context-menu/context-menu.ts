@@ -26,7 +26,8 @@ const KEYBOARD_ANCHOR_INSET_PX = 8;
 /**
  * A menu that opens where you right-click, or from the keyboard with
  * Shift+F10 or the Menu key. Place it inside the element it belongs to;
- * it listens on its parent. It keeps itself inside the window.
+ * it listens on its parent. Where menus are nested, only the innermost
+ * one opens. It keeps itself inside the window.
  */
 @Component({
   selector: 'rl-context-menu',
@@ -53,11 +54,13 @@ export class ReliefContextMenu {
     const target = this.#host.parentElement;
     if (!target) return;
     const onContextMenu = (event: MouseEvent) => {
+      if (event.defaultPrevented) return this.#close(false);
       event.preventDefault();
       this.#openAt({ x: event.clientX, y: event.clientY }, false);
     };
     const onKeydown = (event: KeyboardEvent) => {
       if (!isContextMenuKey(event)) return;
+      if (event.defaultPrevented) return this.#close(false);
       event.preventDefault();
       const box = (event.target as HTMLElement).getBoundingClientRect();
       this.#openAt({ x: box.left + KEYBOARD_ANCHOR_INSET_PX, y: box.bottom }, true);

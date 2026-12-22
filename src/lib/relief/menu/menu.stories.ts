@@ -1,5 +1,6 @@
 import { expect, fn } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
+import { formatKeys } from '../shortcuts/functions';
 import { ReliefMenu } from './menu';
 
 const items = [
@@ -42,5 +43,26 @@ export const Open = meta.story({
     canvas.getByRole('button', { name: 'Edit' }).focus();
     await userEvent.keyboard('{ArrowDown}');
     await expect(canvas.getByRole('menu')).toBeVisible();
+  },
+});
+
+/** Every modifier and arrow a shortcut can hold, written the way a Mac does. */
+export const MacShortcuts = meta.story({
+  args: {
+    items: [
+      { value: 'new', label: 'New Folder', shortcut: formatKeys('alt+n', 'mac') },
+      { value: 'full', label: 'Full Screen', shortcut: formatKeys('ctrl+mod+f', 'mac') },
+      { value: 'redo', label: 'Redo', shortcut: formatKeys('mod+shift+z', 'mac') },
+      { divider: true },
+      { value: 'up', label: 'Move Up', shortcut: formatKeys('ctrl+alt+arrowup', 'mac') },
+      { value: 'down', label: 'Move Down', shortcut: formatKeys('ctrl+alt+arrowdown', 'mac') },
+      { value: 'back', label: 'Back', shortcut: formatKeys('mod+arrowleft', 'mac') },
+      { value: 'forward', label: 'Forward', shortcut: formatKeys('mod+arrowright', 'mac') },
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit' }));
+    await expect(canvas.getByRole('menu', { name: 'Edit' })).toBeVisible();
+    await expect(canvas.getByRole('menuitem', { name: 'New Folder' })).toBeVisible();
   },
 });

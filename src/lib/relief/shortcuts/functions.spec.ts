@@ -1,3 +1,4 @@
+import { CHARACTER_SET } from '../core/font';
 import { findShortcut, formatKeys, matchesCombo, parseCombo, spokenCombo } from './functions';
 import { Shortcut } from './models';
 
@@ -15,6 +16,30 @@ describe('keyboard shortcuts', () => {
     expect(formatKeys('mod+shift+z', 'other')).toBe('Ctrl+Shift+Z');
     expect(formatKeys('?', 'mac')).toBe('?');
     expect(spokenCombo(parseCombo('mod+n'), 'mac')).toBe('Command N');
+  });
+
+  it.each([
+    'ctrl+alt+shift+meta+a',
+    'enter',
+    'escape',
+    'backspace',
+    'delete',
+    'tab',
+    'space',
+    'arrowleft',
+    'arrowright',
+    'arrowup',
+    'arrowdown',
+    '/',
+    '?',
+    ',',
+    '.',
+    'mod++',
+  ])('writes %s in characters the font has', (keys) => {
+    const missing = [...formatKeys(keys, 'mac'), ...formatKeys(keys, 'other')].filter(
+      (character) => !CHARACTER_SET.includes(character),
+    );
+    expect(missing).toEqual([]);
   });
 
   it('matches mod to Command on a Mac and Control elsewhere', () => {

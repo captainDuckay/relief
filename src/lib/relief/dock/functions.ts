@@ -28,12 +28,12 @@ export function drawDockIcon(item: DockItem): Bitmap {
   return bitmap;
 }
 
-/** The item's name in an inverse bubble, centred over its icon. */
+/** The item's name in an inverse bubble, an even number of tiles wide so it centres on the grid. */
 export function drawDockName(label: string): Bitmap {
-  const bubbleWidth = measureText(label) + 2 * NAME_PADDING;
-  const bitmap = new Bitmap(Math.max(bubbleWidth, ITEM_WIDTH), NAME_HEIGHT);
-  const x = Math.floor((bitmap.width - bubbleWidth) / 2);
-  bitmap.fillRound(x, 0, bubbleWidth, NAME_HEIGHT, NAME_CORNER_RADIUS);
-  drawText(bitmap, label, x + NAME_PADDING, NAME_PADDING_TOP, { ink: 0 });
+  const textWidth = measureText(label);
+  const width = textWidth + (textWidth % 2) + 2 * NAME_PADDING;
+  const bitmap = new Bitmap(width, NAME_HEIGHT);
+  bitmap.fillRound(0, 0, width, NAME_HEIGHT, NAME_CORNER_RADIUS);
+  drawText(bitmap, label, NAME_PADDING, NAME_PADDING_TOP, { ink: 0 });
   return bitmap;
 }

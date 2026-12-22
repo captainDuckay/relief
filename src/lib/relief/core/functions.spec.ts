@@ -213,10 +213,11 @@ describe('canvasStrips', () => {
 
 describe('tileFillFraction and gaussianKernel', () => {
   it('reduces fill fraction for gapped and rounded tiles', () => {
-    expect(tileFillFraction(tileGeometry(1, 1, 1))).toBe(1);
-    const relief = tileFillFraction(tileGeometry(4, 2, 1));
-    expect(relief).toBeGreaterThan(0);
-    expect(relief).toBeLessThan(1);
+    expect(tileFillFraction(tileGeometry(4, 1))).toBe(9 / 16);
+    const rounded = tileGeometry(6, 2);
+    const inkSide = (rounded.device - rounded.gap) / rounded.device;
+    expect(tileFillFraction(rounded)).toBeGreaterThan(0);
+    expect(tileFillFraction(rounded)).toBeLessThan(inkSide * inkSide);
   });
 
   it('builds a normalized kernel centred on the tile', () => {

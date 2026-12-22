@@ -35,10 +35,14 @@
 rl-surface,
 .rl-plane {
   /* One tile, in CSS pixels. Spacing is always counted in tiles. The pitch is
-     snapped to whole device pixels exactly as tileGeometry() snaps it, so DOM
-     laid out in tiles lands on the tiles drawn under it at any zoom. */
+     snapped to whole device pixels exactly as tileGeometry() snaps it, never
+     below MIN_TILE_DEVICE_PX, so DOM laid out in tiles lands on the tiles drawn
+     under it at any zoom. */
   --rl-device-scale: calc(var(--rl-dpr, 1) * var(--rl-supersample, 1));
-  --rl-u: calc(round(var(--rl-pitch) * var(--rl-device-scale)) / var(--rl-device-scale) * 1px);
+  --rl-u: calc(
+    round(max(var(--rl-pitch) * var(--rl-dpr, 1), 4) * var(--rl-supersample, 1)) /
+      var(--rl-device-scale) * 1px
+  );
 
   --rl-paper-top: oklch(
     var(--rl-l-top) calc(var(--rl-chroma) * var(--rl-chroma-scale)) var(--rl-hue)

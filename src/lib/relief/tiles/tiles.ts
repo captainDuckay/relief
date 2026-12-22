@@ -23,7 +23,7 @@ import { paintStripLayout, paintStripLayoutDirty, readPaintStyle } from '../core
 import { Bitmap } from '../core/raster';
 import { RevealDirection } from '../core/types';
 import { DEFAULT_REVEAL_DURATION_MS, PAINT_LOG_KEY } from './constants';
-import { canvasScale, paintKey, paintOwner, revealProgress } from './functions';
+import { canvasSupersample, paintKey, paintOwner, revealProgress } from './functions';
 import { PaintRecord } from './models';
 import { PaintKind } from './types';
 
@@ -218,8 +218,8 @@ export class ReliefTiles {
       this.#styleEnvVersion = envVersion;
     }
     const style = this.#style;
-    const scale = canvasScale(devicePixelRatio, style.supersample, style.pitch, bitmap);
-    const geo = tileGeometry(style.pitch, scale, elevation);
+    const supersample = canvasSupersample(devicePixelRatio, style.supersample, style.pitch, bitmap);
+    const geo = tileGeometry(style.pitch, devicePixelRatio, elevation, supersample);
     const key = paintKey(geo, style.colors);
     const arriving = this.#progress < 1 && this.reveal() !== 'none';
 
@@ -298,7 +298,7 @@ export class ReliefTiles {
         this.#settled?.key === key &&
         this.#settled.bitmap.width === bitmap.width &&
         this.#settled.bitmap.height === bitmap.height;
-      layout = canvasStrips(bitmap, geo, arriving, !sameSizeUpdate);
+      layout = canvasStrips(bitmap, geo, !sameSizeUpdate);
     }
 
     this.#ensureCanvasPool(layout.strips.length);

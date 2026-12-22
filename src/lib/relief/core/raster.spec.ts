@@ -55,12 +55,38 @@ describe('tile geometry', () => {
   });
 
   it('picks the tier from device pixels', () => {
-    expect(tierFor(4)).toBe('flat');
+    expect(tierFor(4)).toBe('grid');
     expect(tierFor(6)).toBe('grid');
     expect(tierFor(12)).toBe('relief');
     expect(tierFor(24)).toBe('monument');
-    expect(tileGeometry(2, 2).gap).toBe(0);
     expect(tileGeometry(12, 2).gap).toBeGreaterThanOrEqual(2);
+  });
+
+  it.each(
+    [1, 1.25, 1.5, 2].flatMap((devicePixelRatio) =>
+      [2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 24].flatMap((pitch) =>
+        [1, 1.4, 2].map((supersample) => ({ pitch, devicePixelRatio, supersample })),
+      ),
+    ),
+  )(
+    'keeps space between tiles at pitch $pitch, density $devicePixelRatio, supersample $supersample',
+    ({ pitch, devicePixelRatio, supersample }) => {
+      const { device, gap } = tileGeometry(pitch, devicePixelRatio, 1, supersample);
+      const screenGap = gap / supersample;
+      const screenInk = (device - gap) / supersample;
+      expect(screenGap).toBeGreaterThanOrEqual(1);
+      expect(screenInk).toBeGreaterThan(screenGap);
+    },
+  );
+
+  it('draws a pitch too small for a gap at four device pixels, also when zoomed out', () => {
+    expect(tileGeometry(3, 1)).toMatchObject({ device: 4, gap: 1, cssTile: 4 });
+    expect(tileGeometry(2, 2)).toMatchObject({ device: 4, gap: 1, cssTile: 2 });
+    expect(tileGeometry(3, 0.5)).toMatchObject({ device: 4, gap: 1, cssTile: 8 });
+  });
+
+  it('keeps the size of the smallest tile when supersampled', () => {
+    expect(tileGeometry(2, 1, 1, 2).cssTile).toBe(tileGeometry(2, 1).cssTile);
   });
 });
 

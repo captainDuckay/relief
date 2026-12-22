@@ -12,7 +12,7 @@ export function measureInTiles(host: HTMLElement, env: ReliefEnvironment) {
   const destroyRef = inject(DestroyRef);
   if (typeof ResizeObserver === 'undefined') return size.asReadonly();
   const update = (width: number, height: number) => {
-    const geo = tileGeometry(readPitch(host), env.devicePixelRatio() * readSupersample(host));
+    const geo = tileGeometry(readPitch(host), env.devicePixelRatio(), 1, readSupersample(host));
     const next = tilesThatFit(width, height, geo.cssTile);
     const [w, h] = size();
     if (next[0] !== w || next[1] !== h) size.set(next);

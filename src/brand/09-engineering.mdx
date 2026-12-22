@@ -15,7 +15,7 @@ Component state  →  Bitmap (1 bit, logical pixels)  →  painter  →  two can
 ```
 
 1. **Bitmap** (`core/raster.ts`) is the only drawing surface: rectangles, pixel-stepped round corners, discs, rings, 8 × 8 patterns, text, blits with `or`, `clear` and `xor`. Components draw their whole state into one bitmap, inside a `computed()`, so a change of state is a new bitmap.
-2. **The painter** (`core/painter.ts`) snaps the pitch to device pixels, picks the tier, draws one tile sprite and stamps it for every lit pixel. It then makes the shadow layer by casting the tiles' shadow and cutting the tiles out of it.
+2. **The painter** (`core/painter.ts`) snaps the pitch to device pixels, never fewer than 4, picks the tier, draws one tile sprite and stamps it for every lit pixel. It then makes the shadow layer by casting the tiles' shadow and cutting the tiles out of it.
 3. **`rl-tiles`** owns the two canvases. It repaints when the bitmap changes or when `ReliefEnvironment` says so: device pixel ratio, window size, or a plane's pitch or tone. It sizes its host to a whole number of tiles.
 
 ## One shadow pass

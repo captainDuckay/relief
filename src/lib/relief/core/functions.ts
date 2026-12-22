@@ -1,4 +1,4 @@
-import { TIER_THRESHOLDS } from './constants';
+import { MIN_TILE_DEVICE_PX, TIER_THRESHOLDS } from './constants';
 import {
   CanvasLayout,
   CanvasStrip,
@@ -89,8 +89,7 @@ export function isActivationKey(key: string): boolean {
 export function tierFor(device: number): Tier {
   if (device >= TIER_THRESHOLDS.monument) return 'monument';
   if (device >= TIER_THRESHOLDS.relief) return 'relief';
-  if (device >= TIER_THRESHOLDS.grid) return 'grid';
-  return 'flat';
+  return 'grid';
 }
 
 interface TierStyle {
@@ -102,7 +101,6 @@ interface TierStyle {
 }
 
 const TIER_STYLES: Readonly<Record<Tier, TierStyle>> = {
-  flat: { gapShare: 0, minGap: 0, radiusShare: 0 },
   grid: { gapShare: 0, minGap: 1, radiusShare: 0 },
   relief: { gapShare: 0.12, minGap: 1, radiusShare: 0.12 },
   monument: { gapShare: 0.11, minGap: 2, radiusShare: 0.16 },
@@ -123,17 +121,29 @@ const SHADOW_MARGIN_SLACK_PX = 2;
 /** The shadow is sampled once per tile and scaled up, which spreads it half a tile further. */
 const SHADOW_UPSCALE_REACH_TILES = 0.5;
 
+/** The pitch tiles are drawn at: the one asked for, or the smallest that leaves space between them. */
+export function drawnPitch(pitch: number, devicePixelRatio: number): number {
+  return Math.max(pitch, MIN_TILE_DEVICE_PX / devicePixelRatio);
+}
+
 /**
  * The look of a tile at a pitch. A tile must land on whole device pixels or
  * the grid shimmers, so the pitch is snapped to the device grid first, and
  * the gap, corner, bevel and shadow are chosen by how many device pixels it
- * gets.
+ * gets. Neighbouring tiles always have at least one pixel of the screen
+ * between them, so a pitch too small for that is drawn larger.
  */
-export function tileGeometry(pitch: number, deviceScale: number, elevation = 1): TileGeometry {
-  const device = Math.max(1, Math.round(pitch * deviceScale));
+export function tileGeometry(
+  pitch: number,
+  devicePixelRatio: number,
+  elevation = 1,
+  supersample = 1,
+): TileGeometry {
+  const deviceScale = devicePixelRatio * supersample;
+  const device = Math.round(Math.max(pitch * devicePixelRatio, MIN_TILE_DEVICE_PX) * supersample);
   const tier = tierFor(device);
   const style = TIER_STYLES[tier];
-  const gap = Math.max(style.minGap, Math.round(device * style.gapShare));
+  const gap = Math.max(style.minGap, Math.round(device * style.gapShare), Math.ceil(supersample));
   const radius = device * style.radiusShare;
   const shadowBlur = device * SHADOW.blurShare * elevation;
   const shadowX = device * SHADOW.offsetXShare * elevation;
@@ -500,17 +510,11 @@ const rectArea = (r: DeviceRect): number => Math.max(0, r.w) * Math.max(0, r.h);
  * hollow interior. Strips never overlap so `mix-blend-mode` renders identically
  * to a single canvas.
  */
-export function canvasStrips(
-  bitmap: Bitmap,
-  geo: TileGeometry,
-  animating = false,
-  crop = true,
-): CanvasLayout {
+export function canvasStrips(bitmap: Bitmap, geo: TileGeometry, crop = true): CanvasLayout {
   const tight = litBounds(bitmap);
   if (!tight) return { bounds: null, hole: null, strips: [] };
 
   const { device: d, margin: m, deviceScale } = geo;
-  const inkPad = animating && geo.gap === 0 ? 1 : 0;
 
   const fullBounds: LitBounds = {
     x0: 0,
@@ -523,11 +527,11 @@ export function canvasStrips(
   if (!crop) {
     bounds = fullBounds;
   } else {
-    const tightInkW = (tight.x1 - tight.x0 + 1) * d + 2 * inkPad;
-    const tightInkH = (tight.y1 - tight.y0 + 1) * d + 2 * inkPad;
+    const tightInkW = (tight.x1 - tight.x0 + 1) * d;
+    const tightInkH = (tight.y1 - tight.y0 + 1) * d;
     const tightPx = tightInkW * tightInkH + (tightInkW + 2 * m) * (tightInkH + 2 * m);
-    const fullInkW = bitmap.width * d + 2 * inkPad;
-    const fullInkH = bitmap.height * d + 2 * inkPad;
+    const fullInkW = bitmap.width * d;
+    const fullInkH = bitmap.height * d;
     const fullPx = fullInkW * fullInkH + (fullInkW + 2 * m) * (fullInkH + 2 * m);
     if (fullPx - tightPx < MIN_CROP_SAVED_PIXELS || tightPx > fullPx * CROP_SAVINGS_RATIO) {
       bounds = fullBounds;
@@ -536,10 +540,10 @@ export function canvasStrips(
 
   const snap = Number.isInteger(deviceScale) ? deviceScale : 1;
   // Whole-CSS-pixel edges prevent Blink from snapping ink and shadow layers differently at integer DPRs.
-  const ix0 = snapDown(bounds.x0 * d - inkPad, snap);
-  const iy0 = snapDown(bounds.y0 * d - inkPad, snap);
-  const ix1 = snapUp((bounds.x1 + 1) * d + inkPad, snap);
-  const iy1 = snapUp((bounds.y1 + 1) * d + inkPad, snap);
+  const ix0 = snapDown(bounds.x0 * d, snap);
+  const iy0 = snapDown(bounds.y0 * d, snap);
+  const ix1 = snapUp((bounds.x1 + 1) * d, snap);
+  const iy1 = snapUp((bounds.y1 + 1) * d, snap);
   const sx0 = snapDown(bounds.x0 * d - m, snap);
   const sy0 = snapDown(bounds.y0 * d - m, snap);
   const sx1 = snapUp((bounds.x1 + 1) * d + m, snap);
@@ -573,10 +577,10 @@ export function canvasStrips(
   const sLeftX = hasLeft ? snapUp(hole.x0 * d + m, snap) : sx0;
   const sRightX = hasRight ? snapDown((hole.x1 + 1) * d - m, snap) : sx1;
 
-  const iTopY = hasTop ? snapUp(hole.y0 * d + inkPad, snap) : iy0;
-  const iBotY = hasBottom ? snapDown((hole.y1 + 1) * d - inkPad, snap) : iy1;
-  const iLeftX = hasLeft ? snapUp(hole.x0 * d + inkPad, snap) : ix0;
-  const iRightX = hasRight ? snapDown((hole.x1 + 1) * d - inkPad, snap) : ix1;
+  const iTopY = hasTop ? snapUp(hole.y0 * d, snap) : iy0;
+  const iBotY = hasBottom ? snapDown((hole.y1 + 1) * d, snap) : iy1;
+  const iLeftX = hasLeft ? snapUp(hole.x0 * d, snap) : ix0;
+  const iRightX = hasRight ? snapDown((hole.x1 + 1) * d, snap) : ix1;
 
   if (sTopY >= sBotY || sLeftX >= sRightX || iTopY >= iBotY || iLeftX >= iRightX) {
     return { bounds, hole: null, strips: [single] };

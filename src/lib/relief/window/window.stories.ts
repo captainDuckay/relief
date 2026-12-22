@@ -16,7 +16,7 @@ import { ReliefWindow } from './window';
 
 const onClosed = fn();
 const STANDARD_PITCH = 3;
-const LARGE_PITCH = 4;
+const LARGE_PITCH = 6;
 const pitch = signal(STANDARD_PITCH);
 
 const tileOf = (element: Element) => tileGeometry(readPitch(element), devicePixelRatio).cssTile;
@@ -251,7 +251,7 @@ export const RestoredWithinReach = meta.story({
     );
 
     await toggleZoom('Zoom Tiles');
-    resize(220, 150);
+    resize(300, 200);
     await expectToFill(tiles, desktop);
     await toggleZoom('Restore Tiles');
     await waitFor(() => expect(tiles.getBoundingClientRect()).toMatchObject({ width, height }));

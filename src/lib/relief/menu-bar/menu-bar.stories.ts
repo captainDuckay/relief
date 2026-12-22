@@ -59,7 +59,7 @@ export const Narrow = meta.story({
   render: () => ({
     props: { onSelected, menus: manyMenus },
     template: `
-      <div style="min-height: calc(var(--rl-u) * 100); width: calc(var(--rl-pitch) * 190px)">
+      <div style="min-height: calc(var(--rl-u) * 100); width: calc(var(--rl-u) * 190)">
         <rl-menu-bar [menus]="menus" (selected)="onSelected($event.menu + ':' + $event.item.value)">
           <rl-icon rl-menu-bar-status name="bell" label="Notifications" />
         </rl-menu-bar>

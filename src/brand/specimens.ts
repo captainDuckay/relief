@@ -14,7 +14,6 @@ import {
   ReliefTiles,
   drawText,
   measureText,
-  tierFor,
   tileGeometry,
 } from '../lib/relief';
 
@@ -66,13 +65,13 @@ export class TierLadder {
   protected readonly steps = computed(() => {
     const dpr = this.env.devicePixelRatio();
     // Pick CSS pitches that land on each tier for this screen.
-    const targets = [2, 6, 12, 22];
+    const targets = [4, 12, 22];
     return targets.map((device) => {
       const pitch = Math.max(1, Math.round(device / dpr));
       const geo = tileGeometry(pitch, dpr);
       return {
         pitch,
-        tier: tierFor(geo.device),
+        tier: geo.tier,
         detail: `${pitch} css px · ${geo.device} dev px · gap ${geo.gap}`,
       };
     });

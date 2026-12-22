@@ -6,6 +6,18 @@
     [id]="_tabId(tab.id)"
     [attr.aria-controls]="_panelId(tab.id)"
     (click)="selected.set(tab.id)"
+    (pointerenter)="_hovered.set(tab.id)"
+    (pointerleave)="_hovered.set(null)"
   ></button>
+}
+@if (tabs().length) {
+  <div
+    class="hover-line"
+    aria-hidden="true"
+    [style.--rl-tabs-line-start]="_hoverLine()?.start"
+    [style.--rl-tabs-line-end]="_hoverLine()?.end"
+  >
+    <rl-tiles class="track" [bitmap]="_hoverTrack()" />
+  </div>
 }
 <rl-divider class="rest" aria-hidden="true" />

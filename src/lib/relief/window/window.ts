@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { ReliefEnvironment } from '../core/environment';
 import { measureInTiles } from '../core/measure';
+import { paperClip } from '../core/paper';
 import { DesktopSize } from '../desktop/types';
 import { ReliefWindowManager } from '../desktop/window-manager';
 import { ReliefSurface } from '../surface/surface';
@@ -130,6 +131,7 @@ export class ReliefWindow {
       resizable: this.resizable(),
     });
   });
+  protected readonly _paperClip = computed(() => paperClip(this._chrome()));
 
   readonly #registration = (() => {
     this.#manager?.register(this.#id);

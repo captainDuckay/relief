@@ -1,5 +1,6 @@
 <rl-surface class="plane" [tone]="tone()">
   <div class="chrome" aria-hidden="true">
+    <div class="rl-paper" [style.clip-path]="_paperClip()"></div>
     @if (_chrome(); as chrome) {
       <rl-tiles [bitmap]="chrome" />
     }

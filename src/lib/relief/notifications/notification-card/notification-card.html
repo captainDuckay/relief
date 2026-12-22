@@ -1,4 +1,5 @@
 <span class="rl-sr-only">{{ note().title }}. {{ note().body }}</span>
+<div class="rl-paper" [style.clip-path]="_paperClip()"></div>
 <rl-tiles
   [bitmap]="_bitmap()"
   [elevation]="_elevation"

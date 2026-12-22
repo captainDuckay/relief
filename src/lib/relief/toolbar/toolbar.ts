@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { ReliefEnvironment } from '../core/environment';
 import { measureInTiles } from '../core/measure';
+import { paperClip } from '../core/paper';
 import { ReliefTiles } from '../tiles/tiles';
 import { drawToolbar, toolbarFocusIndex } from './functions';
 import { ToolbarOrientation, ToolbarVariant } from './types';
@@ -56,6 +57,7 @@ export class ReliefToolbar {
     if (width < MIN_SIZE || height < MIN_SIZE) return null;
     return drawToolbar(this.variant(), width, height);
   });
+  protected readonly _paperClip = computed(() => paperClip(this._bitmap()));
   protected readonly _elevation = computed(() => (this._floating() ? FLOATING_ELEVATION : 1));
 
   protected _onKeydown(event: KeyboardEvent): void {

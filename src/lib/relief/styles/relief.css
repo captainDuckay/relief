@@ -208,6 +208,15 @@ rl-surface,
   font: inherit;
 }
 
+/* Paper behind the tiles of something that floats, to hide what it covers.
+   Cut it to their outline with paperClip(). */
+.rl-paper {
+  position: absolute;
+  inset: 0;
+  background: var(--rl-paper);
+  background-attachment: fixed;
+}
+
 /* Dithered backdrop: 50% of the tiles go dark, the way a modal dims a plane. */
 .rl-dither-backdrop,
 dialog.rl-dialog::backdrop {

@@ -10,12 +10,6 @@
   inset: 0;
   pointer-events: none;
 }
-/* A floating toolbar hides what it floats over, in its own pill shape. */
-:host([data-variant='floating']) .chrome {
-  border-radius: calc(var(--rl-u) * 999);
-  background: var(--rl-paper);
-  background-attachment: fixed;
-}
 .row {
   position: relative;
   display: flex;

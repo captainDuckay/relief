@@ -3,15 +3,6 @@
   line-height: 0;
   animation: slide var(--rl-notification-slide-in) steps(5, end) backwards;
 }
-/* Each card carries paper in its own shape, so it hides what it covers. */
-:host::before {
-  content: '';
-  position: absolute;
-  inset: 0 calc(var(--rl-u) * 1) calc(var(--rl-u) * 1) 0;
-  border-radius: calc(var(--rl-u) * 5);
-  background: var(--rl-paper);
-  background-attachment: fixed;
-}
 /* Backwards fill releases the translate stacking context when the slide ends,
    before rl-tiles fades the outer shadow in against the plane behind it. */
 @keyframes slide {

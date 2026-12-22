@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { paperClip } from '../../core/paper';
 import { ReliefTiles } from '../../tiles/tiles';
 import { SLIDE_IN_MS } from '../constants';
 import { drawNotificationCard } from '../functions';
@@ -26,4 +27,5 @@ export class ReliefNotificationCard {
   protected readonly _slideInMs = SLIDE_IN_MS;
   protected readonly _slideIn = `${SLIDE_IN_MS}ms`;
   protected readonly _bitmap = computed(() => drawNotificationCard(this.note(), this.width()));
+  protected readonly _paperClip = computed(() => paperClip(this._bitmap()));
 }

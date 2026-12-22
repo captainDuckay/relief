@@ -1,8 +1,10 @@
 import { moduleMetadata } from '@storybook/angular-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
+import { paperMismatches } from '../../../stories/paper';
 import { ReliefFab } from '../fab/fab';
 import { ReliefIconButton } from '../icon-button/icon-button';
+import { ReliefSurface } from '../surface/surface';
 import { ReliefText } from '../text/text';
 import { ReliefToolbar } from './toolbar';
 
@@ -10,7 +12,9 @@ const meta = preview.meta({
   title: 'Toolbar',
   component: ReliefToolbar,
   decorators: [
-    moduleMetadata({ imports: [ReliefToolbar, ReliefIconButton, ReliefFab, ReliefText] }),
+    moduleMetadata({
+      imports: [ReliefToolbar, ReliefIconButton, ReliefFab, ReliefSurface, ReliefText],
+    }),
   ],
 });
 
@@ -75,5 +79,32 @@ export const BottomAppBar = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('toolbar', { name: 'Plane actions' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'New plane' })).toBeVisible();
+  },
+});
+
+/** Half over a pale plane with tiles of its own: the pill hides them exactly as far as it steps. */
+export const PaperFollowsOutline = meta.story({
+  parameters: { reliefPitch: 4 },
+  render: () => ({
+    template: `
+      <div style="position: relative; display: flex; gap: calc(var(--rl-u) * 8); align-items: start; padding: calc(var(--rl-u) * 14)">
+        <rl-surface tone="pale" style="position: absolute; top: 0; left: calc(var(--rl-u) * 8); width: calc(var(--rl-u) * 170); height: calc(var(--rl-u) * 44)">
+          <rl-text text="What lies under a toolbar shows up to the tiles of its outline, and no further." fill />
+        </rl-surface>
+        <rl-toolbar label="Drawing tools" variant="floating">
+          <button rl-icon-button icon="pointer" label="Select"></button>
+          <button rl-icon-button icon="pen" label="Pen"></button>
+        </rl-toolbar>
+        <rl-toolbar label="Zoom" variant="floating" orientation="vertical">
+          <button rl-icon-button icon="plus" label="Zoom in"></button>
+          <button rl-icon-button icon="minus" label="Zoom out"></button>
+        </rl-toolbar>
+      </div>`,
+  }),
+  play: async ({ canvas }) => {
+    for (const name of ['Drawing tools', 'Zoom']) {
+      const toolbar = canvas.getByRole('toolbar', { name });
+      await waitFor(() => expect(paperMismatches(toolbar)).toEqual([]));
+    }
   },
 });

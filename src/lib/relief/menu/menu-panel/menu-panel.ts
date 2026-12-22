@@ -10,6 +10,7 @@ import {
   signal,
   viewChildren,
 } from '@angular/core';
+import { paperClip } from '../../core/paper';
 import { ReliefTiles } from '../../tiles/tiles';
 import {
   drawMenuPanel,
@@ -56,6 +57,7 @@ export class ReliefMenuPanel {
   protected readonly _bitmap = computed(() =>
     drawMenuPanel(this.items(), this._active(), this.#layout()),
   );
+  protected readonly _paperClip = computed(() => paperClip(this._bitmap()));
 
   readonly #host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   readonly #layout = computed(() => menuLayout(this.items()));

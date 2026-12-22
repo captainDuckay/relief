@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
+import { paperMismatches } from '../../../stories/paper';
 import { readPitch } from '../core/painter';
 import { tileGeometry } from '../core/functions';
 import { ReliefButton } from '../button/button';
@@ -238,5 +239,35 @@ export const RestoredWithinReach = meta.story({
     await toggleZoom('Restore Tiles');
     await waitFor(() => expect(tiles.getBoundingClientRect()).toMatchObject({ width, height }));
     await expectWithinReach(tiles, desktop);
+  },
+});
+
+/** A pale window on a deep plane: its paper stops where its outline and hard shadow do. */
+export const PaperFollowsOutline = meta.story({
+  parameters: { reliefPitch: 4 },
+  render: () => ({
+    template: `
+      <rl-desktop style="height: 100vh">
+        <rl-window title="Notes" [x]="12" [y]="8" [width]="150" [height]="90" />
+      </rl-desktop>`,
+  }),
+  play: async ({ canvas }) => {
+    const notes = canvas.getByRole('dialog', { name: 'Notes' });
+    await waitFor(() => expect(paperMismatches(notes)).toEqual([]));
+  },
+});
+
+/** At a fractional pitch, with the rolled-up window's outline too. */
+export const PaperFollowsOutlineRolledUp = meta.story({
+  parameters: { reliefPitch: 3.25 },
+  render: () => ({
+    template: `
+      <rl-desktop style="height: 100vh">
+        <rl-window title="Notes" collapsed [x]="12" [y]="8" [width]="150" [height]="90" />
+      </rl-desktop>`,
+  }),
+  play: async ({ canvas }) => {
+    const notes = canvas.getByRole('dialog', { name: 'Notes' });
+    await waitFor(() => expect(paperMismatches(notes)).toEqual([]));
   },
 });

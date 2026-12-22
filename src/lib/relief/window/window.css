@@ -9,11 +9,16 @@
   flex-direction: column;
   height: 100%;
   box-sizing: border-box;
+  background: none;
 }
 .chrome {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+/* A window is a plane of its own: its gradient runs from its top to its bottom. */
+.rl-paper {
+  background-attachment: scroll;
 }
 .title {
   position: relative;

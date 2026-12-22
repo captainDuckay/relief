@@ -1,4 +1,4 @@
-import { expect, fn } from 'storybook/test';
+import { expect, fn, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
 import { ReliefTabs } from './tabs';
 
@@ -25,3 +25,27 @@ export const Default = meta.story({
   },
 });
 export const SecondSelected = meta.story({ args: { selected: 'week' } });
+export const Hovered = meta.story({
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const tab = canvas.getByRole('tab', { name: 'Year' });
+    const line = canvasElement.querySelector('rl-tabs .hover-line')!;
+    const isUnder = (target: HTMLElement) => {
+      const [lineBox, tabBox] = [line.getBoundingClientRect(), target.getBoundingClientRect()];
+      return lineBox.left > tabBox.left && lineBox.right < tabBox.right && lineBox.width > 0;
+    };
+
+    await expect(isUnder(canvas.getByRole('tab', { name: 'Today' }))).toBe(true);
+    await userEvent.hover(tab);
+    await waitFor(() => expect(isUnder(tab)).toBe(true));
+  },
+});
+/** Nothing to slide out from: the line appears under the hovered tab at once. */
+export const NoneSelected = meta.story({
+  args: { selected: '' },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const line = canvasElement.querySelector('rl-tabs .hover-line')!;
+    await expect(line.getBoundingClientRect().width).toBe(0);
+    await userEvent.hover(canvas.getByRole('tab', { name: 'Week' }));
+    await waitFor(() => expect(line.getBoundingClientRect().width).toBeGreaterThan(0));
+  },
+});

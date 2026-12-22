@@ -22,8 +22,6 @@ import { TabItem } from '../models';
     role: 'tab',
     '[attr.aria-selected]': 'active()',
     '[tabIndex]': 'active() ? 0 : -1',
-    '(pointerenter)': '_hovered.set(true)',
-    '(pointerleave)': '_hovered.set(false)',
     '(focus)': '_onFocus()',
     '(blur)': '_focusVisible.set(false)',
   },
@@ -34,13 +32,11 @@ export class ReliefTab {
   readonly tab = input.required<TabItem>();
   readonly active = input(false, { transform: booleanAttribute });
 
-  protected readonly _hovered = signal(false);
   protected readonly _focusVisible = signal(false);
   protected readonly _bitmap = computed(() =>
     drawTab({
       tab: this.tab(),
       active: this.active(),
-      hovered: this._hovered(),
       focusVisible: this._focusVisible(),
     }),
   );

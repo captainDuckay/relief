@@ -1,18 +1,28 @@
-import { ChangeDetectionStrategy, Component, input, model, viewChildren } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  model,
+  signal,
+  viewChildren,
+} from '@angular/core';
 import { ReliefDivider } from '../divider/divider';
-import { tabIndexForKey } from './functions';
-import { TabItem } from './models';
+import { ReliefTiles } from '../tiles/tiles';
+import { drawHoverTrack, tabBars, tabIndexForKey } from './functions';
+import { TabBar, TabItem } from './models';
 import { ReliefTab } from './tab/tab';
 
 let nextId = 0;
 
 /**
  * Primary tabs. The active tab carries a three-pixel bar that sits on the
- * shared baseline. Arrow keys move between tabs and select them.
+ * shared baseline, and a dotted line slides out from it to the tab under the
+ * pointer. Arrow keys move between tabs and select them.
  */
 @Component({
   selector: 'rl-tabs',
-  imports: [ReliefTab, ReliefDivider],
+  imports: [ReliefTab, ReliefTiles, ReliefDivider],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'tablist',
@@ -31,7 +41,19 @@ export class ReliefTabs {
 
   protected readonly _tabButtons = viewChildren(ReliefTab);
 
+  protected readonly _hovered = signal<string | null>(null);
+
+  readonly #bars = computed(() => tabBars(this.tabs()));
+  readonly #activeBar = computed(() => this.#barOf(this.selected()));
+
+  protected readonly _hoverTrack = computed(() => drawHoverTrack(this.#bars(), this.#activeBar()));
+  protected readonly _hoverLine = computed(() => this.#barOf(this._hovered()) ?? this.#activeBar());
+
   readonly #id = `rl-tabs-${nextId++}`;
+
+  #barOf(tabId: string | null): TabBar | undefined {
+    return this.#bars()[this.tabs().findIndex((tab) => tab.id === tabId)];
+  }
 
   protected _tabId(tabId: string): string {
     return `${this.#id}-${tabId}`;

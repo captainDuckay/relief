@@ -1,8 +1,46 @@
+/* Whole numbers, so the browser moves the line a whole tile at a time. It
+   cannot slide from `none`, so the first position is taken up at once. */
+@property --rl-tabs-line-start {
+  syntax: '<integer> | none';
+  inherits: true;
+  initial-value: none;
+}
+@property --rl-tabs-line-end {
+  syntax: '<integer> | none';
+  inherits: true;
+  initial-value: none;
+}
+
 :host {
+  position: relative;
   display: flex;
   align-items: flex-end;
+}
+/* A window sliding over a still dotted line. It moves by left and clips by
+   overflow: a transform or clip-path would isolate the tiles from the plane
+   and turn them gray. */
+.hover-line {
+  position: absolute;
+  bottom: calc(var(--rl-u) * 2);
+  left: calc(var(--rl-u) * var(--rl-tabs-line-start));
+  width: calc(var(--rl-u) * (var(--rl-tabs-line-end) - var(--rl-tabs-line-start)));
+  height: var(--rl-u);
+  overflow-x: clip;
+  pointer-events: none;
+  transition:
+    --rl-tabs-line-start 200ms ease-out,
+    --rl-tabs-line-end 200ms ease-out;
+}
+.track {
+  position: absolute;
+  left: calc(var(--rl-u) * -1 * var(--rl-tabs-line-start));
 }
 .rest {
   flex: 1;
   width: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hover-line {
+    transition: none;
+  }
 }

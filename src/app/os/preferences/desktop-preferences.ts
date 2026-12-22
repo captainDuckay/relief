@@ -14,7 +14,7 @@ export class DesktopPreferences {
   readonly density = signal<Density>(
     defaultDensity(inject(DOCUMENT).defaultView?.innerWidth ?? Infinity),
   );
-  readonly brightness = signal(50);
+  readonly brightness = signal(100);
   readonly volume = signal(60);
   readonly wifi = signal(true);
   readonly quiet = signal(false);

@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
@@ -5,10 +6,49 @@ import { readPitch } from '../core/painter';
 import { tileGeometry } from '../core/functions';
 import { ReliefButton } from '../button/button';
 import { ReliefDesktop } from '../desktop/desktop';
+import { ReliefSurface } from '../surface/surface';
 import { ReliefText } from '../text/text';
+import { KEPT_ON_DESKTOP_TILES, TITLE_BAR_HEIGHT_TILES, ZOOM_MARGIN_TILES } from './constants';
 import { ReliefWindow } from './window';
 
 const onClosed = fn();
+const STANDARD_PITCH = 3;
+const LARGE_PITCH = 4;
+const pitch = signal(STANDARD_PITCH);
+
+const tileOf = (element: Element) => tileGeometry(readPitch(element), devicePixelRatio).cssTile;
+
+function desktopOf(canvasElement: HTMLElement) {
+  const desktop = canvasElement.querySelector<HTMLElement>('rl-desktop')!;
+  const resize = (width: number, height: number) => {
+    desktop.style.width = `${width}px`;
+    desktop.style.height = `${height}px`;
+  };
+  return { desktop, resize };
+}
+
+const expectToFill = (zoomed: Element, desktop: Element) =>
+  waitFor(() => {
+    const tile = tileOf(desktop);
+    const inner = zoomed.getBoundingClientRect();
+    const outer = desktop.getBoundingClientRect();
+    const farGaps = [outer.right - inner.right, outer.bottom - inner.bottom];
+    expect(inner.left - outer.left).toBeCloseTo(ZOOM_MARGIN_TILES * tile, 0);
+    expect(inner.top - outer.top).toBeCloseTo(ZOOM_MARGIN_TILES * tile, 0);
+    for (const gap of farGaps) {
+      expect(gap).toBeGreaterThanOrEqual(ZOOM_MARGIN_TILES * tile);
+      expect(gap).toBeLessThan((ZOOM_MARGIN_TILES + 3) * tile);
+    }
+  });
+
+const expectWithinReach = (moved: Element, desktop: Element) =>
+  waitFor(() => {
+    const tile = tileOf(desktop);
+    const inner = moved.getBoundingClientRect();
+    const outer = desktop.getBoundingClientRect();
+    expect(outer.right - inner.left).toBeGreaterThanOrEqual(KEPT_ON_DESKTOP_TILES * tile);
+    expect(outer.bottom - inner.top).toBeGreaterThanOrEqual(TITLE_BAR_HEIGHT_TILES * tile);
+  });
 
 const meta = preview.meta({
   beforeEach: () => {
@@ -117,5 +157,87 @@ export const FocusPastEdge = meta.story({
     const after = draft.getBoundingClientRect();
     await expect(after.left).toBe(before.left);
     await expect(after.top).toBe(before.top);
+  },
+});
+
+export const ZoomedFollowsDesktop = meta.story({
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { desktop, resize } = desktopOf(canvasElement);
+    const tiles = canvas.getByRole('dialog', { name: 'Tiles' });
+    resize(900, 600);
+    await userEvent.click(canvas.getByRole('button', { name: 'Zoom Tiles' }));
+    await expectToFill(tiles, desktop);
+    resize(480, 360);
+    await expectToFill(tiles, desktop);
+    resize(1000, 700);
+    await expectToFill(tiles, desktop);
+  },
+});
+
+export const ZoomedFollowsPitch = meta.story({
+  beforeEach: () => {
+    pitch.set(STANDARD_PITCH);
+  },
+  decorators: [moduleMetadata({ imports: [ReliefSurface] })],
+  render: () => ({
+    props: { pitch },
+    template: `
+      <rl-surface [pitch]="pitch()">
+        <rl-desktop style="height: 100vh">
+          <rl-window title="Tiles" [x]="20" [y]="20" [width]="160" [height]="90">
+            <rl-text text="A zoomed window fills the desktop at every pitch." fill />
+          </rl-window>
+        </rl-desktop>
+      </rl-surface>`,
+  }),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { desktop } = desktopOf(canvasElement);
+    const tiles = canvas.getByRole('dialog', { name: 'Tiles' });
+    await userEvent.click(canvas.getByRole('button', { name: 'Zoom Tiles' }));
+    await expectToFill(tiles, desktop);
+    for (const next of [LARGE_PITCH, STANDARD_PITCH]) {
+      pitch.set(next);
+      await waitFor(() => expect(readPitch(desktop)).toBe(next));
+      await expectToFill(tiles, desktop);
+    }
+  },
+});
+
+export const BroughtBackWithinReach = meta.story({
+  play: async ({ canvas, canvasElement }) => {
+    const { desktop, resize } = desktopOf(canvasElement);
+    const notes = canvas.getByRole('dialog', { name: 'Notes' });
+    const tiles = canvas.getByRole('dialog', { name: 'Tiles' });
+    const { left, top, width, height } = notes.getBoundingClientRect();
+    resize(200, 130);
+    await waitFor(() => expect(tiles.style.left).not.toBe('calc(60 * var(--rl-u))'));
+    await expectWithinReach(tiles, desktop);
+    await expect(notes.getBoundingClientRect()).toMatchObject({ left, top, width, height });
+  },
+});
+
+export const RestoredWithinReach = meta.story({
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { desktop, resize } = desktopOf(canvasElement);
+    const tiles = canvas.getByRole('dialog', { name: 'Tiles' });
+    const { left, top, width, height } = tiles.getBoundingClientRect();
+    const toggleZoom = async (name: string) =>
+      userEvent.click(await canvas.findByRole('button', { name }));
+
+    await toggleZoom('Zoom Tiles');
+    await expectToFill(tiles, desktop);
+    resize(700, 500);
+    await expectToFill(tiles, desktop);
+    await toggleZoom('Restore Tiles');
+    await waitFor(() =>
+      expect(tiles.getBoundingClientRect()).toMatchObject({ left, top, width, height }),
+    );
+
+    await toggleZoom('Zoom Tiles');
+    resize(220, 150);
+    await expectToFill(tiles, desktop);
+    await toggleZoom('Restore Tiles');
+    await waitFor(() => expect(tiles.getBoundingClientRect()).toMatchObject({ width, height }));
+    await expectWithinReach(tiles, desktop);
   },
 });

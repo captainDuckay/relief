@@ -5,11 +5,13 @@ import {
   ElementRef,
   booleanAttribute,
   computed,
+  effect,
   inject,
   input,
   model,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { ReliefEnvironment } from '../core/environment';
@@ -26,6 +28,7 @@ import {
   nudgeOffset,
   resizedFrame,
   tileLength,
+  withinReach,
   zoomedFrame,
 } from './functions';
 import { TilePoint, WindowFrame } from './models';
@@ -39,7 +42,8 @@ let nextWindowId = 0;
  * window has a striped title bar with a close box and a zoom box; the
  * others keep only their title. Drag it by the title bar, a whole tile at a
  * time; resize it from the grip; double-click the title to roll it up.
- * With the title bar focused, the arrow keys move it.
+ * With the title bar focused, the arrow keys move it. When the desktop changes
+ * size, a zoomed window keeps filling it and any other stays within reach.
  */
 @Component({
   selector: 'rl-window',
@@ -133,6 +137,11 @@ export class ReliefWindow {
     return true;
   })();
 
+  readonly #followDesktop = effect(() => {
+    const desktop = this.#desktopSize();
+    untracked(() => this.#fitTo(desktop));
+  });
+
   /** Brings the window to the front and moves focus to its title bar. */
   focus(): void {
     this.titleBar().nativeElement.focus();
@@ -172,7 +181,7 @@ export class ReliefWindow {
     const restore = this._restoreFrame();
     if (restore) {
       this._restoreFrame.set(null);
-      this.#setFrame(restore);
+      this.#setFrame(withinReach(restore, this.#desktopSize()));
       return;
     }
     const zoomed = zoomedFrame(this.#desktopSize());
@@ -183,6 +192,12 @@ export class ReliefWindow {
 
   #desktopSize(): DesktopSize {
     return this.#manager?.size() ?? NO_DESKTOP;
+  }
+
+  #fitTo(desktop: DesktopSize): void {
+    const zoomed = zoomedFrame(desktop);
+    if (!zoomed) return;
+    this.#setFrame(this._restoreFrame() ? zoomed : withinReach(this.#frame(), desktop));
   }
 
   #moveTo(x: number, y: number): void {

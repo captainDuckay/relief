@@ -1,4 +1,11 @@
-import { clampToDesktop, nudgeOffset, resizedFrame, tileOffset, zoomedFrame } from './functions';
+import {
+  clampToDesktop,
+  nudgeOffset,
+  resizedFrame,
+  tileOffset,
+  withinReach,
+  zoomedFrame,
+} from './functions';
 
 describe('window geometry', () => {
   it('rounds a drag to whole tiles', () => {
@@ -12,6 +19,12 @@ describe('window geometry', () => {
     expect(clampToDesktop(500, -5, 100, [300, 200])).toEqual({ x: 276, y: 0 });
     expect(clampToDesktop(-200, 500, 100, [300, 200])).toEqual({ x: -76, y: 182 });
     expect(clampToDesktop(500, 500, 100, [0, 0])).toEqual({ x: 500, y: 500 });
+  });
+
+  it('brings a frame back only when its title bar is out of reach', () => {
+    const frame = { x: 60, y: 40, width: 160, height: 90 };
+    expect(withinReach(frame, [84, 58])).toEqual(frame);
+    expect(withinReach(frame, [70, 50])).toEqual({ ...frame, x: 46, y: 32 });
   });
 
   it('moves by a small or large step for the arrow keys only', () => {

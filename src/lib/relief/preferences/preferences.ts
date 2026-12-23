@@ -13,6 +13,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { ReliefListItem } from '../list/list-item';
+import { ReliefScrollArea } from '../scroll-area/scroll-area';
 import { ReliefText } from '../text/text';
 import { ReliefTextField } from '../text-field/text-field';
 import { PREFERENCES } from './constants';
@@ -28,10 +29,11 @@ let nextId = 0;
  * `<section rl-preferences-pane="id" label="…">`. The sidebar is a
  * vertical tab list: the arrow keys, Home and End move and show a pane at
  * once. Its search field narrows the list; Enter there opens the first match.
+ * Given less height than it needs, the sidebar and the pane each scroll.
  */
 @Component({
   selector: 'rl-preferences',
-  imports: [ReliefListItem, ReliefText, ReliefTextField],
+  imports: [ReliefListItem, ReliefText, ReliefTextField, ReliefScrollArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [{ provide: PREFERENCES, useExisting: forwardRef(() => ReliefPreferences) }],
   host: { '[style.--rl-preferences-sidebar]': 'sidebarWidth()' },

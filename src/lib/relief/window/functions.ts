@@ -1,12 +1,15 @@
 import { ClientPoint } from '../core/models';
 import { drawText, measureText } from '../core/font';
-import { FONT_METRICS } from '../core/constants';
+import { FONT_METRICS, PATTERNS } from '../core/constants';
 import { Bitmap } from '../core/raster';
 import { DesktopSize } from '../desktop/types';
+import { MenuItem } from '../menu/models';
 import {
+  CORNER_REACH_TILES,
+  EDGE_REACH_TILES,
   GRIP_SIZE_TILES,
   KEPT_ON_DESKTOP_TILES,
-  MIN_BODY_HEIGHT_TILES,
+  MIN_HEIGHT_TILES,
   MIN_WIDTH_TILES,
   NUDGE_LARGE_TILES,
   NUDGE_TILES,
@@ -14,7 +17,8 @@ import {
   TITLE_BAR_HEIGHT_TILES,
   ZOOM_MARGIN_TILES,
 } from './constants';
-import { TilePoint, WindowChrome, WindowFrame } from './models';
+import { TilePoint, WindowChrome, WindowFrame, WindowLimits, WindowMenuState } from './models';
+import { WindowCommand, WindowPlacement } from './types';
 
 const MIN_DRAWN_WIDTH = 24;
 const TITLE_MIN_X = 26;
@@ -70,10 +74,14 @@ export const withinReach = (frame: WindowFrame, desktop: DesktopSize): WindowFra
 });
 
 /** The size a resize from `start` reaches after the pointer moves `offset`. */
-export const resizedFrame = (start: WindowFrame, offset: TilePoint): WindowFrame => ({
+export const resizedFrame = (
+  start: WindowFrame,
+  offset: TilePoint,
+  smallest: WindowLimits = { width: MIN_WIDTH_TILES, height: MIN_HEIGHT_TILES },
+): WindowFrame => ({
   ...start,
-  width: Math.max(MIN_WIDTH_TILES, start.width + offset.x),
-  height: Math.max(TITLE_BAR_HEIGHT_TILES + MIN_BODY_HEIGHT_TILES, start.height + offset.y),
+  width: Math.max(smallest.width, start.width + offset.x),
+  height: Math.max(smallest.height, start.height + offset.y),
 });
 
 /** The frame that fills the desktop, or null while the desktop has no size. */
@@ -86,6 +94,88 @@ export function zoomedFrame([desktopWidth, desktopHeight]: DesktopSize): WindowF
     width: desktopWidth - inset,
     height: desktopHeight - inset,
   };
+}
+
+/** The frame a placement gives a window, or null while the desktop has no size. */
+export function placedFrame(placement: WindowPlacement, desktop: DesktopSize): WindowFrame | null {
+  const full = zoomedFrame(desktop);
+  if (!full || placement === 'full') return full;
+  const half = (length: number) => Math.floor((length - 3 * ZOOM_MARGIN_TILES) / 2);
+  const [width, height] = [half(desktop[0]), half(desktop[1])];
+  const horizontal = {
+    x: placement.endsWith('left') ? ZOOM_MARGIN_TILES : desktop[0] - ZOOM_MARGIN_TILES - width,
+    width: width - SHADOW_TILES,
+  };
+  if (placement === 'left' || placement === 'right') return { ...full, ...horizontal };
+  return {
+    ...horizontal,
+    y: placement.startsWith('top') ? ZOOM_MARGIN_TILES : desktop[1] - ZOOM_MARGIN_TILES - height,
+    height: height - SHADOW_TILES,
+  };
+}
+
+/**
+ * Where a window dropped with the pointer at `x`, `y` of the desktop goes: the
+ * top edge fills the desktop, a side fills that half, a corner a quarter.
+ * Null anywhere else: the window stays where it is dropped.
+ */
+export function landingAt(
+  { x, y }: TilePoint,
+  [width, height]: DesktopSize,
+): WindowPlacement | null {
+  if (!width || !height) return null;
+  const side = x <= EDGE_REACH_TILES ? 'left' : x >= width - EDGE_REACH_TILES ? 'right' : null;
+  if (!side) return y <= 0 ? 'full' : null;
+  if (y <= CORNER_REACH_TILES) return `top-${side}`;
+  return y >= height - CORNER_REACH_TILES ? `bottom-${side}` : side;
+}
+
+/** The frame a filled window gets back when it is pulled off its place, still under the pointer. */
+export function pulledFrame(
+  placed: WindowFrame,
+  before: WindowFrame,
+  pointer: TilePoint,
+): WindowFrame {
+  const share = (pointer.x - placed.x) / placed.width;
+  return { ...before, x: Math.round(pointer.x - before.width * share), y: placed.y };
+}
+
+/** The outline of where a window would land. */
+export function drawLanding({ width, height }: WindowFrame): Bitmap {
+  return new Bitmap(width, height)
+    .fillPattern(0, 0, width, height, PATTERNS.light)
+    .frameRect(0, 0, width, height, 2);
+}
+
+const command = (value: WindowCommand, label: string, disabled = false): MenuItem => ({
+  value,
+  label,
+  disabled,
+});
+
+/** What the window's own menu offers, from what the window allows. */
+export function windowMenu(state: WindowMenuState): MenuItem[] {
+  const { placement } = state;
+  const places = [
+    ...(state.zoomable
+      ? [placement ? command('back', 'Restore') : command('full', 'Fill the screen')]
+      : []),
+    ...(state.zoomable && state.resizable
+      ? [
+          command('left', 'Fill the left half', placement === 'left'),
+          command('right', 'Fill the right half', placement === 'right'),
+        ]
+      : []),
+  ];
+  const leaving = [
+    ...(state.minimizable ? [command('minimize', 'Minimize')] : []),
+    ...(state.closable ? [command('close', 'Close')] : []),
+  ];
+  return [
+    ...places,
+    command('roll', state.collapsed ? 'Roll down' : 'Roll up'),
+    ...(leaving.length ? [{ divider: true }, ...leaving] : []),
+  ];
 }
 
 /** How far an arrow key moves a window, or null for any other key. */
@@ -101,7 +191,8 @@ export function drawWindowChrome(chrome: WindowChrome): Bitmap | null {
   const { width, height, title, active, collapsed } = chrome;
   if (width < MIN_DRAWN_WIDTH || height < TITLE_BAR_HEIGHT_TILES) return null;
   const bitmap = new Bitmap(width, height);
-  drawFrame(bitmap, collapsed);
+  drawFrame(bitmap, collapsed || chrome.bare);
+  if (chrome.bare) return bitmap;
   const titleWidth = Math.min(measureText(title), width - TITLE_BOXES_ROOM);
   const titleX = Math.max(TITLE_MIN_X, Math.floor((width - 1 - titleWidth) / 2));
   if (active) drawActiveTitleBar(bitmap, chrome, titleX, titleWidth);
@@ -116,12 +207,12 @@ export function drawWindowChrome(chrome: WindowChrome): Bitmap | null {
   return bitmap;
 }
 
-function drawFrame(bitmap: Bitmap, collapsed: boolean): void {
+function drawFrame(bitmap: Bitmap, plain: boolean): void {
   const { width, height } = bitmap;
   bitmap.frameRect(0, 0, width - SHADOW_TILES, height - SHADOW_TILES, 1);
   bitmap.vline(width - 1, 1, height - 1);
   bitmap.hline(1, height - 1, width - 1);
-  if (!collapsed) bitmap.hline(1, TITLE_BAR_HEIGHT_TILES - 1, width - 3);
+  if (!plain) bitmap.hline(1, TITLE_BAR_HEIGHT_TILES - 1, width - 3);
 }
 
 function drawActiveTitleBar(

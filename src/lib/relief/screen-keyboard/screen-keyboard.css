@@ -1,0 +1,12 @@
+:host {
+  display: flex;
+  justify-content: center;
+}
+.rows,
+.row {
+  display: flex;
+  gap: calc(var(--rl-u) * var(--rl-key-gap));
+}
+.rows {
+  flex-direction: column;
+}

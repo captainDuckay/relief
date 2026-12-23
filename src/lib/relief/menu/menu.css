@@ -14,3 +14,16 @@
   left: 0;
   z-index: 30;
 }
+.panel.end {
+  left: auto;
+  right: 0;
+}
+.panel.above {
+  top: auto;
+  bottom: 100%;
+}
+.picture {
+  position: absolute;
+  top: calc((100% - var(--rl-u) * 12) / 2);
+  left: calc((100% - var(--rl-u) * 12) / 2);
+}

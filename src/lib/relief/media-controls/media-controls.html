@@ -1,0 +1,58 @@
+<div class="what">
+  @if (picture(); as picture) {
+    <rl-program-picture [src]="picture" [fallback]="_fallback" />
+  } @else {
+    <rl-tiles class="glyph" [bitmap]="_fallback" />
+  }
+  <div class="words">
+    <rl-text [text]="title()" fill />
+    @if (artist()) {
+      <rl-text [text]="artist()" secondary fill />
+    }
+  </div>
+  @if (canShow()) {
+    <button
+      type="button"
+      class="show"
+      [attr.aria-label]="'Show ' + title()"
+      (click)="shown.emit()"
+    ></button>
+  }
+</div>
+@if (_played() !== null && canSeek()) {
+  <rl-slider
+    label="Played"
+    unit="%"
+    [length]="_trackLength"
+    [value]="progress()!"
+    (valueChange)="sought.emit($event)"
+  />
+} @else if (_played() !== null) {
+  <rl-progress label="Played" [value]="_played()" [length]="0" />
+}
+<div class="buttons">
+  <button
+    rl-icon-button
+    type="button"
+    icon="previous"
+    label="Previous"
+    [disabled]="!canPrevious()"
+    (click)="previous.emit()"
+  ></button>
+  <button
+    rl-icon-button
+    type="button"
+    variant="outlined"
+    [icon]="_toggle().icon"
+    [label]="_toggle().label"
+    (click)="toggled.emit()"
+  ></button>
+  <button
+    rl-icon-button
+    type="button"
+    icon="next"
+    label="Next"
+    [disabled]="!canNext()"
+    (click)="next.emit()"
+  ></button>
+</div>

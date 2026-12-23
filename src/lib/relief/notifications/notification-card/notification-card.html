@@ -1,4 +1,6 @@
-<span class="rl-sr-only">{{ note().title }}. {{ note().body }}</span>
+<span class="rl-sr-only" [attr.role]="note().urgent ? 'alert' : null"
+  >{{ note().title }}. {{ note().body }}</span
+>
 <div class="rl-paper" [style.clip-path]="_paperClip()"></div>
 <rl-tiles
   [bitmap]="_bitmap()"
@@ -6,6 +8,35 @@
   reveal="left"
   [revealDuration]="_slideInMs"
 />
+@if (note().opens) {
+  <button
+    type="button"
+    class="open"
+    [attr.aria-label]="'Open ' + note().title"
+    (click)="opened.emit()"
+  ></button>
+}
+@if (note().picture; as picture) {
+  <rl-program-picture
+    class="picture"
+    [src]="picture"
+    [fallback]="_fallback()"
+    [size]="_pictureSize"
+  />
+}
+@if (note().actions?.length) {
+  <div class="actions" role="group" [attr.aria-label]="note().title">
+    @for (action of note().actions; track action.id) {
+      <button
+        rl-button
+        type="button"
+        [variant]="$last ? 'outlined' : 'text'"
+        [label]="action.label"
+        (click)="acted.emit(action.id)"
+      ></button>
+    }
+  </div>
+}
 <button
   type="button"
   class="close"

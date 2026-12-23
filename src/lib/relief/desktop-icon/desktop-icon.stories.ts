@@ -1,6 +1,7 @@
 import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
+import { PROGRAM_PICTURES } from '../../../stories/program-pictures';
 import { BIG_ICON_NAMES } from '../core/big-icons';
 import { ReliefDesktopIcon } from './desktop-icon';
 
@@ -27,6 +28,21 @@ export const Folder = meta.story({
   },
 });
 export const Selected = meta.story({ args: { selected: true } });
+/** A program's own icon stays as it is; selecting inverts only the name. */
+export const Program = meta.story({
+  render: () => ({
+    props: { pictures: PROGRAM_PICTURES },
+    template: `
+      <div style="padding: calc(var(--rl-u) * 8); display: flex; gap: calc(var(--rl-u) * 4)">
+        <button rl-desktop-icon icon="app" label="Web" [picture]="pictures.browser"></button>
+        <button rl-desktop-icon icon="app" label="Writer" [picture]="pictures.writer" selected></button>
+      </div>`,
+  }),
+  play: async ({ canvas }) => {
+    const writer = canvas.getByRole('button', { name: 'Writer' });
+    await expect(getComputedStyle(writer.querySelector('img')!).filter).toBe('none');
+  },
+});
 export const AllIcons = meta.story({
   render: () => ({
     props: { names: BIG_ICON_NAMES, picked: 'trash-full' },
@@ -56,4 +72,17 @@ export const LongNames = meta.story({
       canvas.getByRole('button', { name: 'Minutes of the meeting in May' }),
     ).toBeVisible();
   },
+});
+
+/** With room for two lines, a long name is cut later. */
+export const TwoLineNames = meta.story({
+  render: () => ({
+    props: { names: ['Terminal', 'System Settings', 'Minutes of the meeting in May'] },
+    template: `
+      <div style="padding: calc(var(--rl-u) * 8); display: flex; align-items: flex-start; gap: calc(var(--rl-u) * 4)">
+        @for (name of names; track name) {
+          <button rl-desktop-icon icon="app" labelLines="2" [label]="name" [selected]="$last"></button>
+        }
+      </div>`,
+  }),
 });

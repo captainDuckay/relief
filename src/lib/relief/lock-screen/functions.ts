@@ -4,8 +4,8 @@ import { PixelSize } from '../core/models';
 import { IconName, icon } from '../core/icons';
 import { Bitmap } from '../core/raster';
 import { LARGEST_CLOCK } from './constants';
-import { LockScreenLayout } from './models';
-import { PasswordCheck } from './types';
+import { LockScreenLayout, LockScreenUser } from './models';
+import { PasswordCheck, PasswordVerifier } from './types';
 
 /** An empty expected password accepts anything typed, as long as something is. */
 export function checkPassword(typed: string, expected: string): PasswordCheck {
@@ -13,10 +13,25 @@ export function checkPassword(typed: string, expected: string): PasswordCheck {
   return !expected || typed === expected ? 'ok' : 'wrong';
 }
 
+/** What `verify` makes of a typed password. */
+export async function verifiedPassword(
+  verify: PasswordVerifier,
+  user: LockScreenUser,
+  typed: string,
+): Promise<PasswordCheck> {
+  if (!typed) return 'empty';
+  try {
+    return (await verify(user, typed)) ? 'ok' : 'wrong';
+  } catch {
+    return 'unknown';
+  }
+}
+
 const passwordErrors: Record<PasswordCheck, string> = {
   ok: '',
   empty: 'Type a password.',
   wrong: 'Wrong password.',
+  unknown: 'It could not be checked. Try again.',
 };
 
 export const passwordError = (check: PasswordCheck): string => passwordErrors[check];

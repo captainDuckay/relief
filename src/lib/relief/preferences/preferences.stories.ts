@@ -89,6 +89,41 @@ export const Search = meta.story({
   },
 });
 
+/** With less room than the panes need, the sidebar scrolls and the search stays where it is. */
+export const Short = meta.story({
+  render: (args) => ({
+    props: {
+      ...args,
+      names: [
+        'Network',
+        'Bluetooth',
+        'Displays',
+        'Sound',
+        'Power',
+        'Keyboard',
+        'Mouse',
+        'Printers',
+        'Users',
+        'About',
+      ],
+    },
+    template: `
+      <rl-preferences style="height: calc(var(--rl-u) * 120)" [label]="label" [sidebarWidth]="sidebarWidth">
+        @for (name of names; track name) {
+          <section [rl-preferences-pane]="name" [label]="name"><rl-text [text]="name + ' is up to you.'" /></section>
+        }
+      </rl-preferences>`,
+  }),
+  play: async ({ canvas, userEvent }) => {
+    const sidebar = canvas.getByRole('tablist').closest('.viewport')!;
+    await waitFor(() => expect(sidebar).toHaveAttribute('tabindex', '0'));
+    canvas.getByRole('tab', { name: 'Network' }).focus();
+    await userEvent.keyboard('{End}');
+    await waitFor(() => expect(canvas.getByRole('tab', { name: 'About' })).toHaveFocus());
+    await waitFor(() => expect(sidebar.scrollTop).toBeGreaterThan(0));
+  },
+});
+
 /** Opened on a given pane, without the search field. */
 export const OnAPane = meta.story({
   args: { pane: 'appearance', searchable: false },

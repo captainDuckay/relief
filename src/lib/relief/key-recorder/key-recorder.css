@@ -1,0 +1,11 @@
+:host {
+  all: unset;
+  display: inline-flex;
+  position: relative;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+:host([disabled]) {
+  cursor: default;
+}

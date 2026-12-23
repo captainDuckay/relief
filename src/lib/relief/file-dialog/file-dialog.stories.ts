@@ -16,6 +16,7 @@ import { ReliefFileDialog } from './file-dialog';
 const onOpened = fn();
 const onSaved = fn();
 const onCancelled = fn();
+const onFolder = fn();
 
 const folders: TreeNode[] = [
   {
@@ -57,25 +58,29 @@ const meta = preview.meta({
     onOpened.mockClear();
     onSaved.mockClear();
     onCancelled.mockClear();
+    onFolder.mockClear();
   },
   component: ReliefFileDialog,
   decorators: [moduleMetadata({ imports: [ReliefFileDialog, ReliefButton] })],
   parameters: { reliefBare: true },
-  args: { mode: 'open' },
+  args: { mode: 'open', several: false, filters: [] },
   render: (args) => ({
-    props: { ...args, folders, files, onOpened, onSaved, onCancelled, open: false },
+    props: { ...args, folders, files, onOpened, onSaved, onCancelled, onFolder, open: false },
     template: `
       <div style="padding: calc(var(--rl-u) * 12)">
-        <button rl-button variant="filled" [label]="mode === 'save' ? 'Save…' : 'Open…'" (click)="open = true"></button>
+        <button rl-button variant="filled" [label]="mode === 'save' ? 'Save…' : mode === 'folder' ? 'Choose…' : 'Open…'" (click)="open = true"></button>
       </div>
       <rl-file-dialog
         [mode]="mode"
+        [several]="several"
+        [filters]="filters"
         [folders]="folders"
         [files]="files"
         folder="documents"
         [name]="mode === 'save' ? 'Untitled' : ''"
         [(open)]="open"
-        (opened)="onOpened($event.path)"
+        (opened)="onOpened($event.path, $event.all.length)"
+        (folderChosen)="onFolder($event.path)"
         (saved)="onSaved($event.path)"
         (cancelled)="onCancelled()"
       />`,
@@ -96,7 +101,7 @@ export const Open = meta.story({
     await userEvent.click(await canvas.findByRole('option', { name: /Dear Ada/ }));
     await expect(openButton).toBeEnabled();
     await userEvent.click(openButton);
-    await expect(onOpened).toHaveBeenCalledWith('Relief HD / Documents / Letters / Dear Ada');
+    await expect(onOpened).toHaveBeenCalledWith('Relief HD / Documents / Letters / Dear Ada', 1);
     await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
   },
 });
@@ -177,5 +182,44 @@ export const SmallScreen = meta.story({
       await userEvent.type(field, 'Minutes{Enter}');
       await expect(onSaved).toHaveBeenCalledWith('Relief HD / Documents / Minutes');
     });
+  },
+});
+
+/** Several files at once, of the kind the program can use. */
+export const SeveralOfAKind = meta.story({
+  args: {
+    several: true,
+    filters: [
+      { id: 'short', label: 'Short names', patterns: ['no*', 're????'] },
+      { id: 'all', label: 'All files', patterns: ['*'] },
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Open…' }));
+    const notes = await canvas.findByRole('option', { name: /Notes/ });
+    await expect(canvas.queryByRole('option', { name: /Budget/ })).toBeNull();
+    await expect(canvas.getByRole('option', { name: /Letters/ })).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole('button', { name: 'Short names' }));
+    await userEvent.click(await canvas.findByRole('menuitem', { name: 'All files' }));
+    await userEvent.click(await canvas.findByRole('option', { name: /Budget/ }));
+    await userEvent.keyboard('{Shift>}');
+    await userEvent.click(notes);
+    await userEvent.keyboard('{/Shift}');
+    await userEvent.click(canvas.getByRole('button', { name: 'Open' }));
+    await expect(onOpened).toHaveBeenCalledWith('Relief HD / Documents / Budget', 2);
+  },
+});
+
+/** The folder that is marked, or the one that is shown when none is. */
+export const Folder = meta.story({
+  args: { mode: 'folder' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Choose…' }));
+    await canvas.findByRole('dialog', { name: 'Choose a Folder' });
+    const letters = await canvas.findByRole('option', { name: /Letters/ });
+    await expect(canvas.queryByRole('option', { name: /Budget/ })).toBeNull();
+    await waitFor(() => expect(letters).toHaveFocus());
+    await userEvent.click(canvas.getByRole('button', { name: 'Choose' }));
+    await expect(onFolder).toHaveBeenCalledWith('Relief HD / Documents / Letters');
   },
 });

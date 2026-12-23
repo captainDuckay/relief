@@ -1,54 +1,74 @@
 <rl-surface class="plane" [tone]="tone()">
-  <div class="chrome" aria-hidden="true">
+  <div class="chrome" aria-hidden="true" [hidden]="fullscreen()">
     <div class="rl-paper" [style.clip-path]="_paperClip()"></div>
     @if (_chrome(); as chrome) {
       <rl-tiles [bitmap]="chrome" />
     }
   </div>
-  <div
-    #titleBar
-    class="title"
-    tabindex="0"
-    role="button"
-    aria-roledescription="title bar"
-    rlTileDrag
-    [attr.aria-label]="'Move ' + title() + ' with the arrow keys'"
-    (tileDragStart)="_onMoveStart()"
-    (tileDragMove)="_onMove($event)"
-    (dblclick)="collapsed.set(!collapsed())"
-    (keydown)="_onTitleKey($event)"
-  ></div>
-  @if (_active() && closable()) {
-    <button
-      type="button"
-      class="box close"
-      [attr.aria-label]="'Close ' + title()"
-      (click)="closed.emit()"
-    ></button>
+  <div class="bar" [hidden]="fullscreen() || bare()">
+    <div
+      #titleBar
+      class="title"
+      tabindex="0"
+      role="button"
+      aria-roledescription="title bar"
+      rlTileDrag
+      [attr.aria-label]="'Move ' + title() + ' with the arrow keys'"
+      (tileDragStart)="_onMoveStart($event)"
+      (tileDragMove)="_onMove($event)"
+      (tileDragEnd)="_onMoveEnd()"
+      (dblclick)="collapsed.set(!collapsed())"
+      (keydown)="_onTitleKey($event)"
+    ></div>
+    @if (_active() && closable()) {
+      <button
+        type="button"
+        class="box close"
+        [attr.aria-label]="'Close ' + title()"
+        (click)="closed.emit()"
+      ></button>
+    }
+    @if (_active() && minimizable()) {
+      <button
+        type="button"
+        class="box minimize"
+        [attr.aria-label]="'Minimize ' + title()"
+        (click)="minimized.emit()"
+      ></button>
+    }
+    @if (_active() && zoomable()) {
+      <button
+        type="button"
+        class="box zoom"
+        [attr.aria-label]="_zoomLabel()"
+        (click)="_toggleZoom()"
+      ></button>
+    }
+    <rl-context-menu [label]="title()" [items]="_menu()" (selected)="_onMenu($event)" />
+  </div>
+  <div class="body" [hidden]="collapsed() && !bare() && !fullscreen()"><ng-content /></div>
+  @if (flush() && resizable() && !collapsed() && !fullscreen()) {
+    <div
+      class="edge right"
+      aria-hidden="true"
+      rlTileDrag
+      (tileDragStart)="_onResizeStart()"
+      (tileDragMove)="_onResize({ x: $event.x, y: 0 })"
+    ></div>
+    <div
+      class="edge bottom"
+      aria-hidden="true"
+      rlTileDrag
+      (tileDragStart)="_onResizeStart()"
+      (tileDragMove)="_onResize({ x: 0, y: $event.y })"
+    ></div>
   }
-  @if (_active() && minimizable()) {
-    <button
-      type="button"
-      class="box minimize"
-      [attr.aria-label]="'Minimize ' + title()"
-      (click)="minimized.emit()"
-    ></button>
-  }
-  @if (_active() && zoomable()) {
-    <button
-      type="button"
-      class="box zoom"
-      [attr.aria-label]="_zoomLabel()"
-      (click)="_toggleZoom()"
-    ></button>
-  }
-  <div class="body" [hidden]="collapsed()"><ng-content /></div>
   <div
     class="grip"
     data-rl-grip
     aria-hidden="true"
     rlTileDrag
-    [hidden]="!resizable() || collapsed()"
+    [hidden]="!resizable() || collapsed() || fullscreen()"
     (pointerdown)="$event.stopPropagation()"
     (tileDragStart)="_onResizeStart()"
     (tileDragMove)="_onResize($event)"

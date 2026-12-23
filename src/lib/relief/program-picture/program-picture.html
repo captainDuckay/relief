@@ -1,0 +1,5 @@
+@if (!_failed()) {
+  <img alt="" draggable="false" [src]="src()" (error)="_failed.set(true)" />
+} @else if (_drawn(); as drawn) {
+  <rl-tiles [bitmap]="drawn" />
+}

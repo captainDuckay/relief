@@ -2,7 +2,9 @@
   display: grid;
   grid-template-columns: calc(var(--rl-u) * var(--rl-preferences-sidebar)) minmax(0, 1fr);
   gap: calc(var(--rl-u) * 12);
-  align-items: start;
+  /* With a height of its own, each side scrolls; without, both are as tall as they need. */
+  grid-template-rows: minmax(0, 1fr);
+  max-height: 100%;
 }
 
 .sidebar {
@@ -10,6 +12,12 @@
   flex-direction: column;
   gap: calc(var(--rl-u) * 5);
   min-width: 0;
+  min-height: 0;
+}
+
+.list {
+  flex: 0 1 auto;
+  min-height: 0;
 }
 
 .tabs {
@@ -20,4 +28,5 @@
 
 .panes {
   min-width: 0;
+  min-height: 0;
 }

@@ -1,0 +1,13 @@
+:host {
+  display: block;
+  flex: none;
+  width: calc(var(--rl-u) * var(--rl-picture-size));
+  height: calc(var(--rl-u) * var(--rl-picture-size));
+  pointer-events: none;
+}
+img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

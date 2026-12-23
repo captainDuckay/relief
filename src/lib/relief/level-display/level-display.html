@@ -1,0 +1,5 @@
+<span class="rl-sr-only">{{ _label() }}</span>
+@if (_bitmap(); as bitmap) {
+  <div class="rl-paper" [style.clip-path]="_paperClip()"></div>
+  <rl-tiles [bitmap]="bitmap" [elevation]="_elevation" />
+}

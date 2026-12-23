@@ -13,5 +13,5 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: calc(var(--rl-u) * 5);
+  gap: calc(var(--rl-u) * 3);
 }

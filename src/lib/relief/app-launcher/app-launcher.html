@@ -1,0 +1,27 @@
+<dialog rl-dialog fullscreen [title]="title()" [(open)]="open" (arrived)="_focusField()">
+  <rl-text-field
+    variant="search"
+    label="Search applications"
+    placeholder="Search"
+    [width]="0"
+    [(value)]="_query"
+    (keydown.enter)="_launch(_found()[0])"
+    (keydown.arrowdown)="_onFieldDown($event)"
+  />
+  @if (_found().length) {
+    <div class="grid" role="group" [attr.aria-label]="title()" (keydown)="_onGridKey($event)">
+      @for (app of _found(); track app.id) {
+        <button
+          rl-desktop-icon
+          [icon]="app.icon"
+          [picture]="app.picture"
+          [label]="app.label"
+          labelLines="2"
+          (click)="_launch(app)"
+        ></button>
+      }
+    </div>
+  } @else {
+    <rl-text role="status" text="Nothing here by that name." secondary />
+  }
+</dialog>

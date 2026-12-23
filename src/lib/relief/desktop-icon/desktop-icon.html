@@ -1,2 +1,5 @@
 <span class="rl-sr-only">{{ label() }}</span>
 <rl-tiles [bitmap]="_bitmap()" [elevation]="_elevation()" />
+@if (picture(); as picture) {
+  <rl-program-picture class="picture" [src]="picture" [fallback]="_fallback()" />
+}

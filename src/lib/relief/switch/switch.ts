@@ -15,6 +15,7 @@ import type { FormCheckboxControl } from '@angular/forms/signals';
 import { ReliefInteraction } from '../core/interaction';
 import { ReliefTiles } from '../tiles/tiles';
 import { drawSwitch, easeOutCubic } from './functions';
+import { lessMotion } from '../core/motion';
 
 const TRAVEL_MS = 160;
 
@@ -56,7 +57,7 @@ export class ReliefSwitch implements FormCheckboxControl {
   }
 
   #moveTo(target: number): void {
-    if (this.#placed && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (this.#placed && !lessMotion()) {
       this.#animateTo(target);
       return;
     }

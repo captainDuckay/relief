@@ -34,6 +34,7 @@ import {
 import { ClockTime, HandPosition } from './models';
 import { TimeDrafts, TimeField, TimeFocus } from './types';
 import { ReliefTimePickerEntry } from './time-picker-entry/time-picker-entry';
+import { lessMotion } from '../core/motion';
 
 const FIELD_MAX: Record<TimeField, number> = { hours: MAX_HOUR, minutes: MAX_MINUTE };
 const ARROW_STEPS: Record<string, number> = {
@@ -175,8 +176,7 @@ export class ReliefTimePicker implements FormValueControl<string> {
   }
 
   #moveHand(target: HandPosition): void {
-    const jump =
-      !this.#handPlaced || this.#dragging || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const jump = !this.#handPlaced || this.#dragging || lessMotion();
     this.#handPlaced = true;
     if (!jump) {
       this.#sweep(target);

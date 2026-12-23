@@ -1,7 +1,8 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { CONTRAST_ATTRIBUTE } from './contrast';
 
 const DEVICE_PIXEL_RATIO_PROPERTY = '--rl-dpr';
-const THEME_ATTRIBUTES = ['data-rl-tone', 'class'];
+const THEME_ATTRIBUTES = ['data-rl-tone', CONTRAST_ATTRIBUTE, 'class'];
 
 function currentDevicePixelRatio(): number {
   return window.devicePixelRatio || 1;

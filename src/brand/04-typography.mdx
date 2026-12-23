@@ -39,6 +39,19 @@ Text can be typed out one character at a time behind a one-pixel caret. The care
 
 <Canvas of={Text.Typing} sourceState="none" />
 
+## Other scripts
+
+Relief Sans is drawn for the Latin alphabet, with the accents of most European languages. Everything else, from Greek to Chinese to emoji, is taken from an ordinary font on the computer and **fitted to the tile grid**. It is there so that every name and file can be read. It is not a second typeface to design with.
+
+- Letters sit on the same baseline as Relief Sans, with stems 2 pixels wide where they fit.
+- Chinese, Japanese and Korean characters get 12 rows, almost the whole line.
+- Text from the right runs from the right, and lines break where the language allows it.
+
+Very dense characters and stacked marks lose detail at this size. Put them on a closer plane when they matter.
+
+<Canvas of={Text.OtherAlphabets} sourceState="none" />
+<Canvas of={Text.EastAsian} sourceState="none" />
+
 ## Relief Micro
 
 Counters too small for Relief Sans use **Relief Micro**: ten digits and a plus sign, 3 × 5 pixels, with 1-pixel strokes and 1 pixel between figures. It exists for badges only. Never set words in it.

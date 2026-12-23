@@ -14,6 +14,11 @@ describe('text area layout', () => {
     expect(lineOf(lines, 9)).toBe(1);
   });
 
+  it('wraps between characters in a script without spaces', () => {
+    const lines = layoutLines('文字文字文字', measureText('文字文字') + 10);
+    expect(lines.map((l) => l.text)).toEqual(['文字文字', '文字']);
+  });
+
   it('moves the caret to the ends past the first and last lines', () => {
     const lines = layoutLines('a\nb', 100);
     expect(verticalTarget(lines, 0, -1, 0, 3)).toBe(0);

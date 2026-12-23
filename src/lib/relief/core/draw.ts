@@ -1,5 +1,5 @@
 import { FOCUS_MARGIN, FONT_METRICS, ICON_SIZE, PATTERNS, QUIET_INK } from './constants';
-import { drawText, measureText } from './font';
+import { drawText, measureText, textBitmap, textRise } from './font';
 import { IconName, icon } from './icons';
 import { ContentOptions } from './models';
 import { Bitmap } from './raster';
@@ -54,11 +54,14 @@ function haloBlit(b: Bitmap, source: Bitmap, x: number, y: number, ink: PixelInk
   inkBlit(b, source, x, y, ink);
 }
 
+/** Turns a line of text quiet, with the rows its taller scripts reach above and below it. */
+export function quietenText(b: Bitmap, x: number, capTop: number, width: number): void {
+  b.quieten(x, capTop - 1, width, FONT_METRICS.glyphHeight + 2);
+}
+
 /** Draws text with a one-pixel clear halo around every glyph. */
 export function haloText(b: Bitmap, text: string, x: number, y: number, ink: PixelInk = 1): void {
-  const t = new Bitmap(measureText(text), FONT_METRICS.glyphHeight);
-  drawText(t, text, 0, 0);
-  haloBlit(b, t, x, y, ink);
+  haloBlit(b, textBitmap(text), x, y - textRise(text), ink);
 }
 
 /** Draws an icon with a one-pixel clear halo around it. */

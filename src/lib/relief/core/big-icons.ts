@@ -162,6 +162,18 @@ const DRAW: Record<BigIconName, (b: Bitmap) => void> = {
     });
     b.fillRect(8, 14, 17, 5);
   },
+  lock: (b) => {
+    b.frameRound(6, 13, 20, 16, 2, 1);
+    b.frameRound(10, 3, 12, 14, 5, 2);
+    b.fillRect(7, 14, 18, 14, 0);
+    b.disc(15.5, 19.5, 2);
+    b.fillRect(15, 20, 2, 5);
+  },
+  power: (b) => {
+    b.ring(15.5, 17.5, 12, 10);
+    b.fillRect(11, 3, 10, 9, 0);
+    b.fillRect(15, 3, 2, 14);
+  },
   note: (b) => {
     // A face in a speech balloon: for your information.
     b.frameRound(2, 3, 28, 20, 6, 1);

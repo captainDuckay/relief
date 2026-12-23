@@ -1,6 +1,6 @@
 import type { IconName } from './icons';
 import type { Bitmap } from './raster';
-import type { Ink, PixelInk, RevealDirection, Tier } from './types';
+import type { Ink, PieceKind, PixelInk, RevealDirection, TextDirection, Tier } from './types';
 
 /** A position in viewport CSS pixels. Pointer and mouse events fit it. */
 export interface ClientPoint {
@@ -121,6 +121,62 @@ export interface RevealState {
 export interface Glyph {
   readonly width: number;
   readonly bitmap: Bitmap;
+  /** Rows it reaches above the cap line: 1 for the scripts that need twelve rows. */
+  readonly rise: number;
+}
+
+export interface TextStyle {
+  /** Size of the font in pixels. */
+  readonly size: number;
+  readonly weight: number;
+}
+
+/** Text painted large with an ordinary font, with room around it so that nothing is cut off. */
+export interface PaintedText {
+  readonly width: number;
+  readonly height: number;
+  /** Rows from the top down to the line the letters stand on. */
+  readonly baseline: number;
+  /** Red, green, blue and alpha for each pixel, row by row. Transparent where there is no ink. */
+  readonly data: Uint8ClampedArray;
+}
+
+/** The box around painted ink, in pixels. */
+export interface InkBox {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/** Where a grid of tiles lies on painted text, in pixels. */
+export interface FittingGrid {
+  readonly left: number;
+  readonly top: number;
+  readonly tileWidth: number;
+  readonly tileHeight: number;
+}
+
+/** A part of a text that is drawn in one go. */
+export interface TextPiece {
+  readonly text: string;
+  readonly kind: PieceKind;
+  /** Where it sits in the text it comes from, in code units. */
+  readonly start: number;
+  readonly end: number;
+  readonly direction: TextDirection;
+}
+
+export interface PlacedPiece extends TextPiece {
+  readonly x: number;
+  readonly glyph: Glyph;
+}
+
+/** A line of text, its pieces placed from left to right. */
+export interface TextLayout {
+  readonly pieces: readonly PlacedPiece[];
+  readonly width: number;
+  readonly rise: number;
 }
 
 export interface DrawTextOptions {

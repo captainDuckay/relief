@@ -1,4 +1,5 @@
 import { FONT_METRICS, ICON_SIZE, PATTERNS } from '../core/constants';
+import { quietenText } from '../core/draw';
 import { drawText, measureText } from '../core/font';
 import { ICON_NAMES, IconName, icon } from '../core/icons';
 import { Bitmap } from '../core/raster';
@@ -54,7 +55,7 @@ export function drawListItem(item: ListItemAppearance): Bitmap {
   if (supporting) {
     const supportingTop = headTop + LINE_PITCH;
     drawText(b, supporting, x, supportingTop, { ink, clipRight: right });
-    if (!on) b.quieten(x, supportingTop, right - x, FONT_METRICS.glyphHeight);
+    if (!on) quietenText(b, x, supportingTop, right - x);
   }
   if (trailing) {
     const trailingX = w - PAD_X - trailingW;

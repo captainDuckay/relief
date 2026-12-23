@@ -1,6 +1,6 @@
 import { bigIconMask } from '../core/big-icons';
 import { BIG_ICON_SIZE, FONT_METRICS, ICON_SIZE } from '../core/constants';
-import { drawText, measureText } from '../core/font';
+import { drawText, measureText, textRise } from '../core/font';
 import { wrappedIndex } from '../core/functions';
 import { icon } from '../core/icons';
 import { Bitmap } from '../core/raster';
@@ -99,7 +99,8 @@ export function ghostBitmap(item: DragItem): Bitmap {
   const labelW = measureText(item.label);
   if (item.bigIcon) {
     const width = Math.max(BIG_ICON_SIZE, labelW);
-    const b = new Bitmap(width, BIG_ICON_SIZE + LABEL_GAP + FONT_METRICS.glyphHeight);
+    const height = BIG_ICON_SIZE + LABEL_GAP + FONT_METRICS.glyphHeight + textRise(item.label);
+    const b = new Bitmap(width, height);
     b.blit(dottedOutline(bigIconMask(item.bigIcon)), Math.floor((width - BIG_ICON_SIZE) / 2), 0);
     drawText(b, item.label, Math.floor((width - labelW) / 2), BIG_ICON_SIZE + LABEL_GAP);
     return b;

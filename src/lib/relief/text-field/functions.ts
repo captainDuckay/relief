@@ -1,6 +1,6 @@
 import type { ValidationError } from '@angular/forms/signals';
-import { contentInk, dither, inkBlit } from '../core/draw';
-import { drawText, measureText } from '../core/font';
+import { contentInk, dither, inkBlit, quietenText } from '../core/draw';
+import { caretOffset, drawText, measureText, textDirection } from '../core/font';
 import { FONT_METRICS, ICON_SIZE } from '../core/constants';
 import { icon } from '../core/icons';
 import { Bitmap } from '../core/raster';
@@ -62,6 +62,12 @@ export function caretScroll(text: string, caret: number, visible: number): numbe
 
 /** The character boundary nearest `x` pixels into the text, by Relief Sans metrics. */
 export function nearestBoundary(text: string, x: number): number {
+  if (textDirection(text) === 'rtl') {
+    const distances = Array.from({ length: text.length + 1 }, (_, i) =>
+      Math.abs(caretOffset(text, i) - x),
+    );
+    return distances.indexOf(Math.min(...distances));
+  }
   for (let i = 0; i <= text.length; i++) {
     const right = measureText(text.slice(0, i));
     if (right >= x) {
@@ -106,10 +112,11 @@ function drawSelection(
   clip: { left: number; right: number },
 ): void {
   const [start, end] = f.selection;
-  const startX = x0 + (start > 0 ? measureText(f.text.slice(0, start)) + 1 : 0);
+  const [startX, endX] = f.selection
+    .map((index) => x0 + caretOffset(f.text, index))
+    .sort((a, b) => a - b);
   const height = FONT_METRICS.glyphHeight + CARET_OVERHANG + 1;
   if (start !== end) {
-    const endX = x0 + measureText(f.text.slice(0, end)) + 1;
     const from = Math.max(clip.left - 1, startX - 1);
     b.invertRect(from, capTop - CARET_OVERHANG, Math.min(clip.right, endX) - from, height);
   } else if (f.caretOn) {
@@ -125,7 +132,7 @@ function drawSupport(b: Bitmap, f: TextFieldDrawing): void {
     x += ICON_SIZE + ICON_GAP;
   }
   drawText(b, f.support, x, SUPPORT_TOP + 2, { clipRight: f.width, ink });
-  if (!f.error) b.quieten(x, SUPPORT_TOP + 2, f.width - x, FONT_METRICS.glyphHeight);
+  if (!f.error) quietenText(b, x, SUPPORT_TOP + 2, f.width - x);
 }
 
 export function textFieldBitmap(f: TextFieldDrawing): Bitmap {
@@ -153,7 +160,7 @@ export function textFieldBitmap(f: TextFieldDrawing): Bitmap {
     drawText(b, f.text, x0, capTop, clipping);
   } else if (f.placeholder && (f.lift > PLACEHOLDER_SHOWS_AT || f.search)) {
     drawText(b, f.placeholder, x0, capTop, clipping);
-    b.quieten(insets.text, capTop, width - insets.text - insets.end, FONT_METRICS.glyphHeight);
+    quietenText(b, insets.text, capTop, width - insets.text - insets.end);
   }
   if (f.focused) drawSelection(b, f, x0, capTop, clip);
   if (f.support) drawSupport(b, f);

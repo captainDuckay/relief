@@ -1,3 +1,4 @@
+import { quietenText } from '../core/draw';
 import { drawText, measureText } from '../core/font';
 import { FONT_METRICS, ICON_SIZE } from '../core/constants';
 import { icon } from '../core/icons';
@@ -85,7 +86,7 @@ function drawOption(
   if (detail) {
     const dx = width - PAD_X - detailWidth;
     drawText(b, detail, dx, ty, { ink });
-    if (!active) b.quieten(dx, ty, detailWidth, FONT_METRICS.glyphHeight);
+    if (!active) quietenText(b, dx, ty, detailWidth);
   }
 }
 

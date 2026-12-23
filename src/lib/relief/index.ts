@@ -3,6 +3,7 @@
  */
 export * from './core/raster';
 export * from './core/font';
+export { setTextPainter } from './core/text-painter';
 export * from './core/icons';
 export * from './core/painter';
 export * from './core/draw';

@@ -1,4 +1,5 @@
 import type { PATTERNS } from './constants';
+import type { PaintedText, TextStyle } from './models';
 
 /** An 8×8 fill pattern, one byte per row, most significant bit on the left. */
 export type Pattern = readonly [number, number, number, number, number, number, number, number];
@@ -27,6 +28,21 @@ export type ShapeMode = 'fill' | 'frame' | 'clear';
 /** The look a tile gets from the device pixels it covers: the resolution tiers of the brand guide. */
 export type Tier = 'grid' | 'relief' | 'monument';
 
+/** Paints text large, for Relief to fit to its tiles. Null when it has nothing to paint with. */
+export type TextPainter = (text: string, style: TextStyle) => PaintedText | null;
+
+/**
+ * How a piece of text is drawn: from Relief Sans, or fitted from an ordinary
+ * font as a letter, as a character of a square script, as an emoji, or as a
+ * word whose letters join.
+ */
+export type PieceKind = 'own' | 'letter' | 'square' | 'emoji' | 'word';
+
+/** Where a character stands in a cell wider than itself. */
+export type CellAlign = 'left' | 'center' | 'right';
+
+export type TextDirection = 'ltr' | 'rtl';
+
 export type RevealDirection = 'none' | 'right' | 'left' | 'down' | 'up' | 'diagonal' | 'scatter';
 
 export type BigIconName =
@@ -48,4 +64,6 @@ export type BigIconName =
   | 'music'
   | 'caution'
   | 'stop'
+  | 'lock'
+  | 'power'
   | 'note';

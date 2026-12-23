@@ -1,4 +1,4 @@
-import { drawText, measureText } from '../core/font';
+import { breakableParts, drawText, measureText } from '../core/font';
 import { FONT_METRICS, PATTERNS } from '../core/constants';
 import { Bitmap } from '../core/raster';
 import { LineBox, TextAreaDrawing, TextLine } from './models';
@@ -11,10 +11,15 @@ const BASELINE_OFFSET = 3;
 /** How far a selection that runs on past a line's end reaches beyond its last character. */
 const LINE_BREAK_SELECTION = 3;
 
-/** The index just past the word starting at `from`, with the spaces after it. */
+/**
+ * The index just past the word starting at `from`, with the spaces after it,
+ * or past its first character in a script without spaces.
+ */
 function wordEnd(text: string, from: number, end: number): number {
   let i = from;
   while (i < end && text[i] !== ' ') i++;
+  const [first, ...rest] = breakableParts(text.slice(from, i));
+  if (rest.length) return from + first.length;
   while (i < end && text[i] === ' ') i++;
   return i;
 }

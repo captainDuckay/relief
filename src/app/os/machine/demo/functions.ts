@@ -30,8 +30,8 @@ export function afterKey({ value, start, end }: FieldText, key: string): FieldTe
     return { value: value.slice(0, from) + text + value.slice(end), start: caret, end: caret };
   };
   const goTo = (caret: number): FieldText => ({ value, start: caret, end: caret });
-  const before = start - (value.slice(0, start).at(-1)?.length ?? 0);
-  const after = end + (value.slice(end)[0]?.length ?? 0);
+  const before = start - (Array.from(value.slice(0, start)).at(-1)?.length ?? 0);
+  const after = end + (Array.from(value.slice(end))[0]?.length ?? 0);
   switch (key) {
     case 'Backspace':
       return put('', start === end ? before : start);

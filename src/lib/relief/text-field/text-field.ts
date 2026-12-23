@@ -33,6 +33,7 @@ import {
   wordAt,
 } from './functions';
 import { TextFieldType, TextFieldVariant, TextSelection } from './types';
+import { lessMotion } from '../core/motion';
 
 const MIN_FILL_WIDTH = 40;
 const CARET_BLINK_MS = 530;
@@ -258,7 +259,7 @@ export class ReliefTextField implements FormValueControl<string> {
   }
 
   #moveLabel(target: number): void {
-    if (this.#liftPlaced && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (this.#liftPlaced && !lessMotion()) {
       this.#animateLift(target);
       return;
     }

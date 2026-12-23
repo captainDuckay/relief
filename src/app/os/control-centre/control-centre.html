@@ -1,24 +1,52 @@
-<rl-popover label="Control centre" [width]="132">
+<rl-popover label="Control centre" [width]="166">
   <button rl-popover-trigger rl-icon-button icon="sliders" label="Control centre"></button>
-  <div class="controls">
-    <label rl-switch label="Network" [(checked)]="_preferences.wifi"></label>
-    <label
-      rl-switch
-      label="Night"
-      [checked]="_preferences.night()"
-      (checkedChange)="_preferences.setNight($event)"
-    ></label>
-    <label rl-switch label="Do not disturb" [(checked)]="_preferences.quiet"></label>
-    <rl-text text="Volume" />
-    <rl-slider label="Volume" [length]="104" unit="%" [(value)]="_preferences.volume" />
-    <rl-text text="Brightness" />
-    <rl-slider label="Brightness" [length]="104" unit="%" [(value)]="_preferences.brightness" />
-    <button
-      rl-button
-      variant="text"
-      size="sm"
-      label="System Settings…"
-      (click)="_openSettings()"
-    ></button>
-  </div>
+  <rl-scroll-area class="room" fit label="Control centre"
+    ><div class="controls">
+      @if (_players.current(); as playing) {
+        <rl-media-controls
+          [title]="playing.title"
+          [artist]="playing.artist ?? ''"
+          [picture]="playing.picture ?? ''"
+          [playing]="playing.playing"
+          [progress]="playing.progress"
+          [canPrevious]="playing.canPrevious"
+          [canNext]="playing.canNext"
+          [canSeek]="playing.canSeek"
+          [canShow]="playing.canShow"
+          (toggled)="_players.toggle()"
+          (previous)="_players.previous()"
+          (next)="_players.next()"
+          (sought)="_players.seek($event)"
+          (shown)="_players.show()"
+        />
+        <rl-divider />
+      }
+      <label rl-switch label="Wireless" [(checked)]="_network.wireless"></label>
+      <label rl-switch label="Bluetooth" [(checked)]="_bluetooth.on"></label>
+      <label
+        rl-switch
+        label="Night"
+        [checked]="_preferences.night()"
+        (checkedChange)="_preferences.setNight($event)"
+      ></label>
+      <label rl-switch label="Do not disturb" [(checked)]="_preferences.quiet"></label>
+      <div class="level">
+        <rl-icon name="volume" />
+        <rl-slider label="Volume" [length]="104" unit="%" [(value)]="_sound.volume" />
+      </div>
+      <div class="level">
+        <rl-icon name="sun" />
+        <rl-slider label="Brightness" [length]="104" unit="%" [(value)]="_displays.brightness" />
+      </div>
+      @if (_awake(); as line) {
+        <rl-text [text]="line" secondary fill />
+      }
+      <button
+        rl-button
+        variant="text"
+        size="sm"
+        label="System Settings…"
+        (click)="_openSettings()"
+      ></button></div
+  ></rl-scroll-area>
 </rl-popover>

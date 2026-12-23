@@ -1,0 +1,32 @@
+<dialog
+  rl-dialog
+  title="Join a hidden network"
+  [width]="190"
+  [dismissible]="false"
+  [(open)]="open"
+  (arrived)="_first()?.focus()"
+>
+  @if (open()) {
+    <form class="form" [id]="_formId" (submit)="_submit($event)">
+      <rl-text text="Type its name just as it is written." fill />
+      <rl-text-field #first label="Name" autocomplete="off" [width]="0" [(value)]="_name" />
+    </form>
+  }
+  <div rl-dialog-actions>
+    <button
+      rl-button
+      type="button"
+      variant="text"
+      label="Cancel"
+      (click)="open.set(false)"
+    ></button>
+    <button
+      rl-button
+      type="submit"
+      variant="filled"
+      label="Join"
+      [attr.form]="_formId"
+      [disabled]="!_ready()"
+    ></button>
+  </div>
+</dialog>

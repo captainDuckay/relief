@@ -1,4 +1,52 @@
-<rl-preferences class="fill" label="System Settings" [sidebarWidth]="96">
+<rl-preferences class="fill" label="System Settings" [sidebarWidth]="136">
+  <section
+    rl-preferences-pane="network"
+    label="Network"
+    icon="wifi"
+    [keywords]="['wireless', 'internet', 'cable', 'password', 'vpn', 'hidden']"
+  >
+    <app-network-settings />
+  </section>
+  <section
+    rl-preferences-pane="bluetooth"
+    label="Bluetooth"
+    icon="bluetooth"
+    [keywords]="['mouse', 'headphones', 'devices']"
+  >
+    <app-bluetooth-settings />
+  </section>
+  <section
+    rl-preferences-pane="displays"
+    label="Displays"
+    icon="display"
+    [keywords]="['screen', 'monitor', 'brightness', 'menu bar', 'resolution', 'night', 'rotate']"
+  >
+    <app-display-settings />
+  </section>
+  <section
+    rl-preferences-pane="sound"
+    label="Sound"
+    icon="volume"
+    [keywords]="['volume', 'speakers', 'microphone', 'mute']"
+  >
+    <app-sound-settings />
+  </section>
+  <section
+    rl-preferences-pane="notifications"
+    label="Notifications"
+    icon="bell"
+    [keywords]="['disturb', 'quiet']"
+  >
+    <app-notification-settings />
+  </section>
+  <section
+    rl-preferences-pane="power"
+    label="Power"
+    icon="battery"
+    [keywords]="['battery', 'sleep', 'dark', 'shut down']"
+  >
+    <app-power-settings />
+  </section>
   <section
     rl-preferences-pane="appearance"
     label="Appearance"
@@ -16,27 +64,70 @@
     <app-desktop-settings />
   </section>
   <section
-    rl-preferences-pane="network"
-    label="Network"
-    icon="wifi"
-    [keywords]="['wireless', 'internet']"
+    rl-preferences-pane="keyboard"
+    label="Keyboard"
+    icon="keyboard"
+    [keywords]="['layout', 'language', 'shortcuts']"
   >
-    <app-network-settings />
+    <app-keyboard-settings />
   </section>
   <section
-    rl-preferences-pane="sound"
-    label="Sound"
-    icon="volume"
-    [keywords]="['volume', 'notifications', 'disturb']"
+    rl-preferences-pane="pointer"
+    label="Mouse"
+    icon="mouse"
+    [keywords]="['touchpad', 'pointer', 'scroll', 'tap']"
   >
-    <app-sound-settings />
+    <app-pointer-settings />
+  </section>
+  <section
+    rl-preferences-pane="accessibility"
+    label="Accessibility"
+    icon="accessibility"
+    [keywords]="['contrast', 'motion', 'screen reader', 'zoom', 'sticky keys', 'slow keys']"
+  >
+    <app-assistance-settings />
+  </section>
+  <section rl-preferences-pane="printers" label="Printers" icon="printer" [keywords]="['paper']">
+    <app-printer-settings />
+  </section>
+  <section
+    rl-preferences-pane="clock"
+    label="Date and time"
+    icon="clock"
+    [keywords]="['time zone', 'clock']"
+  >
+    <app-clock-settings />
+  </section>
+  <section
+    rl-preferences-pane="openers"
+    label="Programs"
+    icon="apps"
+    [keywords]="['default', 'open with', 'browser', 'camera', 'microphone', 'location', 'start']"
+  >
+    <app-opener-settings />
+  </section>
+  <section
+    rl-preferences-pane="updates"
+    label="Updates"
+    icon="package"
+    [keywords]="['software', 'install']"
+  >
+    <app-update-settings />
   </section>
   <section
     rl-preferences-pane="users"
     label="Users"
     icon="user"
-    [keywords]="['password', 'sign in', 'log out']"
+    [keywords]="['password', 'sign in', 'log out', 'add', 'remove', 'account']"
   >
     <app-users-settings />
+  </section>
+  <section
+    rl-preferences-pane="about"
+    label="About"
+    icon="info"
+    [keywords]="['computer', 'memory', 'storage', 'processor']"
+  >
+    <app-about-settings />
   </section>
 </rl-preferences>

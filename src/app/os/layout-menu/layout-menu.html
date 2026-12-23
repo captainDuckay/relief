@@ -1,0 +1,9 @@
+@if (_shown(); as layout) {
+  <rl-menu
+    variant="bar"
+    align="end"
+    [label]="layout.short"
+    [items]="_items()"
+    (selected)="_devices.layout.set($event.value ?? '')"
+  />
+}

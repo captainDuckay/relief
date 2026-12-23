@@ -1,0 +1,32 @@
+<rl-window
+  flush
+  minimizable
+  [resizable]="!open().window.fixedSize"
+  [zoomable]="!open().window.fixedSize"
+  [bare]="open().window.ownBar ?? false"
+  [appSessionWindow]="open().id"
+  [focusTarget]="surface"
+  [title]="open().window.title"
+  [fullscreen]="open().window.fullscreen"
+  [x]="_frame().x"
+  [y]="_frame().y"
+  [width]="_frame().width"
+  [height]="_frame().height"
+  [minWidth]="_smallest().width"
+  [minHeight]="_smallest().height"
+  (closed)="_close()"
+  (minimized)="_minimize()"
+>
+  <div
+    #surface
+    class="surface"
+    role="group"
+    tabindex="0"
+    [attr.data-surface]="open().window.id"
+    [attr.aria-label]="open().program.name"
+    (focusin)="_focus(true)"
+    (focusout)="_focus(false)"
+  >
+    <ng-container *ngComponentOutlet="_content; inputs: _contentInputs()" />
+  </div>
+</rl-window>

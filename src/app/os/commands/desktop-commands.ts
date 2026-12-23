@@ -1,10 +1,12 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { ReliefClipboard, ReliefShortcuts } from '../../../lib/relief';
+import { appDefinition } from '../apps/functions';
 import { AppId } from '../apps/types';
 import { HD_ID, TRASH_ID } from '../files/constants';
 import { FileSystem } from '../files/file-system';
 import { clipboardItem, fileInfo } from '../files/functions';
 import { DesktopFile } from '../files/models';
+import { KeyChoices } from '../preferences/key-choices';
 import { NotificationQueue } from '../notifications/notification-queue';
 import { DesktopSession } from '../session/desktop-session';
 import {
@@ -15,7 +17,7 @@ import {
   USER_MENU_SLOTS,
 } from './constants';
 import { logOutLabel, menuBar, menuItems } from './functions';
-import { CommandDefinition, CommandHandler, CommandView } from './models';
+import { ProvidedCommand, CommandDefinition, CommandHandler, CommandView } from './models';
 import { CommandId } from './types';
 
 const definitions = new Map(COMMANDS.map((command) => [command.id, command]));
@@ -33,13 +35,14 @@ export class DesktopCommands {
   readonly #session = inject(DesktopSession);
   readonly #files = inject(FileSystem);
   readonly #notifications = inject(NotificationQueue);
-  readonly #handlers = signal<ReadonlyMap<CommandId, CommandHandler>>(new Map());
+  readonly #keys = inject(KeyChoices);
+  readonly #provided = signal<ReadonlyMap<CommandId, ProvidedCommand>>(new Map());
 
   readonly #view: CommandView = {
     label: (id) =>
       id === 'log-out' ? logOutLabel(this.#session.userFirstName()) : definition(id).label,
     shortcut: (id) => {
-      const keys = definition(id).keys ?? definition(id).shownKeys;
+      const keys = this.#keys.keys().get(id) ?? definition(id).shownKeys;
       return keys ? this.#shortcuts.format(keys) : '';
     },
     icon: (id) => definition(id).icon,
@@ -57,39 +60,39 @@ export class DesktopCommands {
 
   readonly #desktopCommands = inject(DestroyRef).onDestroy(this.#provideDesktopCommands());
 
+  /** The keys follow what the person chose for them. */
+  readonly #shortcutsFollowKeys = effect((onCleanup) => {
+    const keys = this.#keys.keys();
+    const shortcuts = [...this.#provided()].flatMap(([id, { scope }]) => {
+      const chosen = keys.get(id);
+      if (!chosen) return [];
+      const { label, group, allowInInputs } = definition(id);
+      return [{ id, keys: chosen, label, group, scope, allowInInputs, run: () => this.run(id) }];
+    });
+    onCleanup(this.#shortcuts.register(...shortcuts));
+  });
+
   provide(id: CommandId, handler: CommandHandler, scope?: AppId): () => void {
-    this.#handlers.update((all) => new Map(all).set(id, handler));
-    const { keys, label, group, allowInInputs } = definition(id);
-    const unregister = keys
-      ? this.#shortcuts.register({
-          id,
-          keys,
-          label,
-          group,
-          scope,
-          allowInInputs,
-          run: () => this.run(id),
-        })
-      : () => undefined;
-    return () => {
-      unregister();
-      this.#handlers.update((all) => {
-        if (all.get(id) !== handler) return all;
-        const rest = new Map(all);
-        rest.delete(id);
-        return rest;
-      });
-    };
+    this.#provided.update((all) => {
+      const others = [...all].filter(([known]) => known !== id);
+      return new Map([...others, [id, { handler, scope }]]);
+    });
+    return () =>
+      this.#provided.update((all) =>
+        all.get(id)?.handler === handler
+          ? new Map([...all].filter(([known]) => known !== id))
+          : all,
+      );
   }
 
   isEnabled(id: CommandId): boolean {
-    const handler = this.#handlers().get(id);
+    const handler = this.#provided().get(id)?.handler;
     return !!handler && (handler.enabled?.() ?? true);
   }
 
   run(id: CommandId): void {
     if (this.#session.locked() || !this.isEnabled(id)) return;
-    this.#handlers().get(id)?.run();
+    this.#provided().get(id)?.handler.run();
   }
 
   moveFile(id: string, folder: string): void {
@@ -106,11 +109,12 @@ export class DesktopCommands {
     const clipboard = this.#clipboard;
     const selected = () => files.selectedFile();
     const outsideTrash = () => !!selected() && !files.showingTrash();
+    const hasWindow = () => session.front() !== null;
     const removals = [
       this.provide('new-folder', { run: () => this.#newFolder() }),
       this.provide('open', { run: () => session.showFileDialog('open') }),
       this.provide('close', {
-        enabled: () => session.front() !== null,
+        enabled: hasWindow,
         run: () => session.close(session.front()!),
       }),
       this.provide('info', {
@@ -136,12 +140,37 @@ export class DesktopCommands {
       this.provide('show-clipboard', { run: () => session.open('clipboard') }),
       this.provide('empty-trash', { run: () => this.#askToEmptyTrash() }),
       this.provide('settings', { run: () => session.open('settings') }),
+      this.provide('applications', { run: () => session.applications.set(true) }),
+      this.provide('all-windows', { run: () => session.allWindows.set(true) }),
+      this.provide('fill', {
+        enabled: hasWindow,
+        run: () => session.place(session.front()!, 'full'),
+      }),
+      this.provide('left-half', {
+        enabled: hasWindow,
+        run: () => session.place(session.front()!, 'left'),
+      }),
+      this.provide('right-half', {
+        enabled: hasWindow,
+        run: () => session.place(session.front()!, 'right'),
+      }),
+      this.provide('minimize', {
+        enabled: () => this.#canMinimize(),
+        run: () => session.minimize(session.front()!),
+      }),
+      this.provide('shut-down', { run: () => session.powerDialog.set(true) }),
       this.provide('lock', { run: () => session.lock() }),
       this.provide('log-out', { run: () => session.logOut() }),
       this.provide('about', { run: () => session.open('readme') }),
       this.provide('shortcuts', { run: () => session.shortcutHelp.set(true) }),
     ];
     return () => removals.forEach((remove) => remove());
+  }
+
+  #canMinimize(): boolean {
+    const front = this.#session.front();
+    if (!front) return false;
+    return front.startsWith('program-') || appDefinition(front as AppId).minimizable;
   }
 
   #newFolder(): void {

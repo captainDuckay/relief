@@ -1,3 +1,4 @@
+import { AppId } from '../apps/types';
 import { IconName } from '../../../lib/relief';
 import { CommandId, MenuSlot } from './types';
 
@@ -26,4 +27,10 @@ export interface CommandView {
   shortcut(id: CommandId): string;
   icon(id: CommandId): IconName | undefined;
   enabled(id: CommandId): boolean;
+}
+
+/** A command that can be run now, and the app it belongs to. */
+export interface ProvidedCommand {
+  readonly handler: CommandHandler;
+  readonly scope?: AppId;
 }

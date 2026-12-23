@@ -1,0 +1,15 @@
+<rl-text text="Click the one you use most." secondary />
+<ul class="list" aria-label="Printers">
+  @for (printer of _printers.printers(); track printer.id) {
+    <li>
+      <button
+        rl-list-item
+        icon="printer"
+        [headline]="printer.name"
+        [supporting]="printer.status"
+        [trailing]="printer.id === _printers.preferred() ? 'check' : ''"
+        (click)="_printers.preferred.set(printer.id)"
+      ></button>
+    </li>
+  }
+</ul>

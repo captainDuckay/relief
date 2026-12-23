@@ -1,0 +1,40 @@
+<div class="setting">
+  <rl-text text="Your own keys" secondary />
+  <rl-text text="Press the keys of a command, then type the new ones." fill />
+  @if (_choices.changed()) {
+    <button rl-button size="sm" label="Put All Back" (click)="_choices.resetAll()"></button>
+  }
+</div>
+@for (group of _groups(); track group.label) {
+  <div class="setting" role="group" [attr.aria-label]="group.label">
+    <rl-text [text]="group.label" secondary />
+    @for (row of group.rows; track row.id) {
+      <div class="command">
+        <rl-text [text]="row.label" />
+        <button
+          rl-key-recorder
+          [label]="row.label"
+          [keys]="row.keys"
+          (recorded)="_choices.choose(row.id, $event)"
+        ></button>
+        @if (row.shared || row.changed) {
+          <div class="after">
+            @if (row.shared) {
+              <rl-text role="status" [text]="'Also ' + row.shared + '.'" />
+            }
+            @if (row.changed) {
+              <button
+                rl-button
+                size="sm"
+                variant="text"
+                label="Put Back"
+                [attr.aria-label]="'Put Back ' + row.label"
+                (click)="_choices.reset(row.id)"
+              ></button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+}

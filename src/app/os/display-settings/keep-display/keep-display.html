@@ -1,0 +1,9 @@
+<rl-alert
+  title="Keep this picture?"
+  [message]="_line()"
+  [open]="open()"
+  (openChange)="_onOpenChange($event)"
+>
+  <button rl-alert-actions rl-button variant="text" label="Go Back" (click)="_undo()"></button>
+  <button rl-alert-actions rl-button variant="filled" label="Keep" (click)="_keep()"></button>
+</rl-alert>

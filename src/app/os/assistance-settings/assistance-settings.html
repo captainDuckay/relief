@@ -1,0 +1,24 @@
+<div class="setting">
+  <rl-text text="Seeing" secondary />
+  <label rl-switch label="More contrast" [(checked)]="_assistance.moreContrast"></label>
+  <label rl-switch label="Less motion" [(checked)]="_assistance.lessMotion"></label>
+  <label rl-switch label="Read the screen aloud" [(checked)]="_assistance.screenReader"></label>
+</div>
+<div class="setting">
+  <rl-text text="Enlarge around the pointer" secondary />
+  <rl-radio-group
+    label="Enlarge around the pointer"
+    orientation="horizontal"
+    [options]="_zoomOptions"
+    [value]="'' + _assistance.zoom()"
+    (valueChange)="_setZoom($event)"
+  />
+</div>
+<div class="setting">
+  <rl-text text="Typing" secondary />
+  <label rl-switch label="Keyboard on the screen" [(checked)]="_assistance.screenKeyboard"></label>
+  <label rl-switch label="Sticky keys" [(checked)]="_assistance.stickyKeys"></label>
+  <rl-text text="Press Ctrl, Alt or Shift first, and the other key after." secondary fill />
+  <label rl-switch label="Slow keys" [(checked)]="_assistance.slowKeys"></label>
+  <rl-text text="A key counts when it is held for a moment." secondary fill />
+</div>

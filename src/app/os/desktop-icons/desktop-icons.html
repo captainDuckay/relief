@@ -20,6 +20,23 @@
   (click)="selected.set(_ids.documents)"
   (opened)="_openDocuments()"
 ></button>
+@for (volume of _disks.volumes(); track volume.id) {
+  <div class="disk">
+    <button
+      rl-desktop-icon
+      icon="disk"
+      [label]="volume.name"
+      [selected]="selected() === volume.id"
+      (click)="selected.set(volume.id)"
+      (opened)="_disks.open(volume.id)"
+    ></button>
+    <rl-context-menu
+      [label]="volume.name + ', ' + volume.space"
+      [items]="_diskMenu(volume)"
+      (selected)="_onDiskMenu(volume, $event)"
+    />
+  </div>
+}
 @for (file of _desktop(); track file.id) {
   <button
     rl-desktop-icon

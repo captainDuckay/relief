@@ -1,2 +1,45 @@
-<label rl-switch label="Wireless" [(checked)]="_preferences.wifi"></label>
-<rl-text [text]="_preferences.wifi() ? 'Connected to Moonlight.' : 'Not connected.'" secondary />
+<rl-text [text]="_network.wired() ? 'Connected by cable.' : 'No cable.'" secondary />
+<label rl-switch label="Wireless" [(checked)]="_network.wireless"></label>
+<ul class="list" aria-label="Networks">
+  @for (network of _network.networks(); track network.id) {
+    <li>
+      <button
+        rl-list-item
+        [icon]="network.secured ? 'lock' : 'wifi'"
+        [headline]="network.name"
+        [supporting]="_line(network)"
+        [trailing]="network.state === 'connected' ? 'check' : ''"
+        (click)="_join(network)"
+      ></button>
+    </li>
+  }
+</ul>
+@if (_joined(); as network) {
+  @if (_network.wantsSignIn()) {
+    <button
+      rl-button
+      size="sm"
+      variant="outlined"
+      [label]="'Sign In to ' + network.name + '…'"
+      (click)="_network.signIn()"
+    ></button>
+  }
+  <button rl-button size="sm" [label]="'Leave ' + network.name" (click)="_network.leave()"></button>
+}
+@if (_network.wireless()) {
+  <button rl-button size="sm" label="Join Hidden Network…" (click)="_askingName.set(true)"></button>
+}
+@if (_vpns().length) {
+  <div class="setting" role="group" aria-label="VPN">
+    <rl-text text="VPN" secondary />
+    @for (vpn of _vpns(); track vpn.id) {
+      <label
+        rl-switch
+        [label]="vpn.label"
+        [checked]="vpn.on"
+        (checkedChange)="_network.switchVpn(vpn.id, $event)"
+      ></label>
+    }
+  </div>
+}
+<app-hidden-network-dialog [(open)]="_askingName" (named)="_network.joinHidden($event)" />

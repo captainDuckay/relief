@@ -2,7 +2,8 @@
 
 @if (_session.locked()) {
   <rl-lock-screen
-    [users]="_session.users"
+    [users]="_session.users()"
+    [verify]="_verify"
     [(chosenUser)]="_session.chosenUser"
     (signedIn)="_session.signIn($event)"
   />
@@ -17,6 +18,12 @@
   [name]="_note.name()"
   (opened)="_onOpened($event)"
   (saved)="_onSaved($event)"
+/>
+
+<app-replace-alert
+  [name]="_replacing()?.name ?? ''"
+  (replaced)="_replace()"
+  (kept)="_replacing() && _keep()"
 />
 
 <rl-alert
@@ -43,4 +50,54 @@
   ></button>
 </rl-alert>
 
+@if (_stuck(); as stuck) {
+  <rl-alert
+    kind="caution"
+    detail="Stopped, it loses what is not saved."
+    [title]="stuck.program.name + ' does not answer'"
+    message="It may be busy. You can wait for it, or stop it."
+    [open]="!_session.locked() && _session.stuck() === stuck"
+    (openChange)="!$event && _session.waitFor(stuck.id)"
+  >
+    <button
+      rl-alert-actions
+      rl-button
+      variant="text"
+      label="Stop It"
+      (click)="_session.stop(stuck.id)"
+    ></button>
+    <button
+      rl-alert-actions
+      rl-button
+      variant="filled"
+      label="Wait"
+      (click)="_session.waitFor(stuck.id)"
+    ></button>
+  </rl-alert>
+}
+
 <rl-shortcut-help [(open)]="_session.shortcutHelp" />
+
+<rl-app-launcher
+  [(open)]="_session.applications"
+  [apps]="_applications()"
+  (launched)="_start($event)"
+/>
+
+<rl-window-overview
+  [(open)]="_session.allWindows"
+  [windows]="_windows()"
+  (chosen)="_goTo($event)"
+  (closed)="_closeWindow($event)"
+/>
+
+<rl-power-dialog
+  [(open)]="_session.powerDialog"
+  [choices]="_powerChoices()"
+  [blockers]="_power.blockers()"
+  (chosen)="_stop($event.id)"
+/>
+
+<app-program-requests />
+
+<app-screen-keyboard />

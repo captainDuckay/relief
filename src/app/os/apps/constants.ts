@@ -59,7 +59,7 @@ export const APPS: readonly AppDefinition[] = [
     id: 'settings',
     title: 'System Settings',
     icon: 'settings',
-    frame: { x: 70, y: 20, width: 290, height: 176 },
+    frame: { x: 40, y: 16, width: 380, height: 196 },
     minimizable: true,
     resizable: true,
     zoomable: true,
@@ -79,26 +79,26 @@ export const DOCK_ENTRIES: readonly DockEntry[] = [
     opens: 'finder',
     runs: ['finder', 'documents'],
   },
+  { id: 'applications', label: 'Applications', icon: 'app' },
   { id: 'notepad', label: 'Note Pad', icon: 'note', opens: 'notepad' },
-  { id: 'mail', label: 'Mail', icon: 'mail' },
-  { id: 'paint', label: 'Paint', icon: 'paint' },
   {
     id: 'calculator',
     label: 'Calculator',
     icon: 'calculator',
     opens: 'calculator',
   },
-  { id: 'clock', label: 'Alarm Clock', icon: 'clock' },
+  { id: 'browser', label: 'Web', icon: 'app', program: 'browser' },
+  { id: 'terminal', label: 'Terminal', icon: 'terminal', program: 'terminal' },
   {
     id: 'settings',
     label: 'System Settings',
     icon: 'settings',
     opens: 'settings',
   },
-  { id: 'terminal', label: 'Terminal', icon: 'terminal' },
   { id: 'trash', label: 'Trash', icon: 'trash' },
 ];
 
 export const TRASH_DOCK_ID = 'trash';
+export const APPLICATIONS_DOCK_ID = 'applications';
 
 export const WINDOW_MARGIN_TILES = 4;

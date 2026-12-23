@@ -6,24 +6,62 @@
   [contrast]="_preferences.contrast()"
   [pitch]="_preferences.pitch()"
 >
-  <rl-menu-bar [menus]="_commands.menus()" (selected)="_onMenu($event)">
-    <rl-icon
-      rl-menu-bar-status
-      [name]="_preferences.wifi() ? 'wifi' : 'warning'"
-      [label]="_preferences.wifi() ? 'Network connected' : 'Network off'"
-    />
-    <rl-icon rl-menu-bar-status name="battery" label="Battery 80%" />
+  <rl-menu-bar [clock]="false" [menus]="_commands.menus()" (selected)="_onMenu($event)">
+    @if (_joined(); as network) {
+      <rl-signal rl-menu-bar-status [strength]="network.strength" [label]="network.name" />
+    } @else {
+      <rl-icon
+        rl-menu-bar-status
+        [name]="_network.wired() ? 'wired' : 'warning'"
+        [label]="_network.wired() ? 'Network connected by cable' : 'No network'"
+      />
+    }
+    @if (_power.battery(); as battery) {
+      <rl-battery rl-menu-bar-status [level]="battery.level" [charging]="battery.charging" />
+    }
+    @for (item of _tray.items(); track item.id) {
+      <span rl-menu-bar-status class="program-icon">
+        @if (item.activates) {
+          <button
+            rl-menu-bar-button
+            [picture]="item.picture"
+            [label]="item.label"
+            [marked]="item.attention ?? false"
+            (click)="_tray.activate(item.id)"
+          ></button>
+          <rl-context-menu
+            [label]="item.label"
+            [items]="item.menu"
+            (selected)="_tray.choose(item.id, $event.value ?? '')"
+          />
+        } @else {
+          <rl-menu
+            variant="bar"
+            align="end"
+            [picture]="item.picture"
+            [label]="item.label"
+            [marked]="item.attention ?? false"
+            [items]="item.menu"
+            (selected)="_tray.choose(item.id, $event.value ?? '')"
+          />
+        }
+      </span>
+    }
+    <app-capture-mark rl-menu-bar-status />
+    <app-layout-menu rl-menu-bar-status />
     <app-control-centre rl-menu-bar-status />
     @if (_session.userFirstName(); as name) {
       <rl-menu
         rl-menu-bar-status
         variant="bar"
         icon="user"
+        align="end"
         [label]="name"
         [items]="_commands.userMenu()"
         (selected)="_run($event)"
       />
     }
+    <app-clock-centre rl-menu-bar-status />
   </rl-menu-bar>
 
   <rl-desktop class="desk" (background)="_selectedIcon.set('')">
@@ -67,11 +105,17 @@
       </app-desktop-window>
     }
 
+    @for (open of _session.programsOnDesk(); track open.id) {
+      <app-program-window [open]="open" />
+    }
+
     <div class="notes">
       <section
         rl-notifications
-        [items]="_preferences.quiet() ? [] : _notifications.items()"
+        [items]="_notes()"
         (dismissed)="_notifications.dismiss($event)"
+        (opened)="_notifications.open($event)"
+        (acted)="_notifications.act($event)"
       ></section>
     </div>
 
@@ -79,10 +123,20 @@
       <rl-dock [items]="_dock()" (launched)="_launch($event.id)" />
     </div>
 
+    <app-level-keys class="level" />
+    <app-input-method />
+
     <rl-drag-layer />
   </rl-desktop>
 
-  <rl-surface class="dialog-tone" tone="pale" contrast="standard">
+  <rl-surface
+    class="dialog-tone"
+    tone="pale"
+    [contrast]="_preferences.moreContrast() ? 'high' : 'standard'"
+  >
     <app-system-dialogs />
   </rl-surface>
+
+  <app-capture />
+  <app-dark-screen />
 </rl-surface>

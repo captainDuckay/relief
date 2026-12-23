@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ReliefRadioGroup } from '../../../lib/relief';
+import { ReliefRadioGroup, ReliefText } from '../../../lib/relief';
 import { PATTERN_OPTIONS } from '../preferences/constants';
 import { DesktopPreferences } from '../preferences/desktop-preferences';
 import { WallpaperPattern } from '../preferences/types';
 
 @Component({
   selector: 'app-desktop-settings',
-  imports: [ReliefRadioGroup],
+  imports: [ReliefRadioGroup, ReliefText],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './desktop-settings.html',
-  styleUrl: './desktop-settings.css',
+  styleUrl: '../system-settings/pane.css',
 })
 export class DesktopSettings {
   protected readonly _preferences = inject(DesktopPreferences);

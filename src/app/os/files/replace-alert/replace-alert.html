@@ -1,0 +1,17 @@
+<rl-alert
+  kind="caution"
+  message="There is already a file with that name."
+  detail="What is in it now will be gone for good."
+  [title]="'Replace ' + _name() + '?'"
+  [open]="!!name()"
+  (openChange)="!$event && kept.emit()"
+>
+  <button rl-alert-actions rl-button variant="text" label="Cancel" (click)="kept.emit()"></button>
+  <button
+    rl-alert-actions
+    rl-button
+    variant="filled"
+    label="Replace"
+    (click)="replaced.emit()"
+  ></button>
+</rl-alert>

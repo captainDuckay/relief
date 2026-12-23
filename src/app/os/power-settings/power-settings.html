@@ -1,0 +1,19 @@
+<rl-text [text]="_battery()" />
+<label rl-switch label="Save power" [(checked)]="_power.saving"></label>
+<div class="setting">
+  <rl-text text="Lock and go dark after" secondary />
+  <rl-radio-group
+    orientation="horizontal"
+    label="Lock and go dark after"
+    [options]="_darkAfterOptions"
+    [value]="'' + _power.darkAfter()"
+    (valueChange)="_setDarkAfter($event)"
+  />
+</div>
+<button
+  rl-button
+  size="sm"
+  icon="power"
+  label="Shut Down…"
+  (click)="_commands.run('shut-down')"
+></button>

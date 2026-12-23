@@ -37,6 +37,7 @@ describe('desktop commands', () => {
       'File',
       'Edit',
       'Special',
+      'Window',
       'Help',
     ]);
   });

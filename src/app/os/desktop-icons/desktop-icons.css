@@ -1,16 +1,28 @@
+/* Filled from the right edge inwards: what does not fit under the first column starts another.
+   The layer spans the desktop, and only the icons themselves are touched. */
 :host {
   position: absolute;
-  top: calc(var(--rl-u) * 8);
-  right: calc(var(--rl-u) * 6);
-  bottom: calc(var(--rl-u) * 8);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  inset: calc(var(--rl-u) * 8) calc(var(--rl-u) * 6);
+  display: grid;
+  grid-template-rows: repeat(auto-fill, calc(var(--rl-u) * 49));
+  grid-auto-flow: column;
+  grid-auto-columns: calc(var(--rl-u) * 76);
+  justify-items: center;
   gap: calc(var(--rl-u) * 6);
+  direction: rtl;
+  pointer-events: none;
+}
+:host > * {
+  pointer-events: auto;
 }
 
 .trash {
-  margin-top: auto;
+  grid-row: -2;
+  grid-column: 1;
+}
+
+.disk {
+  display: flex;
 }
 
 @media (max-width: 700px) {

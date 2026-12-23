@@ -1,0 +1,23 @@
+:host {
+  display: contents;
+}
+.room {
+  max-height: calc(100vh - var(--rl-u) * 60);
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 6);
+}
+.month {
+  align-self: center;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+h2 {
+  margin: 0;
+  line-height: 0;
+}

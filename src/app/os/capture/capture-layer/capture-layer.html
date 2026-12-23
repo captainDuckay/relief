@@ -1,0 +1,42 @@
+<div
+  class="layer"
+  role="dialog"
+  aria-label="Take a picture of the screen"
+  [class.dragging]="_dragging()"
+  (pointerup)="_dragging.set(false)"
+  (pointercancel)="_dragging.set(false)"
+>
+  @switch (_capture.options().subject) {
+    @case ('area') {
+      <rl-area-picker
+        [takesFocus]="false"
+        (pointerdown)="_dragging.set(true)"
+        [(area)]="_capture.area"
+        (taken)="_take()"
+        (cancelled)="_close()"
+      />
+    }
+    @case ('window') {
+      <div
+        class="windows"
+        aria-hidden="true"
+        (pointermove)="_point($event)"
+        (pointerleave)="_pointed.set('')"
+        (click)="_choose($event)"
+        (dblclick)="_take()"
+      ></div>
+      @if (_frame(); as frame) {
+        <rl-area-frame [focused]="true" [area]="frame" />
+      }
+    }
+  }
+  <div class="bar">
+    <rl-capture-bar
+      [options]="_capture.options()"
+      [windows]="_windows()"
+      (optionsChange)="_change($event)"
+      (captured)="_take()"
+      (closed)="_close()"
+    />
+  </div>
+</div>

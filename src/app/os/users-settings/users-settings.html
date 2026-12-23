@@ -1,19 +1,62 @@
-<ul class="users" aria-label="Users">
-  @for (user of _users(); track user.id) {
-    <li><rl-text [text]="user.line" /></li>
+@if (_me(); as me) {
+  <div class="setting" role="group" aria-label="You">
+    <rl-text [text]="me.name + ', signed in'" />
+    <button
+      rl-button
+      size="sm"
+      label="Change Password…"
+      (click)="_changingPassword.set(true)"
+    ></button>
+    @if (_passwordChanged()) {
+      <rl-text role="status" text="Your password is changed." secondary />
+    }
+    <label
+      rl-switch
+      label="Start without a password"
+      [checked]="_startsOpen()"
+      (checkedChange)="_startOpen(me.id, $event)"
+    ></label>
+  </div>
+  <app-change-password-dialog
+    [user]="me.id"
+    [(open)]="_changingPassword"
+    (changed)="_passwordChanged.set(true)"
+  />
+}
+<div class="setting">
+  <rl-text text="Others" secondary />
+  @if (_others().length) {
+    <ul class="list others" aria-label="Others">
+      @for (user of _others(); track user.id) {
+        <li class="other">
+          <rl-text [text]="user.name" />
+          <button
+            rl-button
+            size="sm"
+            label="Remove…"
+            [attr.aria-label]="'Remove… ' + user.name"
+            (click)="_accounts.remove(user.id)"
+          ></button>
+        </li>
+      }
+    </ul>
   }
-</ul>
-<button
-  rl-button
-  size="sm"
-  icon="lock"
-  label="Lock Screen"
-  (click)="_commands.run('lock')"
-></button>
-<button
-  rl-button
-  size="sm"
-  icon="power"
-  label="Switch User"
-  (click)="_commands.run('log-out')"
-></button>
+  <button rl-button size="sm" icon="plus" label="Add Person…" (click)="_adding.set(true)"></button>
+</div>
+<div class="setting">
+  <button
+    rl-button
+    size="sm"
+    icon="lock"
+    label="Lock Screen"
+    (click)="_commands.run('lock')"
+  ></button>
+  <button
+    rl-button
+    size="sm"
+    icon="power"
+    label="Switch User"
+    (click)="_commands.run('log-out')"
+  ></button>
+</div>
+<app-person-dialog [(open)]="_adding" (described)="_accounts.add($event)" />

@@ -1,0 +1,28 @@
+<rl-popover label="Calendar and notifications" [width]="190" [(open)]="_open">
+  <button
+    rl-popover-trigger
+    rl-menu-bar-button
+    [icon]="_history.unread() ? 'bell' : null"
+    [label]="_time()"
+    [name]="_name()"
+    [open]="_open()"
+  ></button>
+  <rl-scroll-area class="room" fit label="Calendar and notifications">
+    <div class="panel">
+      <rl-date-picker class="month" />
+      <div class="head">
+        <h2><rl-text text="Notifications" /></h2>
+        @if (_history.items().length) {
+          <button
+            rl-button
+            variant="text"
+            size="sm"
+            label="Clear"
+            (click)="_history.clear()"
+          ></button>
+        }
+      </div>
+      <rl-notification-list [items]="_history.items()" (removed)="_history.remove($event)" />
+    </div>
+  </rl-scroll-area>
+</rl-popover>

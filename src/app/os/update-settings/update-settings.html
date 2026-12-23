@@ -1,0 +1,26 @@
+<rl-text role="status" [text]="_line()" />
+@if (_software.state() !== 'idle') {
+  <rl-progress [label]="_line()" />
+}
+<ul class="list" aria-label="Updates">
+  @for (update of _software.updates(); track update.id) {
+    <li><rl-text [text]="update.name + ' ' + update.version" secondary /></li>
+  }
+</ul>
+@if (_software.updates().length) {
+  <button
+    rl-button
+    size="sm"
+    label="Install"
+    [disabled]="_software.state() !== 'idle'"
+    (click)="_software.install()"
+  ></button>
+} @else {
+  <button
+    rl-button
+    size="sm"
+    label="Check again"
+    [disabled]="_software.state() !== 'idle'"
+    (click)="_software.check()"
+  ></button>
+}

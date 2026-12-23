@@ -1,0 +1,19 @@
+:host {
+  align-self: stretch;
+}
+.command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+  gap: calc(var(--rl-u) * 2) calc(var(--rl-u) * 4);
+}
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  flex-basis: 100%;
+  gap: calc(var(--rl-u) * 2);
+}

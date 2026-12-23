@@ -1,0 +1,75 @@
+@switch (window().program) {
+  @case ('browser') {
+    <div class="bar"><span class="address">meet.example/standup</span></div>
+    <div class="page">
+      <h2>Standup</h2>
+      <p>{{ _filming() ? 'They can see you.' : 'Three people are waiting.' }}</p>
+      <div class="buttons">
+        <button type="button" (click)="_programs.shareScreen(window().id)">Share my screen</button>
+        @if (_filming()) {
+          <button type="button" (click)="_programs.stopCamera(window().id)">Stop my camera</button>
+        } @else {
+          <button type="button" (click)="_programs.useCamera(window().id)">Start my camera</button>
+        }
+        <button
+          type="button"
+          class="quiet"
+          (click)="_programs.setFullscreen(window().id, !window().fullscreen)"
+        >
+          {{ window().fullscreen ? 'Leave full screen' : 'Full screen' }}
+        </button>
+      </div>
+    </div>
+  }
+  @case ('terminal') {
+    <pre>ada&#64;relief:~$ uname -s
+Linux
+ada&#64;relief:~$ <span class="cursor">&nbsp;</span></pre>
+  }
+  @case ('writer') {
+    <div class="bar buttons">
+      <button type="button" class="quiet" (click)="_programs.openFile(window().id)">Open</button>
+      <button type="button" class="quiet" (click)="_programs.saveFile(window().id)">Save</button>
+      <button type="button" class="quiet" (click)="_programs.print(window().id)">Print</button>
+    </div>
+    <div
+      class="paper"
+      contenteditable="true"
+      role="textbox"
+      aria-multiline="true"
+      aria-label="Document"
+      (input)="_programs.write(window().id)"
+    >
+      Minutes of the meeting in May
+    </div>
+  }
+  @case ('music') {
+    <div
+      class="bar own"
+      (pointerdown)="$event.button === 0 && _programs.ask(window().id, 'move')"
+      (dblclick)="_fill()"
+    >
+      <strong>Music</strong>
+      <button type="button" class="quiet" (click)="_programs.ask(window().id, 'minimize')">
+        Hide
+      </button>
+      <button type="button" class="quiet" (click)="_programs.close(window().id)">Quit</button>
+    </div>
+    <img alt="" [src]="_picture()" />
+    <p>It draws its own title bar</p>
+  }
+  @case ('photos') {
+    <img alt="" [src]="_picture()" />
+    <p>{{ window().stuck ? 'Working…' : (_programs.files()[window().id] ?? '4,096 photos') }}</p>
+    <button type="button" class="middle" (click)="_programs.getStuck(window().id)">
+      Sort them all
+    </button>
+    <button type="button" class="quiet middle" (click)="_programs.chooseFolder(window().id)">
+      Another folder
+    </button>
+  }
+  @default {
+    <img alt="" [src]="_picture()" />
+    <p>{{ window().title }}</p>
+  }
+}

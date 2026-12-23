@@ -1,0 +1,8 @@
+<ul class="list" aria-label="This computer">
+  @for (fact of _software.facts(); track fact.label) {
+    <li class="fact">
+      <rl-text [text]="fact.label" secondary />
+      <rl-text [text]="fact.value" />
+    </li>
+  }
+</ul>

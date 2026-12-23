@@ -1,0 +1,28 @@
+/* Over the menu bar, the dock and a window that fills the screen; under the lock screen. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+}
+.windows {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--rl-u) * 3);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+rl-capture-bar {
+  max-width: calc(100% - var(--rl-u) * 8);
+  pointer-events: auto;
+}
+/* Out of the way while the area is dragged across it. */
+.dragging .bar {
+  visibility: hidden;
+}

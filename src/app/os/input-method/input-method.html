@@ -1,0 +1,14 @@
+@if (_method.composing(); as composing) {
+  <rl-candidates
+    [label]="'Suggestions for ' + composing.text"
+    [at]="composing.at"
+    [candidates]="composing.candidates"
+    [chosen]="composing.chosen"
+    [hasPrevious]="composing.hasPrevious"
+    [hasNext]="composing.hasNext"
+    (chosenChange)="_method.highlight($event)"
+    (picked)="_method.choose($event)"
+    (turned)="_method.turnPage($event)"
+    (dismissed)="_method.cancel()"
+  />
+}

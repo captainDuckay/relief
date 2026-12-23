@@ -11,11 +11,16 @@
   (keydown)="_onTriggerKeydown($event)"
 >
   <rl-tiles [bitmap]="_triggerBitmap()" />
+  @if (picture(); as picture) {
+    <rl-program-picture class="picture" [src]="picture" [size]="_pictureSize" />
+  }
 </button>
 @if (_open()) {
   <div
     rl-menu-panel
     class="panel"
+    [class.end]="align() === 'end'"
+    [class.above]="side() === 'above'"
     [items]="items()"
     [label]="label()"
     [elevation]="1.6"

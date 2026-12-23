@@ -13,18 +13,27 @@ const NAME_PADDING_TOP = 4;
 const NAME_HEIGHT = FONT_METRICS.ascent + 2 * NAME_PADDING_TOP;
 const NAME_CORNER_RADIUS = 4;
 
-/** The item's icon, with a dot beneath it while it runs. */
+const ATTENTION_BAR_WIDTH = 23;
+
+/** What stands beneath the icon: a bar when the app asks for attention, a dot while it runs. */
+const markWidth = ({ running, attention }: DockItem): number =>
+  attention ? ATTENTION_BAR_WIDTH : running ? RUNNING_DOT_SIZE : 0;
+
+/** What a screen reader calls the item. */
+export const dockItemLabel = ({ label, running, attention }: DockItem): string =>
+  [label, running && 'running', attention && 'asks for attention'].filter(Boolean).join(', ');
+
+/** The item's icon, unless the program brings its own picture, with its mark beneath it. */
 export function drawDockIcon(item: DockItem): Bitmap {
   const bitmap = new Bitmap(ITEM_WIDTH, ITEM_HEIGHT);
-  bitmap.blit(bigIcon(item.icon), ICON_MARGIN, 0);
-  if (item.running) {
-    bitmap.fillRect(
-      ITEM_WIDTH / 2 - 1,
-      ITEM_HEIGHT - RUNNING_DOT_SIZE,
-      RUNNING_DOT_SIZE,
-      RUNNING_DOT_SIZE,
-    );
-  }
+  if (!item.picture) bitmap.blit(bigIcon(item.icon), ICON_MARGIN, 0);
+  const mark = markWidth(item);
+  bitmap.fillRect(
+    ITEM_WIDTH / 2 - Math.floor(mark / 2),
+    ITEM_HEIGHT - RUNNING_DOT_SIZE,
+    mark,
+    RUNNING_DOT_SIZE,
+  );
   return bitmap;
 }
 

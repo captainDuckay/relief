@@ -1,0 +1,27 @@
+<dialog rl-dialog fullscreen [title]="title()" [(open)]="open" (arrived)="_focusField()">
+  <rl-text-field
+    variant="search"
+    label="Search windows"
+    placeholder="Search"
+    [width]="0"
+    [(value)]="_query"
+    (focusin)="_leaveCards()"
+    (keydown.enter)="_go(_found()[0])"
+    (keydown.arrowdown)="_onFieldDown($event)"
+  />
+  @if (_found().length) {
+    <div
+      class="grid"
+      role="group"
+      [attr.aria-label]="title()"
+      (keydown)="_onGridKey($event)"
+      (focusin)="_onFocus()"
+    >
+      @for (window of _found(); track window.id) {
+        <rl-window-card [window]="window" (chosen)="_go(window)" (closed)="closed.emit(window)" />
+      }
+    </div>
+  } @else {
+    <rl-text role="status" secondary [text]="_nothing()" />
+  }
+</dialog>

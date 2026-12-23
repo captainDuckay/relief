@@ -1,0 +1,20 @@
+@if (_size(); as size) {
+  <rl-card variant="elevated" [opaque]="true" reveal="up" [revealDuration]="260">
+    <div class="rows" [style.--rl-key-gap]="_gap">
+      @for (row of _rows(); track $index) {
+        <div class="row">
+          @for (key of row; track key.id) {
+            <button
+              rl-screen-key
+              [key]="key"
+              [size]="size"
+              (pointerdown)="_press(key, $event)"
+              (pointerleave)="_release()"
+              (click)="_use(key)"
+            ></button>
+          }
+        </div>
+      }
+    </div>
+  </rl-card>
+}

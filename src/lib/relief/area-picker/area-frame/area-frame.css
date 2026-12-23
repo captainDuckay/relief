@@ -1,0 +1,7 @@
+:host {
+  display: contents;
+}
+.part {
+  position: absolute;
+  pointer-events: none;
+}

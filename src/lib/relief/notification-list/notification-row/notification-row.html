@@ -1,0 +1,22 @@
+@if (note().picture; as picture) {
+  <rl-program-picture [src]="picture" [fallback]="_fallback()" [size]="_pictureSize" />
+} @else {
+  <rl-icon [name]="_icon()" />
+}
+<div class="words">
+  <rl-text [text]="note().title" fill />
+  @if (note().body; as body) {
+    <rl-text [text]="body" secondary fill />
+  }
+  @if (note().time; as time) {
+    <rl-text [text]="time" secondary />
+  }
+</div>
+<button
+  rl-icon-button
+  class="remove"
+  type="button"
+  icon="close"
+  [label]="'Remove ' + note().title"
+  (click)="removed.emit()"
+></button>

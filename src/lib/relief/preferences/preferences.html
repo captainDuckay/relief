@@ -9,30 +9,32 @@
       (keydown.enter)="_chooseFirstMatch($event)"
     />
   }
-  <div
-    class="tabs"
-    role="tablist"
-    aria-orientation="vertical"
-    [attr.aria-label]="label()"
-    (keydown)="_onKey($event)"
-  >
-    @for (pane of _visible(); track pane.paneId()) {
-      <button
-        rl-list-item
-        role="tab"
-        [id]="pane.tabId()"
-        [attr.aria-controls]="pane.panelId()"
-        [attr.aria-selected]="pane.paneId() === current()"
-        [attr.tabindex]="pane.paneId() === _tabbable() ? 0 : -1"
-        [headline]="pane.label()"
-        [icon]="pane.icon()"
-        [selected]="pane.paneId() === current()"
-        (click)="_choose(pane.paneId())"
-      ></button>
-    }
-  </div>
+  <rl-scroll-area class="list" fit [label]="label()">
+    <div
+      class="tabs"
+      role="tablist"
+      aria-orientation="vertical"
+      [attr.aria-label]="label()"
+      (keydown)="_onKey($event)"
+    >
+      @for (pane of _visible(); track pane.paneId()) {
+        <button
+          rl-list-item
+          role="tab"
+          [id]="pane.tabId()"
+          [attr.aria-controls]="pane.panelId()"
+          [attr.aria-selected]="pane.paneId() === current()"
+          [attr.tabindex]="pane.paneId() === _tabbable() ? 0 : -1"
+          [headline]="pane.label()"
+          [icon]="pane.icon()"
+          [selected]="pane.paneId() === current()"
+          (click)="_choose(pane.paneId())"
+        ></button>
+      }
+    </div>
+  </rl-scroll-area>
   @if (!_visible().length) {
     <rl-text text="No settings match." secondary />
   }
 </div>
-<div class="panes"><ng-content /></div>
+<rl-scroll-area class="panes" fit [label]="label()"><ng-content /></rl-scroll-area>

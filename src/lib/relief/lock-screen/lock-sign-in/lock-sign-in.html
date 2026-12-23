@@ -10,8 +10,16 @@
     [width]="120"
     [(value)]="_entered"
     [error]="_error()"
+    [hint]="_capsLock() ? 'Caps Lock is on.' : ''"
   />
-  <button rl-button type="submit" variant="filled" icon="chevron-right" label="Unlock"></button>
+  <button
+    rl-button
+    type="submit"
+    variant="filled"
+    icon="chevron-right"
+    [label]="_checking() ? 'Checking…' : 'Unlock'"
+    [disabled]="_checking()"
+  ></button>
 </div>
 @if (_hint()) {
   <rl-text [text]="_hint()" secondary />

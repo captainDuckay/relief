@@ -20,10 +20,12 @@ import { TilePoint } from './models';
   },
 })
 export class ReliefTileDrag {
-  /** The primary button went down on the host. */
-  readonly tileDragStart = output<void>();
+  /** The primary button went down on the host, at this point of the screen. */
+  readonly tileDragStart = output<ClientPoint>();
   /** The pointer moved; the distance from the press, in whole tiles. */
   readonly tileDragMove = output<TilePoint>();
+  /** The button came up again, or the drag was taken away. */
+  readonly tileDragEnd = output<void>();
 
   readonly #host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   readonly #env = inject(ReliefEnvironment);
@@ -33,7 +35,7 @@ export class ReliefTileDrag {
     if (event.button !== 0) return;
     this.#host.setPointerCapture?.(event.pointerId);
     this.#press = { clientX: event.clientX, clientY: event.clientY };
-    this.tileDragStart.emit();
+    this.tileDragStart.emit(this.#press);
   }
 
   protected _onPointerMove(event: PointerEvent): void {
@@ -46,6 +48,8 @@ export class ReliefTileDrag {
     if (this.#host.hasPointerCapture?.(event.pointerId)) {
       this.#host.releasePointerCapture(event.pointerId);
     }
+    if (!this.#press) return;
     this.#press = null;
+    this.tileDragEnd.emit();
   }
 }

@@ -3,3 +3,7 @@
   display: block;
   overflow: clip;
 }
+.landing {
+  position: absolute;
+  pointer-events: none;
+}

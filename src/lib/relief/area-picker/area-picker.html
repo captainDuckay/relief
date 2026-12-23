@@ -1,0 +1,48 @@
+<div
+  class="screen"
+  rlTileDrag
+  (tileDragStart)="_onDrawStart($event)"
+  (tileDragMove)="_onDraw($event)"
+></div>
+@if (picked(); as area) {
+  <rl-area-frame [corners]="true" [area]="area" [focused]="state.focusVisible()" />
+  <div
+    class="area"
+    [style.left]="_tiles(area.x)"
+    [style.top]="_tiles(area.y)"
+    [style.width]="_tiles(area.width)"
+    [style.height]="_tiles(area.height)"
+  >
+    <div
+      #inside
+      class="inside"
+      rlInteraction
+      #state="rlInteraction"
+      role="button"
+      tabindex="0"
+      aria-roledescription="area of the screen"
+      [attr.aria-label]="
+        _size() + ' pixels. Arrows move it, Shift and arrows resize it, Enter takes it.'
+      "
+      rlTileDrag
+      (tileDragStart)="_onGrab()"
+      (tileDragMove)="_onMove($event)"
+      (dblclick)="_take()"
+      (keydown)="_onKey($event)"
+    ></div>
+    @for (handle of _handles; track handle) {
+      <div
+        class="handle"
+        aria-hidden="true"
+        [attr.data-handle]="handle"
+        rlTileDrag
+        (tileDragStart)="_onGrab()"
+        (tileDragMove)="_onPull(handle, $event)"
+      ></div>
+    }
+    <div class="size" aria-hidden="true" [class.within]="_sizeInside()">
+      <div class="rl-paper"></div>
+      <rl-text [text]="_size()" />
+    </div>
+  </div>
+}

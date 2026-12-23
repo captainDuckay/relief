@@ -1,6 +1,7 @@
 import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
+import { PROGRAM_PICTURES } from '../../../stories/program-pictures';
 import { ReliefSurface } from '../surface/surface';
 import { ReliefText } from '../text/text';
 import { ReliefDock } from './dock';
@@ -46,6 +47,41 @@ export const Default = meta.story({
     canvas.getByRole('button', { name: 'Mail' }).focus();
     await userEvent.keyboard('{ArrowRight}');
     await expect(canvas.getByRole('button', { name: 'Paint, running' })).toHaveFocus();
+  },
+});
+
+/** Programs from the machine keep their own icons; Relief draws the shelf, the dot and the name. */
+export const Programs = meta.story({
+  render: () => ({
+    props: {
+      onLaunched,
+      items: [
+        { id: 'hd', label: 'Relief HD', icon: 'disk', running: true },
+        { id: 'web', label: 'Web', icon: 'app', picture: PROGRAM_PICTURES.browser, running: true },
+        {
+          id: 'music',
+          label: 'Music',
+          icon: 'app',
+          picture: PROGRAM_PICTURES.music,
+          running: true,
+          attention: true,
+        },
+        { id: 'photos', label: 'Photos', icon: 'app', picture: PROGRAM_PICTURES.photos },
+        { id: 'lost', label: 'No picture', icon: 'app', picture: 'data:image/png;base64,AAAA' },
+        { id: 'trash', label: 'Trash', icon: 'trash' },
+      ],
+    },
+    template: `
+      <div style="padding: calc(var(--rl-u) * 30) calc(var(--rl-u) * 10) calc(var(--rl-u) * 10); display: flex; justify-content: center">
+        <rl-dock [items]="items" (launched)="onLaunched($event.id)" />
+      </div>`,
+  }),
+  play: async ({ canvas, userEvent }) => {
+    const music = canvas.getByRole('button', { name: 'Music, running, asks for attention' });
+    await userEvent.click(music);
+    await expect(onLaunched).toHaveBeenCalledWith('music');
+    const lost = canvas.getByRole('button', { name: 'No picture' });
+    await waitFor(() => expect(lost.querySelectorAll('rl-tiles')).toHaveLength(2));
   },
 });
 

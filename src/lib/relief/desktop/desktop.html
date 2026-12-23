@@ -1,1 +1,13 @@
+@if (_landing(); as landing) {
+  <div
+    class="landing"
+    aria-hidden="true"
+    [style.left]="landing.left"
+    [style.top]="landing.top"
+    [style.z-index]="landing.layer"
+  >
+    <div class="rl-paper" [style.clip-path]="landing.paperClip"></div>
+    <rl-tiles [bitmap]="landing.bitmap" />
+  </div>
+}
 <ng-content />

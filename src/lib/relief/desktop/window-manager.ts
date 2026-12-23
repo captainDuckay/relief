@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { raised, without } from './functions';
+import { WindowFrame } from '../window/models';
 import { DesktopSize } from './types';
 
 /**
@@ -11,6 +12,8 @@ export class ReliefWindowManager {
   readonly #order = signal<readonly string[]>([]);
   /** The desktop's size in tiles, for zooming a window to fill it. */
   readonly size = signal<DesktopSize>([0, 0]);
+  /** Where the window being dragged would land, in tiles; null when it would stay where it is. */
+  readonly landing = signal<WindowFrame | null>(null);
   readonly active = computed(() => this.#order().at(-1) ?? null);
 
   register(id: string): void {

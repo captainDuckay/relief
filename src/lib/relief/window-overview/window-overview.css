@@ -1,0 +1,8 @@
+.grid {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: calc(var(--rl-u) * 8) calc(var(--rl-u) * 8);
+  padding: calc(var(--rl-u) * 2) 0;
+}

@@ -9,8 +9,9 @@ import {
   signal,
 } from '@angular/core';
 import { wrappedIndex } from '../core/functions';
+import { ReliefProgramPicture } from '../program-picture/program-picture';
 import { ReliefTiles } from '../tiles/tiles';
-import { drawSwitcher, isCycleKey } from './functions';
+import { drawSwitcher, isCycleKey, switcherPictures } from './functions';
 import { SwitcherApp } from './models';
 
 const ELEVATION = 2.4;
@@ -25,7 +26,7 @@ const MIN_APPS_TO_SWITCH = 2;
  */
 @Component({
   selector: 'rl-app-switcher',
-  imports: [ReliefTiles],
+  imports: [ReliefTiles, ReliefProgramPicture],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app-switcher.html',
   styleUrl: './app-switcher.css',
@@ -40,6 +41,8 @@ export class ReliefAppSwitcher {
   readonly #index = signal(0);
   protected readonly _chosen = computed(() => this.apps()[this.#index()]);
   protected readonly _bitmap = computed(() => drawSwitcher(this.apps(), this.#index()));
+
+  protected readonly _pictures = computed(() => switcherPictures(this.apps()));
 
   readonly #onKeyDown = (event: KeyboardEvent): void => {
     if (isCycleKey(event)) {

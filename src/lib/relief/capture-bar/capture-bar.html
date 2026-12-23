@@ -1,0 +1,51 @@
+<rl-card variant="elevated" [opaque]="true" reveal="up" [revealDuration]="260">
+  <div class="rows">
+    <div class="row top">
+      <rl-segmented
+        label="What to show"
+        [options]="_subjects"
+        [value]="options().subject"
+        (valueChange)="_setSubject($event)"
+      />
+      <rl-segmented
+        label="What to make"
+        [options]="_kinds"
+        [value]="options().kind"
+        (valueChange)="_setKind($event)"
+      />
+      <button
+        rl-icon-button
+        class="close"
+        icon="close"
+        label="Close"
+        (click)="closed.emit()"
+      ></button>
+    </div>
+    <div class="row">
+      @if (options().subject === 'window') {
+        <rl-menu
+          side="above"
+          [label]="_window()"
+          [items]="_windowMenu()"
+          (selected)="_setWindow($event)"
+        />
+      }
+      <rl-menu side="above" [label]="_delay()" [items]="_delays()" (selected)="_setDelay($event)" />
+      <label
+        rl-switch
+        label="Show the pointer"
+        [checked]="options().pointer"
+        (checkedChange)="_setPointer($event)"
+      ></label>
+      <button
+        #confirm
+        rl-button
+        class="confirm"
+        variant="filled"
+        [label]="_confirm()"
+        [disabled]="!_canCapture()"
+        (click)="_capture()"
+      ></button>
+    </div>
+  </div>
+</rl-card>

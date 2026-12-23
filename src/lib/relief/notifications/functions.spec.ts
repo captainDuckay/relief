@@ -1,5 +1,5 @@
 import { measureText } from '../core/font';
-import { wrapLines } from './functions';
+import { leavingAfter, wrapLines } from './functions';
 
 describe('wrapLines', () => {
   it('leaves text that fills its lines exactly as it is', () => {
@@ -16,5 +16,21 @@ describe('wrapLines', () => {
 
   it('ends a word wider than the line in an ellipsis', () => {
     expect(wrapLines('Photographs', measureText('Photo…'))).toEqual(['Photo…']);
+  });
+});
+
+describe('leavingAfter', () => {
+  it('lets each have its own time, and keeps what is urgent or has none', () => {
+    const notes = [
+      { id: 'plain', title: 'Saved' },
+      { id: 'own', title: 'Song', seconds: 2 },
+      { id: 'stays', title: 'Upload', seconds: 0 },
+      { id: 'urgent', title: 'Low battery', urgent: true, seconds: 2 },
+    ];
+    const after = [...leavingAfter(notes, 6)].map(([{ id }, seconds]) => [id, seconds]);
+    expect(after).toEqual([
+      ['plain', 6],
+      ['own', 2],
+    ]);
   });
 });

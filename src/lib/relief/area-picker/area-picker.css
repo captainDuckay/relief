@@ -1,0 +1,73 @@
+:host {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: clip;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+.area,
+.inside {
+  position: absolute;
+}
+.inside {
+  inset: 0;
+  cursor: move;
+  touch-action: none;
+  outline: none;
+}
+.handle {
+  position: absolute;
+  inset: calc(var(--rl-u) * -8);
+  touch-action: none;
+}
+.handle[data-handle='n'],
+.handle[data-handle='s'] {
+  height: calc(var(--rl-u) * 10);
+  cursor: ns-resize;
+}
+.handle[data-handle='e'],
+.handle[data-handle='w'] {
+  width: calc(var(--rl-u) * 10);
+  cursor: ew-resize;
+}
+.handle[data-handle='nw'],
+.handle[data-handle='ne'],
+.handle[data-handle='se'],
+.handle[data-handle='sw'] {
+  width: calc(var(--rl-u) * 16);
+  height: calc(var(--rl-u) * 16);
+  cursor: nwse-resize;
+}
+.handle[data-handle='ne'],
+.handle[data-handle='sw'] {
+  cursor: nesw-resize;
+}
+.handle[data-handle*='s'] {
+  top: auto;
+}
+.handle[data-handle*='e'] {
+  left: auto;
+}
+.size {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + var(--rl-u) * 8);
+  margin-left: calc(var(--rl-u) * -40);
+  width: calc(var(--rl-u) * 80);
+  display: flex;
+  justify-content: center;
+  padding: calc(var(--rl-u) * 3) 0 calc(var(--rl-u) * 2);
+  pointer-events: none;
+}
+.size.within {
+  top: auto;
+  bottom: calc(var(--rl-u) * 8);
+}
+.size rl-text {
+  position: relative;
+}

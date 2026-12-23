@@ -60,6 +60,16 @@ export function navigatedIndex(key: string, at: number, count: number): number |
   return move && count > 0 ? move(at, count) : null;
 }
 
+/** From one row to another, both included, in the order they are shown. */
+export function rangeBetween(ids: readonly string[], from: string, to: string): readonly string[] {
+  const ends = [ids.indexOf(from), ids.indexOf(to)].filter((at) => at >= 0);
+  return ends.length ? ids.slice(Math.min(...ends), Math.max(...ends) + 1) : [];
+}
+
+/** The selection with one row added, or taken out when it was in it. */
+export const withToggled = (selection: readonly string[], id: string): readonly string[] =>
+  selection.includes(id) ? selection.filter((known) => known !== id) : [...selection, id];
+
 export const isNarrow = (width: number): boolean => width < NARROW_WIDTH_TILES;
 
 /** The columns there is room for. */
@@ -72,7 +82,6 @@ export function sortLabel(column: FileColumn, sort: FileSort): string {
   return `Sort by ${column.label}${sort.column === column.id ? order : ''}`;
 }
 
-/** What a row says to a screen reader. */
 /** What a dragged row carries: the file's name and icon, and the file itself as `data`. */
 export const fileDragItem = (file: FileEntry): DragItem => ({
   id: file.id,
@@ -81,6 +90,7 @@ export const fileDragItem = (file: FileEntry): DragItem => ({
   data: file,
 });
 
+/** What a row says to a screen reader. */
 export const fileDescription = (file: FileEntry): string =>
   `${file.name}, ${file.kind}${file.size ? `, ${file.size} K` : ''}`;
 

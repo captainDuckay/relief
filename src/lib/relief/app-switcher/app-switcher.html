@@ -1,11 +1,22 @@
 @if (_open()) {
   <div class="panel" role="dialog" aria-label="Switch apps">
     <span class="rl-sr-only" aria-live="assertive">{{ _chosen()?.label }}</span>
-    <rl-tiles
-      [bitmap]="_bitmap()"
-      [elevation]="_elevation"
-      reveal="scatter"
-      [revealDuration]="_revealMs"
-    />
+    <div class="plate">
+      <rl-tiles
+        [bitmap]="_bitmap()"
+        [elevation]="_elevation"
+        reveal="scatter"
+        [revealDuration]="_revealMs"
+      />
+      @for (picture of _pictures(); track $index) {
+        <rl-program-picture
+          class="picture"
+          [src]="picture.src"
+          [fallback]="picture.fallback"
+          [style.left]="picture.left"
+          [style.top]="picture.top"
+        />
+      }
+    </div>
   </div>
 }

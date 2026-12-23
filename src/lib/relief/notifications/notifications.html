@@ -5,6 +5,8 @@
       [note]="note"
       [width]="_cardWidth()"
       (dismissed)="dismissed.emit(note.id)"
+      (opened)="opened.emit(note.id)"
+      (acted)="acted.emit({ id: note.id, action: $event })"
     ></li>
   }
 </ol>

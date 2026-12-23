@@ -129,3 +129,36 @@ export const Dense = meta.story({
     await expectOnScreen(clock, await canvas.findByLabelText('Password'));
   },
 });
+
+/** The computer checks the password, which takes a moment and may not work. */
+export const CheckedElsewhere = meta.story({
+  args: {
+    password: '',
+    hint: '',
+    verify: fn(async (_user, password: string) => {
+      await new Promise((done) => setTimeout(done, 300));
+      if (password === 'offline') throw new Error('No answer');
+      return password === 'tiles';
+    }),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    const field = await canvas.findByLabelText('Password');
+    await userEvent.type(field, 'pixels{Enter}');
+    await expect(await canvas.findByRole('button', { name: 'Checking…' })).toBeDisabled();
+    await expect(await canvas.findByText('Wrong password.')).toBeInTheDocument();
+    await userEvent.type(field, 'offline{Enter}');
+    await expect(
+      await canvas.findByText('It could not be checked. Try again.'),
+    ).toBeInTheDocument();
+    await expect(args.unlocked).not.toHaveBeenCalled();
+    await userEvent.type(field, 'tiles{Enter}');
+    await waitFor(() => expect(args.unlocked).toHaveBeenCalledOnce());
+  },
+});
+
+export const CapsLock = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(await canvas.findByLabelText('Password'), '{CapsLock}t');
+    await expect(await canvas.findByText('Caps Lock is on.')).toBeInTheDocument();
+  },
+});

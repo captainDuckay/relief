@@ -1,4 +1,12 @@
-import { ancestorIds, findByName, isFolder, nodePath, pathLabel } from './functions';
+import {
+  ancestorIds,
+  findByName,
+  isFolder,
+  matchesPattern,
+  nodePath,
+  pathLabel,
+  withinFilter,
+} from './functions';
 
 describe('file dialog paths', () => {
   const tree = [
@@ -20,5 +28,28 @@ describe('file dialog paths', () => {
     const files = [{ id: 'r', name: 'Report', icon: 'document' as const, kind: 'Text' }];
     expect(findByName(files, ' report ')?.id).toBe('r');
     expect(findByName(files, 'Budget')).toBeNull();
+  });
+});
+
+describe('kinds of files', () => {
+  it('reads patterns the way programs write them', () => {
+    expect(matchesPattern('Dunes.PNG', '*.png')).toBe(true);
+    expect(matchesPattern('Dunes.jpg', '*.[jJ][pP][gG]')).toBe(true);
+    expect(matchesPattern('Dunes.png.txt', '*.png')).toBe(false);
+    expect(matchesPattern('Dunesxpng', '*.png')).toBe(false);
+    expect(matchesPattern('a+b (1).txt', 'a+b (?).txt')).toBe(true);
+    expect(matchesPattern('Dunes.png', '*.[')).toBe(false);
+  });
+
+  it('keeps folders whatever is shown', () => {
+    const files = [
+      { id: 'letters', name: 'Letters', icon: 'folder', kind: 'Folder' },
+      { id: 'dunes', name: 'Dunes.png', icon: 'eye', kind: 'Picture' },
+      { id: 'notes', name: 'Notes.txt', icon: 'document', kind: 'Text' },
+    ] as const;
+    const pictures = { id: 'pictures', label: 'Pictures', patterns: ['*.jpg', '*.png'] };
+    const shown = withinFilter(files, pictures, (id) => id === 'letters');
+    expect(shown.map(({ id }) => id)).toEqual(['letters', 'dunes']);
+    expect(withinFilter(files, null, () => false)).toBe(files);
   });
 });

@@ -1,0 +1,17 @@
+:host {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--rl-u) * 5);
+}
+.words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 2);
+}
+/* The button is larger than its icon, which lines up with the title. */
+.remove {
+  flex: none;
+  margin: calc(var(--rl-u) * -6) calc(var(--rl-u) * -4) calc(var(--rl-u) * -6) 0;
+}

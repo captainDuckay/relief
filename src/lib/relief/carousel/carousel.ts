@@ -32,7 +32,6 @@ import {
   wheelOffset,
 } from './functions';
 import { CarouselItem, DragSample, StageWindow } from './models';
-import { lessMotion } from '../core/motion';
 
 const MIN_FILL_WIDTH = 120;
 const PAN_MS = 520;
@@ -126,7 +125,8 @@ export class ReliefCarousel {
 
   readonly #autoplaying = effect((onCleanup) => {
     const seconds = this.autoplay();
-    if (!seconds || this._paused() || lessMotion()) return;
+    if (!seconds || this._paused() || matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return;
     const timer = setInterval(() => untracked(() => this.#advance()), seconds * 1000);
     onCleanup(() => clearInterval(timer));
   });
@@ -172,7 +172,7 @@ export class ReliefCarousel {
     cancelAnimationFrame(this.#panFrame);
     const from = this.#offset();
     if (from === target) return;
-    if (lessMotion()) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.#offset.set(target);
       return;
     }

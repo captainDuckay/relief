@@ -228,17 +228,3 @@ dialog.rl-dialog::backdrop {
   background-image: repeating-conic-gradient(rgba(10, 0, 30, 0.42) 0 25%, transparent 0 50%);
   background-size: calc(var(--rl-u) * 2) calc(var(--rl-u) * 2);
 }
-
-/* Asked for with askForLessMotion(): what the media query does in each component, for all of them. */
-:root[data-rl-motion='less'] *,
-:root[data-rl-motion='less'] *::before,
-:root[data-rl-motion='less'] *::after {
-  animation: none !important;
-  transition: none !important;
-}
-
-/* Asked for with askForMoreContrast(): secondary text in the full ink, on every plane. */
-:root[data-rl-contrast='more'],
-:root[data-rl-contrast='more'] [data-rl-tone] {
-  --rl-ink-quiet: 1;
-}

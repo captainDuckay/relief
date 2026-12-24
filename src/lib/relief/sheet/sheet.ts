@@ -16,9 +16,9 @@ import { CardVariant } from '../card/types';
 import { ReliefText } from '../text/text';
 import { ReliefSheetGrip } from './sheet-grip/sheet-grip';
 import { SheetSide } from './types';
-import { lessMotion } from '../core/motion';
 
 const LEAVE_MS = 200;
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 const CARD_VARIANT: Record<SheetSide, CardVariant> = {
   bottom: 'sheet',
@@ -106,7 +106,7 @@ export class ReliefSheet {
   }
 
   #leave(dialog: HTMLDialogElement): void {
-    if (lessMotion()) dialog.close();
+    if (matchMedia(REDUCED_MOTION_QUERY).matches) dialog.close();
     else this._leaving.set(true);
   }
 }

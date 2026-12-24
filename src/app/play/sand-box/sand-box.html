@@ -1,0 +1,33 @@
+<section
+  app-exhibit
+  heading="Sand"
+  text="Give tiles weight. Drag on the plane to pour, then let the letters go."
+  hue="amber"
+  label="Sand falling over a shape and piling up on it"
+  [uses]="_uses"
+  [layers]="_layers()"
+  [framesPerSecond]="24"
+  [(playing)]="_playing"
+  (resized)="_resize($event)"
+  (ticked)="_tick()"
+  (stroked)="_pour($event)"
+>
+  <rl-button-group
+    label="Scene"
+    [options]="_scenes"
+    [value]="_scene()"
+    (valueChange)="_show($event)"
+  />
+  @if (_scene() === 'word') {
+    <rl-text-field label="Word" [width]="128" [value]="_word()" (valueChange)="_spell($event)" />
+  }
+  <div class="rl-row">
+    @if (_standing()) {
+      <button rl-button variant="filled" label="Let go" (click)="_letGo()"></button>
+    } @else {
+      <button rl-button variant="filled" label="Rebuild" (click)="_reset()"></button>
+    }
+    <button rl-button label="Tip over" (click)="_tip()"></button>
+  </div>
+  <rl-text secondary [text]="_count()" />
+</section>

@@ -1,0 +1,26 @@
+:host {
+  display: block;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 8);
+  padding: calc(var(--rl-u) * 20) calc(var(--rl-u) * 9) calc(var(--rl-u) * 14);
+}
+
+.title {
+  --rl-pitch: 10;
+}
+
+h1,
+p {
+  margin: 0;
+  line-height: 0;
+}
+
+@media (max-width: 640px) {
+  .title {
+    --rl-pitch: 5;
+  }
+}

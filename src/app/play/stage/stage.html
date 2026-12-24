@@ -1,0 +1,8 @@
+@for (layer of layers(); track $index) {
+  <rl-tiles
+    [bitmap]="layer.bitmap"
+    [elevation]="layer.elevation"
+    [style.--stage-x]="layer.offset.x"
+    [style.--stage-y]="layer.offset.y"
+  />
+}

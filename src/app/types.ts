@@ -1,1 +1,1 @@
-export type AppPage = 'showcase' | 'settings' | 'os';
+export type AppPage = 'showcase' | 'settings' | 'os' | 'play';

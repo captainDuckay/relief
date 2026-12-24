@@ -1,0 +1,14 @@
+:host {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+rl-tiles {
+  position: absolute;
+  left: calc(var(--rl-u) * var(--stage-x));
+  top: calc(var(--rl-u) * var(--stage-y));
+}

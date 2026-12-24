@@ -1,0 +1,21 @@
+<section
+  app-exhibit
+  heading="Town"
+  text="If letters are things, someone can live on them. Change the word and they will manage."
+  hue="teal"
+  label="Small people walking, climbing and resting on a word"
+  [tone]="_night() ? 'night' : 'deep'"
+  [uses]="_uses"
+  [layers]="_layers()"
+  [framesPerSecond]="10"
+  [(playing)]="_playing"
+  (resized)="_resize($event)"
+  (ticked)="_tick()"
+  (stroked)="_drop($event)"
+  (hovered)="_look($event)"
+>
+  <rl-text-field label="Word" [width]="128" [(value)]="_word" />
+  <label rl-switch label="Night" [(checked)]="_night"></label>
+  <button rl-button label="Invite someone" [disabled]="_full()" (click)="_invite()"></button>
+  <rl-text secondary [text]="_count()" />
+</section>

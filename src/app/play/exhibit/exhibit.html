@@ -1,0 +1,35 @@
+<rl-surface class="panel" tone="pale" contrast="standard" [hue]="hue()">
+  <div class="head">
+    <h2 class="heading rl-plane"><rl-text [text]="heading()" /></h2>
+    @if (!still()) {
+      <button
+        rl-icon-button
+        [icon]="playing() ? 'pause' : 'play'"
+        [label]="_pauseLabel()"
+        (click)="playing.set(!playing())"
+      ></button>
+    }
+  </div>
+  <p><rl-text [text]="text()" fill /></p>
+  <div class="controls"><ng-content /></div>
+  <div class="uses">
+    <h3><rl-text text="Could be" secondary /></h3>
+    <ul>
+      @for (use of uses(); track use) {
+        <li><rl-tiles [bitmap]="_mark" /><rl-text [text]="use" fill /></li>
+      }
+    </ul>
+  </div>
+</rl-surface>
+<rl-surface class="plane" [hue]="hue()" [tone]="tone()" [contrast]="contrast()" [pitch]="_pitch()">
+  <app-stage
+    [layers]="layers()"
+    [label]="label()"
+    [framesPerSecond]="framesPerSecond()"
+    [playing]="playing()"
+    (resized)="resized.emit($event)"
+    (ticked)="ticked.emit()"
+    (stroked)="stroked.emit($event)"
+    (hovered)="hovered.emit($event)"
+  />
+</rl-surface>

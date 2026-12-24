@@ -9,6 +9,11 @@
       <app-os />
     }
   }
+  @case ('play') {
+    @defer (on immediate) {
+      <app-play />
+    }
+  }
   @default {
     @defer (on immediate) {
       <app-showcase />

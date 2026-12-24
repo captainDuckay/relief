@@ -40,6 +40,9 @@ jobs:
       - name: Build
         run: vp run build --base-href /relief/
 
+      - name: Build package
+        run: vp run build:package
+
       - name: Stage site under /relief
         run: |
           mkdir -p dist/site

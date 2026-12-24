@@ -37,6 +37,17 @@ npx storybook tools test run      # every story, its play function and accessibi
 
 Build Storybook with `npm run build-storybook` (the Angular builder), not `npx storybook build`: only the builder adds the app's global styles.
 
+## Package
+
+The library is published as [`@captainduckay/relief`](https://github.com/captainDuckay/relief/pkgs/npm/relief) on GitHub Packages. [How to install and use it](src/lib/relief/README.md).
+
+```sh
+vp run build:package              # builds it to dist/package
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+Pushing a tag runs [`.github/workflows/publish.yml`](.github/workflows/publish.yml), which publishes the package with the version of the tag. The version in `src/lib/relief/package.json` stays at 0.0.0.
+
 ## Performance report
 
 Alongside the quality gate, CI measures every story in Chromium (1280×800 at DPR 2) and compares it with the last run on `main`. It never fails the build. It writes a table to the run's summary and adds a warning annotation for each story that is out of the ordinary.
@@ -69,7 +80,7 @@ npm run perf:compare -- --baseline path/to/report.json # prints the summary
 
 ## CI and deployment
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to any branch. The quality gate runs `vp check` (format, lint, type check), the unit tests, the story tests and the production build.
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to any branch. The quality gate runs `vp check` (format, lint, type check), the unit tests, the story tests, the production build and the package build.
 
 When the gate passes, the build deploys to Cloudflare Pages under `/relief/`. Every branch gets a preview at `<branch>.<project>.pages.dev/relief/`. On `main`, the Pages production deployment is served at [captains-chest.com/relief](https://captains-chest.com/relief/) by the proxy Worker in [`deploy/relief-proxy`](deploy/relief-proxy), which CI deploys from `main`. Deployment is skipped until you configure the repository:
 

@@ -1,0 +1,43 @@
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  package:
+    name: Publish to GitHub Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: voidzero-dev/setup-vp@v1.23.1
+        with:
+          node-version: '24'
+          cache: true
+
+      - name: Format, lint and type check
+        run: vp check
+
+      - name: Unit tests
+        run: vp run test --watch=false
+
+      - name: Build package
+        run: vp run build:package
+
+      - name: Take the version from the tag
+        working-directory: dist/package
+        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version
+
+      - name: Publish
+        working-directory: dist/package
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > .npmrc
+          npm publish

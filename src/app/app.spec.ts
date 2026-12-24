@@ -15,14 +15,6 @@ describe('App', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('app-showcase')).toBeTruthy();
   });
 
-  it('renders the os page when ?page=os', async () => {
-    history.replaceState(null, '', `${location.pathname}?page=os`);
-    await TestBed.configureTestingModule({ imports: [App] }).compileComponents();
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).querySelector('app-os')).toBeTruthy();
-  });
-
   it('renders the settings page when ?page=settings', async () => {
     history.replaceState(null, '', `${location.pathname}?page=settings`);
     await TestBed.configureTestingModule({ imports: [App] }).compileComponents();

@@ -2,7 +2,6 @@ import { AppPage } from './types';
 
 const PAGES: Readonly<Record<string, AppPage>> = {
   settings: 'settings',
-  os: 'os',
   play: 'play',
 };
 

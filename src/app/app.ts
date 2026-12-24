@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { pageFromQuery } from './functions';
-import { Os } from './os/os';
 import { Play } from './play/play';
 import { Settings } from './settings/settings';
 import { Showcase } from './showcase/showcase';
 
 @Component({
   selector: 'app-root',
-  imports: [Showcase, Settings, Os, Play],
+  imports: [Showcase, Settings, Play],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
 })

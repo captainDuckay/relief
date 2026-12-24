@@ -87,3 +87,7 @@ When the gate passes, the build deploys to Cloudflare Pages under `/relief/`. Ev
 - Variable `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID
 - Secret `CLOUDFLARE_API_TOKEN`: an API token with **Account › Cloudflare Pages: Edit**, **Account › Workers Scripts: Edit** and **Zone › Workers Routes: Edit** on `captains-chest.com`
 - Variable `CLOUDFLARE_PAGES_PROJECT` (optional): the Pages project name, `relief` by default. The workflow creates it on first deploy. If you change it, also update `PAGES_ORIGIN` in [`deploy/relief-proxy/wrangler.jsonc`](deploy/relief-proxy/wrangler.jsonc).
+
+## Licence
+
+[MIT](LICENSE)

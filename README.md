@@ -39,14 +39,14 @@ Build Storybook with `npm run build-storybook` (the Angular builder), not `npx s
 
 ## Package
 
-The library is published as [`@captainduckay/relief`](https://github.com/captainDuckay/relief/pkgs/npm/relief) on GitHub Packages. [How to install and use it](src/lib/relief/README.md).
+The library is published as [`@captainduckay/relief`](https://github.com/captainDuckay/relief/pkgs/npm/relief) on GitHub Packages. [How to install and use it](src/lib/README.md).
 
 ```sh
 vp run build:package              # builds it to dist/package
 git tag v0.2.0 && git push origin v0.2.0
 ```
 
-Pushing a tag runs [`.github/workflows/publish.yml`](.github/workflows/publish.yml), which publishes the package with the version of the tag. The version in `src/lib/relief/package.json` stays at 0.0.0.
+Pushing a tag runs [`.github/workflows/publish.yml`](.github/workflows/publish.yml), which publishes the package with the version of the tag. The version in `src/lib/package.json` stays at 0.0.0.
 
 ## Performance report
 

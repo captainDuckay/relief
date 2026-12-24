@@ -13,7 +13,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/captainDuckay/relief.git",
-    "directory": "src/lib/relief"
+    "directory": "src/lib"
   },
   "bugs": "https://github.com/captainDuckay/relief/issues",
   "publishConfig": {

@@ -76,6 +76,7 @@ export class DesktopSession {
 
   lock(): void {
     this.chosenUser.set(this.#user()?.id ?? '');
+    this.#closeDialogs();
     this.#locked.set(true);
   }
 
@@ -83,9 +84,14 @@ export class DesktopSession {
     this.#user.set(null);
     this.chosenUser.set('');
     this.#windows.set(DEFAULT_WINDOWS);
+    this.#closeDialogs();
+    this.#locked.set(true);
+  }
+
+  /** An open dialog lies above everything, the lock screen too. */
+  #closeDialogs(): void {
     this.fileDialogOpen.set(false);
     this.emptyTrashAlert.set(false);
     this.shortcutHelp.set(false);
-    this.#locked.set(true);
   }
 }

@@ -13,6 +13,9 @@ const meta = preview.meta({
 
 const commandKey = detectPlatform(navigator.platform) === 'mac' ? 'Meta' : 'Control';
 
+const LOCK_KEYS =
+  commandKey === 'Meta' ? '{Control>}{Meta>}q{/Meta}{/Control}' : '{Control>}q{/Control}';
+
 function centreOf(element: Element) {
   const box = element.getBoundingClientRect();
   return {
@@ -41,14 +44,20 @@ const ROOMY_SCREEN = {
   },
 };
 
+type PlayContext = Parameters<NonNullable<typeof meta.input.play>>[0];
+
+async function signIn({ canvas, userEvent }: Pick<PlayContext, 'canvas' | 'userEvent'>) {
+  await userEvent.click(await canvas.findByRole('button', { name: 'Ada Lovelace' }));
+  await userEvent.type(await canvas.findByLabelText('Password'), 'tiles');
+  await userEvent.click(canvas.getByRole('button', { name: 'Unlock' }));
+  await waitFor(() => expect(canvas.queryByRole('dialog', { name: /Locked/ })).toBeNull());
+}
+
 export const Desktop = meta.story({
   ...ROOMY_SCREEN,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     await step('Sign in as Ada', async () => {
-      await userEvent.click(await canvas.findByRole('button', { name: 'Ada Lovelace' }));
-      await userEvent.type(await canvas.findByLabelText('Password'), 'tiles');
-      await userEvent.click(canvas.getByRole('button', { name: 'Unlock' }));
-      await waitFor(() => expect(canvas.queryByRole('dialog', { name: /Locked/ })).toBeNull());
+      await signIn({ canvas, userEvent });
       await expect(canvas.getByRole('dialog', { name: 'Relief HD' })).toBeInTheDocument();
     });
 
@@ -121,5 +130,18 @@ export const Desktop = meta.story({
       ).toBeVisible();
       await userEvent.keyboard('{Escape}');
     });
+  },
+});
+
+/** A dialog lies above everything on the page, so one left open would cover the lock screen. */
+export const LockedWithADialogOpen = meta.story({
+  ...ROOMY_SCREEN,
+  play: async ({ canvas, userEvent }) => {
+    await signIn({ canvas, userEvent });
+    await userEvent.keyboard(`{${commandKey}>}o{/${commandKey}}`);
+    const dialog = await canvas.findByRole<HTMLDialogElement>('dialog', { name: 'Open' });
+    await userEvent.keyboard(LOCK_KEYS);
+    await expect(await canvas.findByRole('dialog', { name: /Locked/ })).toBeVisible();
+    await waitFor(() => expect(dialog.open).toBe(false));
   },
 });

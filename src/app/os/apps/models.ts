@@ -1,6 +1,5 @@
 import { BigIconName } from '../../../lib/relief';
-import { Program, ProgramWindow } from '../machine/models';
-import { AppId, ProgramWindowId, WindowId } from './types';
+import { AppId } from './types';
 
 export interface AppFrame {
   readonly x: number;
@@ -25,18 +24,9 @@ export interface DockEntry {
   readonly icon: BigIconName;
   readonly opens?: AppId;
   readonly runs?: readonly AppId[];
-  /** The id of the program it starts, for one that is not part of the desktop. */
-  readonly program?: string;
 }
 
 export interface WindowState {
-  readonly order: readonly WindowId[];
-  readonly minimized: readonly WindowId[];
-}
-
-/** A program's window, and the program it belongs to. */
-export interface OpenProgram {
-  readonly id: ProgramWindowId;
-  readonly window: ProgramWindow;
-  readonly program: Program;
+  readonly order: readonly AppId[];
+  readonly minimized: readonly AppId[];
 }

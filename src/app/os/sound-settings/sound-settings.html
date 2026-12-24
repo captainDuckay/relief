@@ -1,17 +1,2 @@
-<div class="setting">
-  <rl-text text="Volume" secondary />
-  <rl-slider label="Volume" [length]="120" unit="%" [(value)]="_sound.volume" />
-</div>
-<label rl-switch label="Mute" [(checked)]="_sound.muted"></label>
-<div class="setting">
-  <rl-text text="Play through" secondary />
-  <rl-radio-group label="Play through" [options]="_outputs()" [(value)]="_sound.output" />
-</div>
-<div class="setting">
-  <rl-text text="Microphone" secondary />
-  <rl-slider label="Microphone" [length]="120" unit="%" [(value)]="_sound.microphone" />
-</div>
-<div class="setting">
-  <rl-text text="Listen with" secondary />
-  <rl-radio-group label="Listen with" [options]="_inputs()" [(value)]="_sound.input" />
-</div>
+<rl-slider label="Volume" [length]="120" unit="%" [(value)]="_preferences.volume" />
+<label rl-switch label="Do not disturb" [(checked)]="_preferences.quiet"></label>

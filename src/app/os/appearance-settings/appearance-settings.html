@@ -1,33 +1,20 @@
-<div class="setting">
-  <rl-text text="Tone" secondary />
-  <rl-radio-group
-    label="Tone"
-    orientation="horizontal"
-    [options]="_tones"
-    [value]="_preferences.tone()"
-    (valueChange)="_setTone($event)"
-  />
-</div>
-<div class="setting">
-  <rl-text text="Tile size" secondary />
-  <rl-radio-group
-    orientation="horizontal"
-    label="Tile size"
-    [options]="_densities"
-    [value]="_preferences.density()"
-    (valueChange)="_setDensity($event)"
-  />
-</div>
-<div class="setting">
-  <rl-text text="Brightness" secondary />
-  <rl-slider label="Brightness" [length]="120" unit="%" [(value)]="_preferences.brightness" />
-</div>
-<div class="setting">
-  <rl-text text="Colour" secondary />
-  <rl-radio-group
-    label="Colour"
-    [options]="_hues"
-    [value]="_preferences.hue()"
-    (valueChange)="_setHue($event)"
-  />
-</div>
+<rl-radio-group
+  label="Tone"
+  orientation="horizontal"
+  [options]="_tones"
+  [value]="_preferences.tone()"
+  (valueChange)="_setTone($event)"
+/>
+<rl-segmented
+  label="Tile size"
+  [options]="_densities"
+  [value]="_preferences.density()"
+  (valueChange)="_setDensity($event)"
+/>
+<rl-slider label="Brightness" [length]="120" unit="%" [(value)]="_preferences.brightness" />
+<rl-radio-group
+  label="Colour"
+  [options]="_hues"
+  [value]="_preferences.hue()"
+  (valueChange)="_setHue($event)"
+/>

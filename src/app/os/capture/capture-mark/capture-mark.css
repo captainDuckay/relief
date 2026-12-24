@@ -1,6 +1,0 @@
-:host {
-  display: inline-flex;
-}
-:host:empty {
-  display: none;
-}

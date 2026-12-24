@@ -5,13 +5,5 @@
 .controls {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--rl-u) * 2);
-}
-.room {
-  max-height: calc(100vh - var(--rl-u) * 60);
-}
-.level {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--rl-u) * 6);
+  gap: calc(var(--rl-u) * 4);
 }

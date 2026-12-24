@@ -2,8 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, model } from '@an
 import {
   DragItem,
   DropEvent,
-  MenuItem,
-  ReliefContextMenu,
   ReliefDesktopIcon,
   ReliefDraggable,
   ReliefDropTarget,
@@ -14,15 +12,11 @@ import { FileSystem } from '../files/file-system';
 import { bigIconFor, desktopDragItem } from '../files/functions';
 import { DesktopFile } from '../files/models';
 import { Launcher } from '../launcher/launcher';
-import { Disks } from '../machine/machine';
-import { Volume } from '../machine/models';
-import { NotificationQueue } from '../notifications/notification-queue';
 import { DesktopSession } from '../session/desktop-session';
-import { diskMenu } from './functions';
 
 @Component({
   selector: 'app-desktop-icons',
-  imports: [ReliefContextMenu, ReliefDesktopIcon, ReliefDraggable, ReliefDropTarget],
+  imports: [ReliefDesktopIcon, ReliefDraggable, ReliefDropTarget],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './desktop-icons.html',
   styleUrl: './desktop-icons.css',
@@ -33,10 +27,7 @@ export class DesktopIcons {
   readonly #files = inject(FileSystem);
   readonly #session = inject(DesktopSession);
   readonly #commands = inject(DesktopCommands);
-  readonly #notifications = inject(NotificationQueue);
   protected readonly _launcher = inject(Launcher);
-  protected readonly _disks = inject(Disks);
-  protected readonly _diskMenu = diskMenu;
 
   protected readonly _ids = {
     hd: HD_ID,
@@ -62,20 +53,6 @@ export class DesktopIcons {
 
   protected _openDocuments(): void {
     this.#session.open('documents');
-  }
-
-  protected _onDiskMenu(volume: Volume, { value }: MenuItem): void {
-    if (value === 'open') this._disks.open(volume.id);
-    else void this.#eject(volume);
-  }
-
-  async #eject({ id, name }: Volume): Promise<void> {
-    const out = await this._disks.eject(id);
-    this.#notifications.notify(
-      name,
-      out ? 'You can take it out now.' : 'It is in use. Close what is open from it first.',
-      out ? 'eject' : 'warning',
-    );
   }
 
   protected _onDropped({ item, target }: DropEvent): void {

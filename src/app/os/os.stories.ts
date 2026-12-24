@@ -2,7 +2,6 @@ import { expect, waitFor, within } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import { detectPlatform } from '../../lib/relief/shortcuts/functions';
 import { hitAt } from '../../stories/pointer';
-import { signIn } from '../../stories/desktop-steps';
 import { Os } from './os';
 
 const meta = preview.meta({
@@ -122,120 +121,5 @@ export const Desktop = meta.story({
       ).toBeVisible();
       await userEvent.keyboard('{Escape}');
     });
-  },
-});
-
-/** Programs that are not part of the desktop: they draw themselves, and Relief draws what is around them. */
-export const Programs = meta.story({
-  ...ROOMY_SCREEN,
-  play: async (context) => {
-    const { canvas, canvasElement, userEvent, step } = context;
-    await signIn(context);
-    const surface = () => canvasElement.querySelector<HTMLElement>('[data-surface]');
-
-    await step('Applications starts one by its name', async () => {
-      await userEvent.keyboard('{Control>} {/Control}');
-      const search = await canvas.findByLabelText('Search applications');
-      await waitFor(() => expect(search).toHaveFocus());
-      await userEvent.type(search, 'internet{Enter}');
-      await expect(await canvas.findByRole('dialog', { name: 'Web' })).toHaveClass('flush');
-      await waitFor(() => expect(surface()).toHaveFocus());
-      await expect(canvas.getByRole('button', { name: 'Web, running' })).toBeInTheDocument();
-    });
-
-    await step('Its content fills the frame', async () => {
-      const web = canvas.getByRole('dialog', { name: 'Web' }).getBoundingClientRect();
-      const inside = surface()!.getBoundingClientRect();
-      await expect(web.width - inside.width).toBeLessThan(20);
-    });
-
-    await step('What it asks is asked by the desktop', async () => {
-      await userEvent.click(canvas.getByRole('button', { name: 'Share my screen' }));
-      await userEvent.click(await canvas.findByRole('button', { name: 'Share' }));
-      const alert = await canvas.findByText(/Web is sharing/);
-      await expect(alert).toHaveTextContent('The others see Whole screen.');
-      await userEvent.click(canvas.getByRole('button', { name: 'Open Web is sharing' }));
-      await waitFor(() => expect(canvas.queryByText(/Web is sharing/)).toBeNull());
-    });
-
-    await step('It minimizes into the dock and comes back', async () => {
-      await userEvent.click(canvas.getByRole('button', { name: 'Minimize Web' }));
-      await waitFor(() => expect(surface()).toBeNull());
-      await userEvent.click(canvas.getByRole('button', { name: 'Web, running' }));
-      await waitFor(() => expect(surface()).not.toBeNull());
-    });
-
-    await step('It takes half of the screen from the keyboard', async () => {
-      canvas.getByLabelText('Move Web with the arrow keys').focus();
-      await userEvent.keyboard('{Control>}{Alt>}{ArrowRight}{/Alt}{/Control}');
-      const desk = canvasElement.querySelector('rl-desktop')!.getBoundingClientRect();
-      await waitFor(() =>
-        expect(
-          canvas.getByRole('dialog', { name: 'Web' }).getBoundingClientRect().left,
-        ).toBeGreaterThanOrEqual(desk.left + desk.width / 2),
-      );
-    });
-
-    await step('Closed, it leaves the dock as it was', async () => {
-      await userEvent.click(canvas.getByRole('button', { name: 'Close Web' }));
-      await waitFor(() => expect(surface()).toBeNull());
-      await expect(canvas.getByRole('button', { name: 'Web' })).toBeInTheDocument();
-    });
-  },
-});
-
-/** Every part of the computer has a pane, and what needs a password asks for it. */
-export const SystemSettings = meta.story({
-  ...ROOMY_SCREEN,
-  play: async (context) => {
-    const { canvas, userEvent, step } = context;
-    await signIn(context);
-    await userEvent.click(canvas.getByRole('button', { name: 'System Settings' }));
-    await canvas.findByRole('tabpanel', { name: 'Network' });
-
-    await step('Joining a network asks for its password', async () => {
-      await userEvent.click(canvas.getByRole('button', { name: /Harbour/ }));
-      await canvas.findByRole('button', { name: 'Cancel' });
-      const password = canvas.getByLabelText('Password');
-      await waitFor(() => expect(password).toHaveFocus());
-      await userEvent.type(password, 'pixels{Enter}');
-      await canvas.findByText('Wrong password. It is tiles.', {}, { timeout: 3000 });
-      await userEvent.type(password, 'tiles{Enter}');
-      await waitFor(
-        () => expect(canvas.getByRole('img', { name: /Harbour/ })).toBeInTheDocument(),
-        { timeout: 5000 },
-      );
-    });
-
-    await step('Every pane opens', async () => {
-      for (const tab of canvas.getAllByRole('tab')) {
-        await userEvent.click(tab);
-        const name = tab.textContent!.trim();
-        await expect(await canvas.findByRole('tabpanel', { name })).toBeVisible();
-      }
-    });
-  },
-});
-
-/** The keys on the keyboard change the volume, and the desktop says how loud it is now. */
-export const VolumeKeys = meta.story({
-  play: async ({ canvas, userEvent }) => {
-    await canvas.findByRole('button', { name: 'Ada Lovelace' });
-    await userEvent.keyboard('{AudioVolumeUp}');
-    await expect(await canvas.findByText('Volume 65%')).toBeInTheDocument();
-    await userEvent.keyboard('{AudioVolumeMute}');
-    await expect(await canvas.findByText('Volume 0%')).toBeInTheDocument();
-  },
-});
-
-export const ShutDown = meta.story({
-  ...ROOMY_SCREEN,
-  play: async (context) => {
-    const { canvas, userEvent } = context;
-    await signIn(context);
-    await userEvent.click(canvas.getByRole('button', { name: /^Ada/ }));
-    await userEvent.click(await canvas.findByRole('menuitem', { name: 'Shut Down…' }));
-    await userEvent.click(await canvas.findByRole('button', { name: 'Shut down' }));
-    await expect(await canvas.findByRole('button', { name: 'Ada Lovelace' })).toBeInTheDocument();
   },
 });

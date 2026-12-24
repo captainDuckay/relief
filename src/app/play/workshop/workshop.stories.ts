@@ -32,11 +32,11 @@ export const Empty = meta.story({
 export const ClearedThenResized = meta.story({
   play: async ({ canvas, canvasElement, userEvent }) => {
     const stage = canvasElement.querySelector('app-stage') as HTMLElement;
-    const tiles = stage.querySelector('canvas') as HTMLCanvasElement;
+    const tiles = stage.querySelector('rl-tiles') as HTMLElement;
     await userEvent.click(canvas.getByRole('button', { name: 'Clear' }));
-    const before = tiles.width;
+    const before = tiles.offsetWidth;
     stage.style.width = '210px';
-    await waitFor(() => expect(tiles.width).not.toBe(before));
+    await waitFor(() => expect(tiles.offsetWidth).not.toBe(before));
     await expect(canvas.getByRole('button', { name: 'Save 3D model' })).toBeDisabled();
   },
 });

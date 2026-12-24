@@ -48,8 +48,10 @@ export class SandBox {
   #tick = 0;
 
   protected _resize(stage: PixelSize): void {
+    const crumblingTicks = this.#crumblingTicks;
     this.#stage = stage;
     this._reset();
+    this.#crumblingTicks = crumblingTicks;
   }
 
   protected _reset(): void {

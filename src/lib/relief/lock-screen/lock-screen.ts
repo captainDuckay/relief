@@ -24,7 +24,6 @@ import { lockScreenLayout, sameLayout } from './functions';
 import { ReliefLockSignIn } from './lock-sign-in/lock-sign-in';
 import { ReliefLockUsers } from './lock-users/lock-users';
 import { LockScreenLayout, LockScreenUser } from './models';
-import { PasswordVerifier } from './types';
 
 const clockTickMs = 10_000;
 const singleUserId = 'user';
@@ -35,8 +34,7 @@ const singleUserId = 'user';
  * the password of the one chosen, with Switch User (or Escape) to go back.
  * With none it signs in the one `user`. A wrong password says so; the right
  * one (or any, when the password is empty) unlocks. It covers the whole
- * screen and holds focus until then. With `verify` the passwords are checked
- * somewhere else, and it says so while that takes time. On a small screen the clock comes less
+ * screen and holds focus until then. On a small screen the clock comes less
  * close, then the avatar moves beside the name; what still does not fit scrolls.
  */
 @Component({
@@ -57,8 +55,6 @@ export class ReliefLockScreen {
   /** The password that unlocks for anyone without their own; empty accepts anything typed. */
   readonly password = input('');
   readonly hint = input('');
-  /** Checks passwords somewhere else, such as with the computer itself, instead of against `password`. */
-  readonly verify = input<PasswordVerifier | null>(null);
   readonly unlocked = output<void>();
   /** Who signed in, as the lock screen unlocks. */
   readonly signedIn = output<LockScreenUser>();

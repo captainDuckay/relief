@@ -14,13 +14,11 @@ const meta = preview.meta({
       { id: 'd', name: 'Chime.snd', icon: 'bell', kind: 'Sound', size: 140 },
     ],
     selected: 'a',
-    multiple: false,
-    selection: [],
     opened: fn(),
   },
   render: (args) => ({
     props: args,
-    template: `<div style="padding: calc(var(--rl-u) * 8); width: calc(var(--rl-u) * 220)"><rl-file-list [label]="label" [files]="files" [(selected)]="selected" [multiple]="multiple" [selection]="selection" (opened)="opened($event.id)" /></div>`,
+    template: `<div style="padding: calc(var(--rl-u) * 8); width: calc(var(--rl-u) * 220)"><rl-file-list [label]="label" [files]="files" [(selected)]="selected" (opened)="opened($event.id)" /></div>`,
   }),
 });
 
@@ -58,31 +56,5 @@ export const LongNames = meta.story({
         name: 'Minutes of the meeting in May, Spreadsheet template, 86 K',
       }),
     ).toBeVisible();
-  },
-});
-
-/** Shift takes all up to a row, Ctrl or Cmd one more. */
-export const Several = meta.story({
-  args: { multiple: true, selected: '' },
-  play: async ({ canvas, userEvent }) => {
-    const chosen = () =>
-      canvas
-        .queryAllByRole('option', { selected: true })
-        .map((row) => row.textContent?.trim().split(',')[0]);
-    await userEvent.click(canvas.getByRole('option', { name: /Chime/ }));
-    await userEvent.keyboard('{Shift>}');
-    await userEvent.click(canvas.getByRole('option', { name: /Letters/ }));
-    await userEvent.keyboard('{/Shift}{Control>}');
-    await userEvent.click(canvas.getByRole('option', { name: /Dunes/ }));
-    await expect(chosen()).toEqual(['Chime.snd', 'Letters']);
-    await userEvent.click(canvas.getByRole('option', { name: /Pale planes/ }));
-    await userEvent.keyboard('{/Control}');
-    await expect(chosen()).toEqual(['Chime.snd', 'Letters', 'Pale planes.txt']);
-    await userEvent.keyboard('{ArrowUp}');
-    await expect(chosen()).toEqual(['Letters']);
-    await userEvent.keyboard('{Shift>}{ArrowUp}{/Shift}');
-    await expect(chosen()).toEqual(['Dunes.pict', 'Letters']);
-    await userEvent.keyboard('{Control>}a{/Control}');
-    await expect(chosen()).toHaveLength(4);
   },
 });

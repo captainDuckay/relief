@@ -2,11 +2,9 @@ import {
   fileDescription,
   fileDragItem,
   navigatedIndex,
-  rangeBetween,
   sortFiles,
   toggledSort,
   visibleColumns,
-  withToggled,
 } from './functions';
 import { FileEntry } from './models';
 
@@ -56,12 +54,5 @@ describe('file list', () => {
       icon: 'eye',
       data: files[1],
     });
-  });
-
-  it('selects a range in either direction, and adds or takes out one', () => {
-    expect(rangeBetween(['a', 'b', 'c'], 'c', 'b')).toEqual(['b', 'c']);
-    expect(rangeBetween(['a', 'b', 'c'], 'gone', 'b')).toEqual(['b']);
-    expect(withToggled(['a'], 'b')).toEqual(['a', 'b']);
-    expect(withToggled(['a', 'b'], 'a')).toEqual(['b']);
   });
 });

@@ -8,8 +8,7 @@ const NONE = -1;
 /**
  * The dock: the apps you keep at hand, on a floating shelf. The one under
  * the pointer or keyboard rises a few tiles and shows its name; apps that
- * are running have a dot beneath them, and one that asks for attention a bar.
- * A program with a `picture` of its own shows that picture, unchanged.
+ * are running have a dot beneath them.
  */
 @Component({
   selector: 'rl-dock',

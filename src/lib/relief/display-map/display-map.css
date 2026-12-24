@@ -1,5 +1,0 @@
-:host {
-  position: relative;
-  display: block;
-  height: calc(var(--rl-u) * var(--rl-map-height));
-}

@@ -15,11 +15,6 @@
   outline: var(--rl-u) solid currentColor;
   outline-offset: calc(var(--rl-u) * 1);
 }
-.picture {
-  position: absolute;
-  top: 0;
-  left: calc(var(--rl-u) * 2);
-}
 /* Centred with flex, which lets a wide name overflow both sides evenly. */
 .name {
   position: absolute;

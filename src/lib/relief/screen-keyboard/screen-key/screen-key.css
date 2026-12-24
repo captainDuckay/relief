@@ -1,8 +1,0 @@
-:host {
-  all: unset;
-  display: inline-flex;
-  cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}

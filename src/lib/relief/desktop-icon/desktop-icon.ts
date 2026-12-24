@@ -5,13 +5,10 @@ import {
   computed,
   inject,
   input,
-  numberAttribute,
   output,
 } from '@angular/core';
-import { bigIcon } from '../core/big-icons';
 import { BigIconName } from '../core/types';
 import { ReliefInteraction } from '../core/interaction';
-import { ReliefProgramPicture } from '../program-picture/program-picture';
 import { ReliefTiles } from '../tiles/tiles';
 import { drawDesktopIcon } from './functions';
 
@@ -21,12 +18,11 @@ const PRESSED_ELEVATION = 1;
 /**
  * An icon on the desktop or in a folder: a 32-pixel picture with its name
  * beneath. Selected, the picture inverts inside its outline and the name
- * sits in a solid band. A double-click (or Enter) opens it. A program's own
- * `picture` is never changed: selected, only its name inverts.
+ * sits in a solid band. A double-click (or Enter) opens it.
  */
 @Component({
   selector: 'button[rl-desktop-icon]',
-  imports: [ReliefTiles, ReliefProgramPicture],
+  imports: [ReliefTiles],
   hostDirectives: [ReliefInteraction],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -40,11 +36,7 @@ const PRESSED_ELEVATION = 1;
 })
 export class ReliefDesktopIcon {
   readonly icon = input.required<BigIconName>();
-  /** The address of a program's own icon, shown as it is in place of `icon`. */
-  readonly picture = input<string | undefined>(undefined);
   readonly label = input.required<string>();
-  /** The most lines the name may take before it is cut. */
-  readonly labelLines = input(1, { transform: numberAttribute });
   readonly selected = input(false, { transform: booleanAttribute });
   /** Double-clicked, or Enter pressed: open it. */
   readonly opened = output<void>();
@@ -55,12 +47,10 @@ export class ReliefDesktopIcon {
     this.#state.pressed() ? PRESSED_ELEVATION : RESTING_ELEVATION,
   );
 
-  protected readonly _fallback = computed(() => bigIcon(this.icon(), this.selected()));
   protected readonly _bitmap = computed(() =>
     drawDesktopIcon({
-      icon: this.picture() ? null : this.icon(),
+      icon: this.icon(),
       label: this.label(),
-      labelLines: this.labelLines(),
       selected: this.selected(),
       focusVisible: this.#state.focusVisible(),
     }),

@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import { ReliefEnvironment } from '../core/environment';
 import { measureInTiles } from '../core/measure';
-import { paperClip } from '../core/paper';
 import { RevealDirection } from '../core/types';
 import { ReliefTiles } from '../tiles/tiles';
 import { CARD_TITLE_BAR_HEIGHT } from './constants';
@@ -49,7 +48,7 @@ const ELEVATION: Record<CardVariant, number> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[attr.data-variant]': 'variant()',
-    '[class.opaque]': 'opaque() && !_round()',
+    '[class.opaque]': 'opaque()',
     '[class.titled]': '!!title()',
     '[attr.role]': 'title() ? "group" : null',
     '[attr.aria-label]': 'title() || null',
@@ -88,12 +87,6 @@ export class ReliefCard {
       closable: this.closable(),
     });
   });
-
-  /** Paper under a round frame is cut to it, so that no corner of it shows on another tone. */
-  protected readonly _round = computed(() => this.variant() === 'elevated');
-  protected readonly _paperClip = computed(() =>
-    this.opaque() && this._round() ? paperClip(this._bitmap()) : null,
-  );
 
   /** Plays the frame's arrival again, for example each time a dialog opens. */
   replay(): void {

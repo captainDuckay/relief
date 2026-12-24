@@ -1,5 +1,7 @@
+import { signal } from '@angular/core';
 import { expect, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
+import { framesRequestedAtRest, inkOf, isPainted } from '../../../stories/tiles';
 import { tileGeometry } from '../core/functions';
 import { TileGeometry } from '../core/models';
 import { paintTiles, paintTilesDirty, readPaintStyle } from '../core/painter';
@@ -203,5 +205,44 @@ export const SpaceBetweenTiles = meta.story({
       }
       probe.remove();
     });
+  },
+});
+
+const changing = signal(new Bitmap(side, side));
+
+export const MovedWithoutAngular = meta.story({
+  beforeEach: () => {
+    changing.set(new Bitmap(side, side));
+  },
+  render: () => ({
+    props: { changing },
+    template: `
+      <div class="rl-row">
+        <rl-tiles class="moved" [bitmap]="changing()" />
+        <rl-tiles class="kept" [bitmap]="changing()" />
+      </div>`,
+  }),
+  play: async ({ canvasElement, step }) => {
+    const row = canvasElement.querySelector('.rl-row')!;
+    const tiles = row.querySelector('.moved')!;
+    const kept = row.querySelector('.kept')!;
+    await waitFor(() => expect(kept.getBoundingClientRect().height).toBeGreaterThan(0));
+    await expect(isPainted(tiles)).toBe(false);
+
+    tiles.remove();
+    changing.set(iconWithDot());
+
+    await step('No frames are requested while they are away', () =>
+      waitFor(async () => expect(await framesRequestedAtRest()).toBe(0)),
+    );
+    await expect(isPainted(kept)).toBe(true);
+    await expect(isPainted(tiles)).toBe(false);
+
+    row.prepend(tiles);
+    await step('The new bitmap shows when they are back', async () => {
+      await waitFor(() => expect(isPainted(tiles)).toBe(true));
+      await expect(inkOf(tiles)).toBe(inkOf(kept));
+    });
+    await expect(await framesRequestedAtRest()).toBe(0);
   },
 });

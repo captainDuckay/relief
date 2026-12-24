@@ -3,6 +3,8 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterEveryRender,
   afterRenderEffect,
   inject,
   input,
@@ -69,11 +71,13 @@ export class ReliefTiles {
 
   readonly #host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   readonly #env = inject(ReliefEnvironment);
+  readonly #injector = inject(Injector);
 
   #progress = 1;
   #revealStarted = false;
   #frame = 0;
   #observer?: IntersectionObserver;
+  #stopWaitingForPage?: () => void;
   #geometry?: TileGeometry;
   /** The size the host was last laid out at, which can trail a bitmap that has just changed. */
   #laidOut?: PixelSize;
@@ -92,6 +96,7 @@ export class ReliefTiles {
     inject(DestroyRef).onDestroy(() => {
       cancelAnimationFrame(this.#frame);
       this.#observer?.disconnect();
+      this.#stopWaitingForPage?.();
     });
 
     afterRenderEffect({
@@ -173,6 +178,25 @@ export class ReliefTiles {
     this.#paint(this.bitmap(), this.elevation(), this.#env.devicePixelRatio(), this.#env.version());
   }
 
+  #paintOnceOnPage(): void {
+    if (this.#stopWaitingForPage) return;
+    const paintIfOnPage = () => {
+      if (this.#host.isConnected) this.#repaint();
+    };
+    const everyRender = afterEveryRender({ write: paintIfOnPage }, { injector: this.#injector });
+    // Angular does not render when other code moves the tiles. The host has no
+    // size before its first paint, and the canvas none after a blank one.
+    const resize =
+      typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(paintIfOnPage);
+    resize?.observe(this.#host);
+    resize?.observe(this._inkCanvas().nativeElement);
+    this.#stopWaitingForPage = () => {
+      this.#stopWaitingForPage = undefined;
+      everyRender.destroy();
+      resize?.disconnect();
+    };
+  }
+
   #ensureCanvasPool(stripCount: number): void {
     const baseInk = this._inkCanvas().nativeElement;
     const baseShadow = this._shadowCanvas().nativeElement;
@@ -205,12 +229,10 @@ export class ReliefTiles {
     const host = this.#host;
     if (typeof HTMLCanvasElement === 'undefined') return;
     if (!host.isConnected) {
-      // Projected content can be created before it is attached: try again
-      // once it is in the document.
-      cancelAnimationFrame(this.#frame);
-      this.#frame = requestAnimationFrame(() => this.#repaint());
+      this.#paintOnceOnPage();
       return;
     }
+    this.#stopWaitingForPage?.();
     const log = paintLog();
     const started = log ? performance.now() : 0;
     if (!this.#style || this.#styleEnvVersion !== envVersion) {

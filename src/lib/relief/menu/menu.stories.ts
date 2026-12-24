@@ -72,6 +72,19 @@ export const Open = meta.story({
   },
 });
 
+/** An arrow key with Ctrl, Alt or Cmd is somebody's shortcut, and leaves the menu closed. */
+export const ShortcutOnTrigger = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    canvas.getByRole('button', { name: 'Edit' }).focus();
+    for (const key of ['Control', 'Alt', 'Meta']) {
+      await userEvent.keyboard(`{${key}>}{ArrowDown}{/${key}}`);
+      await expect(canvas.queryByRole('menu')).toBeNull();
+    }
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(canvas.getByRole('menu')).toBeVisible();
+  },
+});
+
 /** Every modifier and arrow a shortcut can hold, written the way a Mac does. */
 export const MacShortcuts = meta.story({
   args: {

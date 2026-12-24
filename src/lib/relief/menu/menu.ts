@@ -76,6 +76,7 @@ export class ReliefMenu {
   }
 
   protected _onTriggerKeydown(event: KeyboardEvent): void {
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
     const move = TRIGGER_KEY_MOVES.get(event.key);
     if (!move) return;
     event.preventDefault();

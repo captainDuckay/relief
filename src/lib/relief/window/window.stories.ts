@@ -144,6 +144,23 @@ export const Keyboard = meta.story({
   },
 });
 
+/** An arrow key with Ctrl, Alt or Cmd is somebody's shortcut, and leaves the window where it is. */
+export const ShortcutOnTitleBar = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    const titleBar = canvas.getByLabelText('Move Tiles with the arrow keys');
+    const onKey = fn((event: KeyboardEvent) => event.defaultPrevented);
+    titleBar.parentElement!.addEventListener('keydown', onKey);
+    titleBar.focus();
+    for (const key of ['Control', 'Alt', 'Meta']) {
+      onKey.mockClear();
+      await userEvent.keyboard(`{${key}>}{ArrowRight}{/${key}}`);
+      await expect(onKey).toHaveLastReturnedWith(false);
+    }
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(onKey).toHaveLastReturnedWith(true);
+  },
+});
+
 export const FocusPastEdge = meta.story({
   render: () => ({
     template: `

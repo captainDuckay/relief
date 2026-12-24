@@ -13,29 +13,6 @@
     translate: 0 0;
   }
 }
-.open {
-  all: unset;
-  position: absolute;
-  inset: 0;
-  cursor: pointer;
-}
-.open:focus-visible {
-  outline: var(--rl-u) solid currentColor;
-  outline-offset: calc(var(--rl-u) * -4);
-}
-.picture {
-  pointer-events: none;
-  position: absolute;
-  top: calc(var(--rl-u) * 7);
-  left: calc(var(--rl-u) * 8);
-}
-.actions {
-  position: absolute;
-  right: calc(var(--rl-u) * 5);
-  bottom: calc(var(--rl-u) * 5);
-  display: flex;
-  gap: calc(var(--rl-u) * 2);
-}
 .close {
   all: unset;
   position: absolute;

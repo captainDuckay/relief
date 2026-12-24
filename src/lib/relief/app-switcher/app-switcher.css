@@ -13,13 +13,9 @@
   justify-content: center;
 }
 /* Centred with flex on a point, not a transform, which would gray the tiles. */
-.plate {
-  position: relative;
+.panel rl-tiles {
   flex: none;
   background: var(--rl-paper);
   background-attachment: fixed;
   border-radius: calc(var(--rl-u) * 8);
-}
-.picture {
-  position: absolute;
 }

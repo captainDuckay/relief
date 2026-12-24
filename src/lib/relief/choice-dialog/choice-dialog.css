@@ -1,5 +1,0 @@
-.choices {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--rl-u) * 2);
-}

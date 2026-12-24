@@ -42,7 +42,7 @@ const FULLSCREEN_REVEAL = { direction: 'down', durationMs: 420 } as const;
     '[class.full]': 'fullscreen()',
     '[attr.aria-label]': 'title()',
     '(cancel)': '_onCancel($event)',
-    '(close)': '_onClose()',
+    '(close)': 'open.set(false)',
     '(click)': '_onBackdropClick($event)',
   },
   templateUrl: './dialog.html',
@@ -88,11 +88,6 @@ export class ReliefDialog {
     const arriving = this._content().nativeElement.getAnimations();
     await Promise.allSettled(arriving.map((animation) => animation.finished));
     if (this.open() && this.#dialog.open) this.arrived.emit();
-  }
-
-  /** The browser says so a little later, when the dialog can be open again already. */
-  protected _onClose(): void {
-    if (!this.#dialog.open) this.open.set(false);
   }
 
   protected _onCancel(event: Event): void {

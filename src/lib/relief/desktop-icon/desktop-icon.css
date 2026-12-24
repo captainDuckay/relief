@@ -5,8 +5,3 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.picture {
-  position: absolute;
-  top: 0;
-  left: calc((100% - var(--rl-u) * 32) / 2);
-}

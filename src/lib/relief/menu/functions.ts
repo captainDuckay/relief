@@ -127,38 +127,27 @@ export function drawMenuPanel(
   return b;
 }
 
-const MARK_SIZE = 3;
-
 function drawBarTrigger({
   label,
   icon: iconName,
-  pictured,
-  marked,
   open,
   pressed,
   focusVisible,
   disabled,
 }: MenuTrigger): Bitmap {
   const m = FOCUS_MARGIN;
-  const w = (pictured ? ICON_SIZE : contentWidth(label, iconName)) + 2 * BAR_TRIGGER_PAD_X;
+  const w = contentWidth(label, iconName) + 2 * BAR_TRIGGER_PAD_X;
   const h = BAR_TRIGGER_H;
   const b = new Bitmap(w + 2 * m, h + 2 * m);
   const on = !disabled && (open || pressed);
   if (on) b.fillRect(m, m, w, h);
-  if (!pictured) {
-    drawContent(b, {
-      label,
-      icon: iconName,
-      x: m + BAR_TRIGGER_PAD_X,
-      capTop: m + 4,
-      ink: on ? 0 : contentInk(disabled),
-    });
-  }
-  if (marked) {
-    const right = pictured ? BAR_TRIGGER_PAD_X - MARK_SIZE - 1 : 0;
-    const top = pictured ? Math.floor((h - ICON_SIZE) / 2) : 0;
-    b.fillRect(m + w - right - MARK_SIZE, m + top, MARK_SIZE, MARK_SIZE, on ? 0 : 1);
-  }
+  drawContent(b, {
+    label,
+    icon: iconName,
+    x: m + BAR_TRIGGER_PAD_X,
+    capTop: m + 4,
+    ink: on ? 0 : contentInk(disabled),
+  });
   if (focusVisible) b.frameRect(m - 2, m - 2, w + 4, h + 4, 1);
   return b;
 }

@@ -31,10 +31,6 @@ export interface MenuRow {
 export interface MenuTrigger {
   readonly label: string;
   readonly icon: IconName | null;
-  /** Leaves room for a picture in place of the icon and the label. */
-  readonly pictured?: boolean;
-  /** A dot in the corner: something wants to be looked at. For `bar`. */
-  readonly marked?: boolean;
   readonly variant: MenuVariant;
   readonly open: boolean;
   readonly pressed: boolean;

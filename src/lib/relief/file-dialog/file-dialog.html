@@ -7,23 +7,11 @@
   (openChange)="_onOpenChange($event)"
   (arrived)="_focusFirst()"
 >
-  <form
-    class="form"
-    [class.saving]="_saving()"
-    [class.filtered]="!!_filter()"
-    [id]="_formId"
-    (submit)="_confirm($event)"
-  >
+  <form class="form" [class.saving]="_saving()" [id]="_formId" (submit)="_confirm($event)">
     <p class="where">
       <rl-icon name="folder" />
-      <rl-text class="path" [text]="_where() || 'Choose a folder'" fill />
+      <rl-text [text]="_where() || 'Choose a folder'" />
     </p>
-    @if (_filter(); as filter) {
-      <div class="kinds">
-        <rl-text text="Show" secondary />
-        <rl-menu [label]="filter.label" [items]="_filterMenu()" (selected)="_onFilter($event)" />
-      </div>
-    }
     <div class="panes">
       <rl-scroll-area class="pane folders" label="Folders">
         <div
@@ -38,8 +26,6 @@
         <rl-file-list
           [label]="'Files in ' + _folderLabel()"
           [files]="_files()"
-          [multiple]="_several()"
-          [(selection)]="_selection"
           [selected]="_selected()"
           (selectedChange)="_onSelect($event)"
           (opened)="_onOpen($event)"

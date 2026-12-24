@@ -1,9 +1,0 @@
-@if (items().length) {
-  <ul class="list" [attr.aria-label]="label()">
-    @for (note of items(); track note.id) {
-      <li rl-notification-row [note]="note" (removed)="removed.emit(note.id)"></li>
-    }
-  </ul>
-} @else {
-  <rl-text [text]="emptyText()" secondary />
-}

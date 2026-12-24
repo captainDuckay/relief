@@ -17,9 +17,6 @@ const CLOSE_BOX_SIZE = 7;
 const TIME_GAP = 6;
 const TITLE_GAP = 4;
 const VERTICAL_PADDING = 14;
-/** The buttons' height and the space above them. */
-const ACTIONS_HEIGHT = 24;
-const URGENT_FRAME = 2;
 
 /** Breaks text into at most `maxLines` lines that fit `width`; what is cut ends in "…". */
 export function wrapLines(text: string, width: number, maxLines = MAX_BODY_LINES): string[] {
@@ -38,29 +35,22 @@ export function wrapLines(text: string, width: number, maxLines = MAX_BODY_LINES
   return lines.map((cut) => truncateText(cut, width));
 }
 
-/** The notifications that leave by themselves, and after how many seconds. */
-export const leavingAfter = (
-  notes: readonly ReliefNotification[],
-  seconds: number,
-): ReadonlyMap<ReliefNotification, number> =>
-  new Map(
-    notes
-      .filter(({ urgent }) => !urgent)
-      .map((note) => [note, note.seconds ?? seconds] as const)
-      .filter(([, after]) => after > 0),
-  );
+/** The ids in `timers` that are no longer among `ids`. */
+export const departedIds = (
+  timers: ReadonlyMap<string, unknown>,
+  ids: ReadonlySet<string>,
+): string[] => [...timers.keys()].filter((id) => !ids.has(id));
 
 /** A card: a rounded frame with a hard shadow, the icon, title, time, close box and up to two lines of text. */
 export function drawNotificationCard(note: ReliefNotification, width: number): Bitmap {
-  const textX = note.icon || note.picture ? PADDING + ICON_SIZE + ICON_TEXT_GAP : PADDING;
+  const textX = note.icon ? PADDING + ICON_SIZE + ICON_TEXT_GAP : PADDING;
   const body = note.body ? wrapLines(note.body, width - PADDING - textX) : [];
-  const actionsHeight = note.actions?.length ? ACTIONS_HEIGHT : 0;
-  const height = VERTICAL_PADDING + LINE_HEIGHT * (1 + body.length) + actionsHeight;
+  const height = VERTICAL_PADDING + LINE_HEIGHT * (1 + body.length);
   const bitmap = new Bitmap(width, height + 1);
-  bitmap.frameRound(0, 0, width - 1, height, CORNER_RADIUS, note.urgent ? URGENT_FRAME : 1);
+  bitmap.frameRound(0, 0, width - 1, height, CORNER_RADIUS, 1);
   bitmap.hline(SHADOW_INSET, height, width - 2 * SHADOW_INSET);
   bitmap.vline(width - 1, SHADOW_INSET, height - 2 * SHADOW_INSET);
-  if (note.icon && !note.picture) bitmap.blit(icon(note.icon), PADDING, CONTENT_TOP);
+  if (note.icon) bitmap.blit(icon(note.icon), PADDING, CONTENT_TOP);
   const closeX = width - CLOSE_BOX_RIGHT;
   const timeWidth = note.time ? measureText(note.time) : 0;
   const titleRight = closeX - (note.time ? timeWidth + TIME_GAP + TITLE_GAP : TITLE_GAP);

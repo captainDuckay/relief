@@ -20,13 +20,6 @@
 .rl-paper {
   background-attachment: scroll;
 }
-.bar {
-  position: relative;
-  flex: none;
-}
-[hidden] {
-  display: none;
-}
 .title {
   position: relative;
   flex: none;
@@ -68,45 +61,6 @@
   margin-right: var(--rl-u);
   margin-bottom: var(--rl-u);
 }
-/* The frame is one tile, and its shadow one more on the right and below. */
-:host(.flush) .body {
-  margin: 0 calc(var(--rl-u) * 2) calc(var(--rl-u) * 2) var(--rl-u);
-  padding: 0;
-}
-:host(.fullscreen) {
-  position: fixed;
-  inset: 0;
-  min-width: 0;
-}
-:host(.bare) .body {
-  margin-top: var(--rl-u);
-}
-:host(.fullscreen) .body {
-  margin: 0;
-  padding: 0;
-}
-/* Content that reaches the frame leaves no room for a grip, so the frame is one. */
-.edge {
-  position: absolute;
-  touch-action: none;
-}
-.edge.right {
-  top: calc(var(--rl-u) * var(--rl-window-title-height));
-  right: calc(var(--rl-u) * -2);
-  bottom: 0;
-  width: calc(var(--rl-u) * 4);
-  cursor: ew-resize;
-}
-:host(.bare) .edge.right {
-  top: 0;
-}
-.edge.bottom {
-  left: 0;
-  right: 0;
-  bottom: calc(var(--rl-u) * -2);
-  height: calc(var(--rl-u) * 4);
-  cursor: ns-resize;
-}
 .grip {
   position: absolute;
   right: 0;
@@ -115,12 +69,6 @@
   height: calc(var(--rl-u) * var(--rl-window-grip-area));
   cursor: nwse-resize;
   touch-action: none;
-}
-:host(.flush) .grip {
-  right: calc(var(--rl-u) * -2);
-  bottom: calc(var(--rl-u) * -2);
-  width: calc(var(--rl-u) * 6);
-  height: calc(var(--rl-u) * 6);
 }
 /* An inactive window draws no grip but keeps its room, so nothing moves when it comes forward. */
 :host(:not(.active)) .grip {

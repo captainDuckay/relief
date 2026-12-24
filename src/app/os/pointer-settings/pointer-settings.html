@@ -1,8 +1,0 @@
-<div class="setting">
-  <rl-text text="Pointer speed" secondary />
-  <rl-slider label="Pointer speed" [length]="120" unit="%" [(value)]="_devices.pointerSpeed" />
-</div>
-<label rl-switch label="Scroll with the fingers" [(checked)]="_devices.naturalScrolling"></label>
-@if (_devices.hasTouchpad()) {
-  <label rl-switch label="Tap the touchpad to click" [(checked)]="_devices.tapToClick"></label>
-}

@@ -1,10 +1,14 @@
-.others {
-  gap: calc(var(--rl-u) * 3);
-}
-.other {
+:host {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--rl-u) * 3);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--rl-u) * 5);
+}
+.users {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rl-u) * 2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

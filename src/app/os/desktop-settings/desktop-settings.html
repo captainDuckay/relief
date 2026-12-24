@@ -1,9 +1,6 @@
-<div class="setting">
-  <rl-text text="Wallpaper" secondary />
-  <rl-radio-group
-    label="Wallpaper"
-    [options]="_patterns"
-    [value]="_preferences.pattern()"
-    (valueChange)="_setPattern($event)"
-  />
-</div>
+<rl-radio-group
+  label="Wallpaper"
+  [options]="_patterns"
+  [value]="_preferences.pattern()"
+  (valueChange)="_setPattern($event)"
+/>

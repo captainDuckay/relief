@@ -1,8 +1,0 @@
-:host {
-  align-self: stretch;
-}
-.program {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--rl-u) * 4);
-}

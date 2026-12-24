@@ -13,10 +13,6 @@
   flex: 1;
 }
 
-.program-icon {
-  display: inline-flex;
-}
-
 .notes,
 .dock {
   position: absolute;
@@ -32,8 +28,8 @@
 .dock {
   bottom: 0;
   left: 50%;
-  margin-left: calc(var(--rl-u) * -210);
-  width: calc(var(--rl-u) * 420);
+  margin-left: calc(var(--rl-u) * -150);
+  width: calc(var(--rl-u) * 300);
   display: flex;
   justify-content: center;
   padding: calc(var(--rl-u) * 16) 0 calc(var(--rl-u) * 3);
@@ -42,18 +38,6 @@
 
 .dock rl-dock {
   pointer-events: auto;
-}
-
-/* Over the lock screen too: the volume keys work there. */
-.level {
-  position: absolute;
-  z-index: 2100;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--rl-u) * 60);
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
 }
 
 .dialog-tone {

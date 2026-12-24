@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { ReliefTiles } from '../tiles/tiles';
 import { loadingBitmap } from './functions';
-import { lessMotion } from '../core/motion';
 
 const STEP_MS = 70;
 const REDUCED_STEP_MS = STEP_MS * 6;
@@ -42,11 +41,13 @@ export class ReliefLoading {
   /** Diameter in pixels. */
   readonly size = input(24);
 
+  readonly #reduced =
+    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   readonly #tick = signal(0);
   readonly #ticking = effect((onCleanup) => {
     const timer = setInterval(
       () => this.#tick.update((t) => t + 1),
-      lessMotion() ? REDUCED_STEP_MS : STEP_MS,
+      this.#reduced ? REDUCED_STEP_MS : STEP_MS,
     );
     onCleanup(() => clearInterval(timer));
   });
@@ -56,6 +57,6 @@ export class ReliefLoading {
   );
 
   protected readonly _bitmap = computed(() =>
-    loadingBitmap(this.size(), this.contained(), this.#tick(), lessMotion()),
+    loadingBitmap(this.size(), this.contained(), this.#tick(), this.#reduced),
   );
 }

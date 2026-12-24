@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { ReliefEnvironment } from '../core/environment';
 import { measureInTiles } from '../core/measure';
-import { lessMotion } from '../core/motion';
 import { ReliefTiles } from '../tiles/tiles';
 import { circularProgressBitmap, linearProgressBitmap } from './functions';
 import { ProgressType } from './types';
@@ -54,7 +53,7 @@ export class ReliefProgress {
   readonly #tick = signal(0);
   readonly #ticking = effect((onCleanup) => {
     if (this.value() !== null) return;
-    if (lessMotion()) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = setInterval(() => this.#tick.update((t) => t + 1), STEP_MS);
     onCleanup(() => clearInterval(timer));
   });

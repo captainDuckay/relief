@@ -26,7 +26,8 @@ import { DEFAULT_REVEAL_DURATION_MS, PAINT_LOG_KEY } from './constants';
 import { canvasSupersample, paintKey, paintOwner, revealProgress } from './functions';
 import { PaintRecord } from './models';
 import { PaintKind } from './types';
-import { lessMotion } from '../core/motion';
+
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 function paintLog(): PaintRecord[] | undefined {
   return (globalThis as { [PAINT_LOG_KEY]?: PaintRecord[] })[PAINT_LOG_KEY];
@@ -152,7 +153,7 @@ export class ReliefTiles {
 
   #animate(): void {
     cancelAnimationFrame(this.#frame);
-    if (lessMotion()) {
+    if (matchMedia(REDUCED_MOTION_QUERY).matches) {
       this.#progress = 1;
       this.#repaint();
       return;

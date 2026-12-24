@@ -43,6 +43,24 @@ export const Default = meta.story({
   },
 });
 
+/** The browser reports that a dialog closed a little later, when it can be open again already. */
+export const OpenedAgainAtOnce = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Open dialog' }));
+    const dialog = canvas.getByRole<HTMLDialogElement>('dialog', { name: 'Discard changes?' });
+    const reported = new Promise((resolve) =>
+      dialog.addEventListener('close', resolve, { once: true }),
+    );
+    dialog.close();
+    dialog.showModal();
+    await reported;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await expect(dialog.open).toBe(true);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Keep' }));
+    await waitFor(() => expect(dialog.open).toBe(false));
+  },
+});
+
 export const Fullscreen = meta.story({
   render: (args) => ({
     props: { ...args, open: false },

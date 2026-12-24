@@ -9,6 +9,7 @@
     "bitmap",
     "one-bit"
   ],
+  "license": "MIT",
   "homepage": "https://captains-chest.com/relief/",
   "repository": {
     "type": "git",

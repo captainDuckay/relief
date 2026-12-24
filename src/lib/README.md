@@ -49,3 +49,7 @@ import { ReliefButton, ReliefSurface, ReliefText } from '@captainduckay/relief';
 })
 export class App {}
 ```
+
+## Licence
+
+[MIT](LICENSE)

@@ -1,0 +1,35 @@
+{
+  "name": "@captainduckay/relief",
+  "version": "0.0.0",
+  "description": "A design language of one bit, and an Angular component library that draws everything in tiles.",
+  "keywords": [
+    "angular",
+    "components",
+    "design-system",
+    "bitmap",
+    "one-bit"
+  ],
+  "homepage": "https://captains-chest.com/relief/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/captainDuckay/relief.git",
+    "directory": "src/lib/relief"
+  },
+  "bugs": "https://github.com/captainDuckay/relief/issues",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    "./styles/relief.css": "./styles/relief.css"
+  },
+  "peerDependencies": {
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0"
+  },
+  "dependencies": {
+    "tslib": "^2.3.0"
+  }
+}

@@ -143,7 +143,7 @@ export * from './shortcuts/shortcuts';
 export * from './shortcuts/shortcut-scope';
 export * from './shortcuts/models';
 export * from './shortcuts/types';
-export { formatKeys, parseCombo } from './shortcuts/functions';
+export { detectPlatform, formatKeys, parseCombo } from './shortcuts/functions';
 export * from './shortcut-help/shortcut-help';
 export * from './preferences/preferences';
 export * from './preferences/preferences-pane/preferences-pane';

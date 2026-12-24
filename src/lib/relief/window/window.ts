@@ -173,6 +173,7 @@ export class ReliefWindow {
   }
 
   protected _onTitleKey(event: KeyboardEvent): void {
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
     const offset = nudgeOffset(event.key, event.shiftKey);
     if (!offset) return;
     event.preventDefault();

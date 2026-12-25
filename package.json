@@ -3,11 +3,9 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
     "build:package": "ng-packagr -p src/lib/ng-package.json -c tsconfig.package.json",
-    "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "storybook": "ng run relief:storybook",
     "build-storybook": "ng run relief:build-storybook",
@@ -16,7 +14,7 @@
     "prepare": "vp config"
   },
   "private": true,
-  "packageManager": "npm@11.21.3",
+  "packageManager": "pnpm@12.30.1",
   "dependencies": {
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.3.0",
@@ -51,10 +49,6 @@
     "typescript": "~6.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
     "vite-plus": "1.11.1",
-    "vitest": "5.1.2"
-  },
-  "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
     "vitest": "5.1.2"
   }
 }

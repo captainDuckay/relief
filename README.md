@@ -84,13 +84,12 @@ vp run perf:compare -- --baseline path/to/report.json # prints the summary
 
 ## CI and deployment
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to any branch. The quality gate runs `vp check` (format, lint, type check), the unit tests, the story tests, the production build and the package build.
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to any branch. The quality gate runs `vp check` (format, lint, type check), the unit tests, the story tests, the production build, the package build and the Storybook build.
 
-When the gate passes, the build deploys to Cloudflare Pages under `/relief/`. Every branch gets a preview at `<branch>.<project>.pages.dev/relief/`. On `main`, the Pages production deployment is served at [captains-chest.com/relief](https://captains-chest.com/relief/) by the proxy Worker in [`deploy/relief-proxy`](deploy/relief-proxy), which CI deploys from `main`. Deployment is skipped until you configure the repository:
+On `main`, when the gate passes, Storybook is deployed as a Cloudflare Worker with static assets (configured in [`wrangler.jsonc`](wrangler.jsonc)) to [relief.captains-chest.com](https://relief.captains-chest.com). Deployment is skipped until you configure the repository:
 
 - Variable `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID
-- Secret `CLOUDFLARE_API_TOKEN`: an API token with **Account › Cloudflare Pages: Edit**, **Account › Workers Scripts: Edit** and **Zone › Workers Routes: Edit** on `captains-chest.com`
-- Variable `CLOUDFLARE_PAGES_PROJECT` (optional): the Pages project name, `relief` by default. The workflow creates it on first deploy. If you change it, also update `PAGES_ORIGIN` in [`deploy/relief-proxy/wrangler.jsonc`](deploy/relief-proxy/wrangler.jsonc).
+- Secret `CLOUDFLARE_API_TOKEN`: an API token with **Account › Workers Scripts: Edit** and **Zone › Workers Routes: Edit** (plus **Zone › DNS: Edit** for custom domain provisioning) on `captains-chest.com`
 
 ## Licence
 

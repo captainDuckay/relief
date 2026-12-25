@@ -2,7 +2,7 @@
 
 **Every pixel is a place.** Relief is a design language of one bit, and an Angular component library that draws everything in tiles.
 
-See it at [captains-chest.com/relief](https://captains-chest.com/relief/). The source is at [captainDuckay/relief](https://github.com/captainDuckay/relief).
+See it at [relief.captains-chest.com](https://relief.captains-chest.com). The source is at [captainDuckay/relief](https://github.com/captainDuckay/relief).
 
 ## Install
 

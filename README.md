@@ -7,10 +7,10 @@ Every glyph, icon and control is a real 1-bit bitmap. Each lit pixel is painted 
 ## Run it
 
 ```sh
-npm install
-npm run storybook        # brand guide, components and showcase, at http://localhost:6006
-# npm start, then /?page=play opens a playground of things a tile could be
-npm start                # the showcase at http://localhost:4200, the settings app at /?page=settings
+vp install
+vp run storybook         # brand guide, components and showcase, at http://localhost:6006
+# vp run start, then /?page=play opens a playground of things a tile could be
+vp run start             # the showcase at http://localhost:4200, the settings app at /?page=settings
 ```
 
 ## What's here
@@ -33,12 +33,13 @@ npm start                # the showcase at http://localhost:4200, the settings a
 ## Checks
 
 ```sh
-npx ng build                      # app
-npx ng test --watch=false         # unit tests for the raster, font, tile geometry and the pages' pure functions
-npx storybook tools test run      # every story, its play function and accessibility checks
+vp check                          # format, lint and type check
+vp run build                      # app
+vp run test --watch=false         # unit tests for the raster, font, tile geometry and the pages' pure functions
+vp test run                       # every story, its play function and accessibility checks
 ```
 
-Build Storybook with `npm run build-storybook` (the Angular builder), not `npx storybook build`: only the builder adds the app's global styles.
+Build Storybook with `vp run build-storybook` (the Angular builder), not `vp exec storybook build`: only the builder adds the app's global styles.
 
 ## Package
 
@@ -74,9 +75,9 @@ A metric is flagged only when it rises past both a ratio and an absolute amount;
 Run it locally:
 
 ```sh
-npm run build-storybook
-npm run perf:measure                                   # writes dist/perf/report.json
-npm run perf:compare -- --baseline path/to/report.json # prints the summary
+vp run build-storybook
+vp run perf:measure                                   # writes dist/perf/report.json
+vp run perf:compare -- --baseline path/to/report.json # prints the summary
 ```
 
 `main` saves its report as the baseline in the Actions cache; every branch compares with the latest one. A cache entry expires after 7 days unused, so after a quiet week the next run on `main` starts a fresh baseline. Each run's report is also uploaded as the `perf-report` artifact.

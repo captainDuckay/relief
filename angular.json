@@ -7,74 +7,45 @@
   "newProjectRoot": "projects",
   "projects": {
     "relief": {
-      "projectType": "application",
-      "schematics": {},
+      "projectType": "library",
       "root": "",
       "sourceRoot": "src",
-      "prefix": "app",
+      "prefix": "rl",
       "architect": {
         "build": {
-          "builder": "@angular/build:application",
+          "builder": "@angular/build:ng-packagr",
           "options": {
-            "browser": "src/main.ts",
-            "tsConfig": "tsconfig.app.json",
-            "assets": [
-              {
-                "glob": "**/*",
-                "input": "public"
-              }
-            ],
-            "styles": ["src/styles.css"]
+            "project": "src/lib/ng-package.json"
           },
           "configurations": {
             "production": {
-              "budgets": [
-                {
-                  "type": "initial",
-                  "maximumWarning": "500kB",
-                  "maximumError": "1MB"
-                },
-                {
-                  "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
-                }
-              ],
-              "outputHashing": "all",
-              "sourceMap": {
-                "scripts": true,
-                "styles": false,
-                "vendor": false
-              }
+              "tsConfig": "tsconfig.package.json"
             },
             "development": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true
+              "tsConfig": "tsconfig.package.json"
             }
           },
           "defaultConfiguration": "production"
         },
-        "serve": {
-          "builder": "@angular/build:dev-server",
-          "configurations": {
-            "production": {
-              "buildTarget": "relief:build:production"
-            },
-            "development": {
-              "buildTarget": "relief:build:development"
-            }
-          },
-          "defaultConfiguration": "development"
-        },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json"
+          }
         },
         "storybook": {
           "builder": "@storybook/angular-vite:start-storybook",
           "options": {
             "configDir": ".storybook",
-            "browserTarget": "relief:build",
+            "tsConfig": ".storybook/tsconfig.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public",
+                "output": "/"
+              }
+            ],
+            "styles": ["src/styles.css"],
             "port": 6006
           }
         },
@@ -82,7 +53,15 @@
           "builder": "@storybook/angular-vite:build-storybook",
           "options": {
             "configDir": ".storybook",
-            "browserTarget": "relief:build",
+            "tsConfig": ".storybook/tsconfig.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public",
+                "output": "/"
+              }
+            ],
+            "styles": ["src/styles.css"],
             "outputDir": "storybook-static"
           }
         }

@@ -37,9 +37,6 @@ jobs:
       - name: Story tests
         run: vp test run
 
-      - name: Build
-        run: vp run build
-
       - name: Build package
         run: vp run build:package
 

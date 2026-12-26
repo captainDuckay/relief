@@ -126,7 +126,6 @@ export default definePreview({
             'Voice',
             'Engineering notes',
           ],
-          'Pages',
           'Components',
           ['Surface', 'Text', 'Icon', '*'],
         ],

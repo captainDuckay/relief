@@ -4,7 +4,6 @@ import remarkGfm from 'remark-gfm';
 export default defineMain({
   stories: [
     { directory: '../src/brand', titlePrefix: 'Brand', files: '**/*.@(mdx|stories.ts)' },
-    { directory: '../src/app', titlePrefix: 'Pages', files: '**/*.stories.ts' },
     { directory: '../src/lib/relief', titlePrefix: 'Components', files: '**/*.stories.ts' },
   ],
   addons: [

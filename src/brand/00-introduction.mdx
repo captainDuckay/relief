@@ -1,5 +1,5 @@
 import { Meta, Canvas } from '@storybook/addon-docs/blocks';
-import * as Hero from '../app/showcase/hero/hero.stories';
+import * as Specimens from './specimens.stories';
 
 <Meta title="Introduction" />
 
@@ -9,7 +9,7 @@ import * as Hero from '../app/showcase/hero/hero.stories';
 
 Relief is a design language of one bit. Every shape is made of square tiles. A tile is either there or it is not, and each one that is there casts a soft shadow on the plane beneath it. The result is calm and tactile, like letters pressed into felt. The quiet is the point.
 
-<Canvas of={Hero.Reel} layout="fullscreen" sourceState="none" />
+<Canvas of={Specimens.TonesAndContrast} sourceState="none" />
 
 ## Where it comes from
 
@@ -36,4 +36,4 @@ Relief began as a study of an animated one-bit desktop. Its screens were exactly
 | Voice             | How Relief speaks                                    |
 | Engineering notes | How the tiles are made, and the rules code must keep |
 
-The **Components** section has every control: buttons, icon buttons, checkboxes, radio groups, switches, sliders, text fields, chips, progress, tabs, cards, dialogs, snackbars and menus. They cover the Material 3 inventory in Relief's own form. **Pages / Showcase** puts them all together. The toolbar above changes hue, tone, contrast and pitch for every story.
+The **Components** section has every control: buttons, icon buttons, checkboxes, radio groups, switches, sliders, text fields, chips, progress, tabs, cards, dialogs, snackbars and menus. They cover the Material 3 inventory in Relief's own form. Full applications built with Relief live in their own repositories ([Relief Showcase](https://github.com/captainDuckay/relief-showcase), [Relief OS](https://github.com/captainDuckay/relief-os), [Relief Settings](https://github.com/captainDuckay/relief-settings), [Relief Play](https://github.com/captainDuckay/relief-play), and [Pip](https://github.com/captainDuckay/pip)). The toolbar above changes hue, tone, contrast and pitch for every story.

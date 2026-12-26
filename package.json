@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "start": "ng serve",
-    "build": "ng build",
+    "start": "ng run relief:storybook",
+    "build": "ng-packagr -p src/lib/ng-package.json -c tsconfig.package.json",
     "build:package": "ng-packagr -p src/lib/ng-package.json -c tsconfig.package.json",
     "test": "ng test",
     "storybook": "ng run relief:storybook",
@@ -21,7 +21,6 @@
     "@angular/core": "^22.3.0",
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
-    "@angular/router": "^22.3.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

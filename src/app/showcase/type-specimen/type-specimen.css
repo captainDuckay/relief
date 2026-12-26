@@ -1,6 +1,0 @@
-:host {
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--rl-u) * 5);
-}

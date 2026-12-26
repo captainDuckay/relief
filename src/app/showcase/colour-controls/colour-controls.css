@@ -1,5 +1,0 @@
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--rl-u) * 2);
-}

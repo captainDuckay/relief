@@ -8,9 +8,7 @@ Every glyph, icon and control is a real 1-bit bitmap. Each lit pixel is painted 
 
 ```sh
 vp install
-vp run storybook         # brand guide, components and showcase, at http://localhost:6006
-# vp run start, then /?page=play opens a playground of things a tile could be
-vp run start             # the showcase at http://localhost:4200, the settings app at /?page=settings
+vp run storybook         # brand guide and components, at http://localhost:6006
 ```
 
 ## What's here
@@ -21,22 +19,23 @@ vp run start             # the showcase at http://localhost:4200, the settings a
 | `src/lib/relief/core`              | The engine: 1-bit `Bitmap`, Relief Sans, Relief Icons, the tile painter and its resolution tiers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `src/lib/relief/*`                 | Components: surface, text, icon, button, icon button, FAB, checkbox, radio group, switch, slider, segmented button, text field, chip, progress, tabs, card, list item, dialog, snackbar, menu, tooltip, badge, navigation rail and bar, top app bar, date picker (day, range or year), time picker (dial or typed), search bar and search view, bottom and side sheets, full-screen dialog, carousel, split button, FAB menu, toolbars (docked, floating), navigation drawer, loading indicator, button group, and for a whole desktop: window, desktop, menu bar, desktop icons, dock, text area, scroll area, file list, tree, context menu, alert, notifications, popover, lock screen with sign-in, app switcher, file dialogs, drag and drop, clipboard and its viewer, keyboard shortcuts and their help sheet, preferences; divider, sketch |
 | `src/lib/relief/styles/relief.css` | Design tokens: planes, tone, contrast, motion                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `src/app/showcase`                 | The showcase page: the hero reel (six scripted scenes on a tilted plane, driven by a tiled pointer; `?scene=mail` starts at one), a control panel that changes the brand itself, windows showing the components at work (profile form, activity, inbox, gallery, alarm, paint, notes) and a type specimen                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `src/app/settings`                 | A settings app on a Pale plane: Relief as everyday interface, with search, sheets, a holiday range and a wallpaper carousel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `src/app/play`                     | A playground at `?page=play`: eight toys that ask what else a tile could be. Bricks that rebuild themselves, sand, a town on a word, an island of stacked sheets, a lens (with your camera, if you like), a music box, moss, and a workshop that saves a 3D model or a knitting pattern. The rules of each toy are plain TypeScript in its `functions.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ## Built with Relief
 
+- [Relief Showcase](https://github.com/captainDuckay/relief-showcase): the hero reel, live brand control panel, component windows and type specimen
 - [Relief OS](https://github.com/captainDuckay/relief-os): a whole desktop in the browser, with the desktop components working together
+- [Relief Settings](https://github.com/captainDuckay/relief-settings): a settings app on a Pale plane, with search, sheets, a holiday range and a wallpaper carousel
+- [Relief Play](https://github.com/captainDuckay/relief-play): a playground of eight toys built from tiles
 - [Pip](https://github.com/captainDuckay/pip): a learning game for a child of about three
 
 ## Checks
 
 ```sh
 vp check                          # format, lint and type check
-vp run build                      # app
-vp run test --watch=false         # unit tests for the raster, font, tile geometry and the pages' pure functions
+vp run test --watch=false         # unit tests for the raster, font and tile geometry
 vp test run                       # every story, its play function and accessibility checks
+vp run build:package              # library package to dist/package
+vp run build-storybook            # static Storybook to storybook-static
 ```
 
 Build Storybook with `vp run build-storybook` (the Angular builder), not `vp exec storybook build`: only the builder adds the app's global styles.
@@ -84,7 +83,7 @@ vp run perf:compare -- --baseline path/to/report.json # prints the summary
 
 ## CI and deployment
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to any branch. The quality gate runs `vp check` (format, lint, type check), the unit tests, the story tests, the production build, the package build and the Storybook build.
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to any branch. The quality gate runs `vp check` (format, lint, type check), the unit tests, the story tests, the package build and the Storybook build.
 
 On `main`, when the gate passes, Storybook is deployed as a Cloudflare Worker with static assets (configured in [`wrangler.jsonc`](wrangler.jsonc)) to [relief.captains-chest.com](https://relief.captains-chest.com). Deployment is skipped until you configure the repository:
 
